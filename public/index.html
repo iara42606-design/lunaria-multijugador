@@ -346,8 +346,86 @@
   #formChat input { flex: 1; font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 12px; border: 2px solid #ddd0ee; -webkit-user-select: text; user-select: text; }
   #formChat button { border: none; border-radius: 12px; padding: 0 14px; background: var(--violeta); color: #fff7e6; font-weight: 800; cursor: pointer; }
 
+  /* ---------- Ficha de otra jugadora, invitaciones, chat privado y grupo ---------- */
+  .fantasia {
+    position: fixed; color: #fff7e6; border: 2px solid var(--dorado); border-radius: 18px;
+    background: linear-gradient(160deg, rgba(43,26,74,.94), rgba(72,45,116,.9));
+    box-shadow: inset 0 0 0 1px rgba(232,196,122,.3), 0 10px 30px rgba(20,10,40,.45);
+    -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+  }
+  .fantasia::before, .fantasia::after { position: absolute; color: var(--dorado); font-size: 14px; opacity: .8; pointer-events: none; }
+  .fantasia::before { content: "☾"; top: 5px; left: 10px; }
+  .fantasia::after { content: "☽"; bottom: 4px; right: 10px; }
+  .fantasia .x {
+    position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border-radius: 50%; cursor: pointer;
+    border: 1px solid rgba(232,196,122,.6); background: rgba(255,255,255,.08); color: #fff7e6; font-weight: 800; font-size: 14px;
+  }
+  .fantasia .titulo { color: #ffe9b8; font-size: 16px; font-weight: 800; margin: 0; overflow-wrap: anywhere; line-height: 1.3; }
+  #fichaNombre { font-family: "Cinzel Decorative", Georgia, serif; font-size: 18px; }
+  .fantasia button.accion {
+    display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 7px; padding: 9px 12px; border-radius: 12px;
+    border: 1px solid rgba(232,196,122,.55); background: rgba(255,255,255,.08); color: #fff7e6;
+    font: inherit; font-weight: 800; font-size: 14px; cursor: pointer; text-align: left;
+  }
+  .fantasia button.accion:hover:not(:disabled) { background: rgba(232,196,122,.2); }
+  .fantasia button.accion:disabled { opacity: .45; cursor: default; }
+  .fantasia button.accion.principal { background: linear-gradient(#f0d28f, #c99a3c); color: #3b2550; border-color: #f6e2b0; justify-content: center; }
+  .fantasia button.accion.peligro { color: #ffc6d4; }
+  .fantasia button:focus-visible { outline: 2px solid #fff3c4; outline-offset: 2px; }
+  .fantasia .fila { display: flex; gap: 8px; }
+  .fantasia .fila button.accion { justify-content: center; }
+  .fantasia .nota { font-size: 12px; color: #e3d4fa; margin: 8px 0 0; }
+  .estadoSocial { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 800; }
+  .estadoSocial::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+  .estadoSocial.disponible { color: #9be3a4; } .estadoSocial.ocupado { color: #f3c77a; }
+  .estadoSocial.en-mision { color: #a9c8ff; } .estadoSocial.desconectado { color: #b9aacb; }
+
+  #fichaJugador { display: none; z-index: 12; width: 262px; padding: 16px 14px 16px; }
+  #fichaJugador.abierta { display: block; }
+  #fichaJugador .cabecera { display: flex; gap: 10px; align-items: center; padding-right: 28px; }
+  #fichaRetrato { width: 64px; height: 64px; border-radius: 50%; border: 2px solid var(--dorado); background: radial-gradient(#6a4aa3, #3a2560); flex: none; }
+  #fichaDatos { margin: 10px 0 2px; display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; font-size: 13px; }
+  #fichaDatos dt { color: #d6c3f3; } #fichaDatos dd { margin: 0; font-weight: 800; }
+  .mision { border: 1px solid rgba(232,196,122,.45); border-radius: 12px; padding: 8px 10px; margin-top: 8px; background: rgba(255,255,255,.05); font-size: 13px; }
+  .mision b { color: #ffe9b8; display: block; font-size: 14px; }
+
+  #invitaciones { position: fixed; top: 84px; left: 50%; transform: translateX(-50%); z-index: 13; width: min(360px, calc(100% - 16px));
+    display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+  #invitaciones > * { pointer-events: auto; position: relative; }
+  .tarjetaInvitacion { padding: 14px 14px 12px; }
+  .tarjetaInvitacion .tiempo { height: 4px; border-radius: 2px; background: rgba(255,255,255,.15); margin-top: 10px; overflow: hidden; }
+  .tarjetaInvitacion .tiempo i { display: block; height: 100%; background: var(--dorado); transform-origin: left; }
+  .enviada { padding: 8px 12px; display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 800; border-radius: 999px; }
+  .enviada span { flex: 1; } .enviada button.accion { width: auto; margin: 0; padding: 5px 10px; font-size: 12.5px; }
+  .enviada::before, .enviada::after { display: none; }
+
+  #chatPrivado { display: none; z-index: 11; left: 12px; bottom: 78px; width: 310px; padding: 14px 12px 12px; }
+  #chatPrivado.abierto { display: block; }
+  #chatPrivado .sub { font-size: 11.5px; color: #e3d4fa; margin: 2px 0 8px; }
+  #mensajesPrivados { height: 170px; overflow-y: auto; background: rgba(15,6,30,.45); border: 1px solid rgba(232,196,122,.4); border-radius: 12px;
+    padding: 8px; font-size: 14px; -webkit-user-select: text; user-select: text; }
+  #mensajesPrivados .mensaje.mio .quien { color: #ffd98a; } #mensajesPrivados .mensaje.otro .quien { color: #f7b6d2; }
+  #mensajesPrivados .mensaje.sistema { color: #cbb8ea; }
+  #formPrivado { display: flex; gap: 6px; margin-top: 8px; }
+  #formPrivado input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--dorado);
+    background: rgba(255,255,255,.95); color: var(--violeta-oscuro); -webkit-user-select: text; user-select: text; }
+  #formPrivado button { border: none; border-radius: 12px; padding: 0 12px; background: var(--dorado); color: #3b2550; font-weight: 800; cursor: pointer; }
+  #chatPrivado.chico #mensajesPrivados, #chatPrivado.chico #formPrivado, #chatPrivado.chico .sub, #chatPrivado.chico #cerrarCharla { display: none; }
+  #chatPrivado .min { right: 44px; }
+
+  #panelGrupo { display: none; z-index: 10; left: 12px; top: 86px; width: 250px; padding: 14px 12px 12px; }
+  #panelGrupo.abierto { display: block; }
+  #panelGrupo ul { list-style: none; padding: 0; margin: 8px 0 2px; font-size: 13.5px; }
+  #panelGrupo li { display: flex; justify-content: space-between; gap: 6px; padding: 3px 0; border-bottom: 1px dashed rgba(232,196,122,.25); }
+  #panelGrupo li .listo { color: #9be3a4; font-weight: 800; } #panelGrupo li .noListo { color: #f3c77a; font-weight: 800; }
+  body.cinematica #fichaJugador, body.cinematica #chatPrivado, body.cinematica #panelGrupo { display: none !important; }
+
   /* Pantallas chicas (celular) */
   @media (max-width: 640px) {
+    #fichaJugador { left: 8px !important; right: 8px; width: auto; max-height: calc(100vh - 170px); overflow-y: auto; }
+    #chatPrivado { left: 8px; right: 8px; width: auto; bottom: 78px; }
+    #mensajesPrivados { height: 15vh; }
+    #panelGrupo { top: 76px; left: auto; right: 8px; width: 200px; font-size: 13px; }
     #menu { left: 8px; right: 8px; transform: none; justify-content: space-between; gap: 4px; }
     #menu button { flex: 1; flex-direction: column; gap: 1px; padding: 6px 2px; font-size: 12px; }
     .panel { left: 8px; right: 8px; width: auto; top: auto; bottom: 78px; max-height: 70%; overflow-y: auto; }
@@ -514,6 +592,32 @@
 </div>
 <div id="accionesPosada"></div>
 <div id="chipPedido"></div>
+
+<!-- OTRA JUGADORA: ficha, invitaciones, chat privado y grupo de misión -->
+<div id="fichaJugador" class="fantasia" role="dialog" aria-labelledby="fichaNombre">
+  <button class="x" id="cerrarFicha" aria-label="Cerrar">✕</button>
+  <div class="cabecera">
+    <canvas id="fichaRetrato"></canvas>
+    <div><h3 class="titulo" id="fichaNombre"></h3><span class="estadoSocial" id="fichaEstado"></span></div>
+  </div>
+  <dl id="fichaDatos"></dl>
+  <div id="fichaAcciones"></div>
+  <p class="nota" id="fichaNota"></p>
+</div>
+<div id="invitaciones" aria-live="polite"></div>
+<div id="chatPrivado" class="fantasia" role="dialog" aria-labelledby="tituloPrivado">
+  <button class="x min" id="minimizarCharla" aria-label="Achicar o agrandar">–</button>
+  <button class="x" id="cerrarCharlaX" aria-label="Cerrar conversación">✕</button>
+  <p class="titulo" id="tituloPrivado">🔒 Chat privado</p>
+  <p class="sub">Solo lo ven ustedes dos · no es el chat de la sala</p>
+  <div id="mensajesPrivados" aria-live="polite"></div>
+  <form id="formPrivado" autocomplete="off">
+    <input id="textoPrivado" maxlength="160" placeholder="Mensaje privado…" aria-label="Mensaje privado">
+    <button type="submit">Enviar</button>
+  </form>
+  <button class="accion peligro" id="cerrarCharla">Cerrar conversación</button>
+</div>
+<div id="panelGrupo" class="fantasia" role="region" aria-label="Grupo de misión"></div>
 
 <div id="ayuda">WASD: caminar · 1 a 6: ropa · Q: cambiar arma</div>
 <div id="aviso"></div>
@@ -3972,6 +4076,14 @@ function zonaLibrePosada(W, H) {
     const r = caja(document.getElementById(id));
     if (r && r.top > H * 0.35 && (id !== 'joystick' || W < 700)) z.abajo = Math.min(z.abajo, r.top - 8);
   }
+  for (const id of ['chatPrivado', 'panelGrupo', 'fichaJugador']) {      // ventanas flotantes de otra jugadora
+    const k = caja(document.getElementById(id));
+    if (!k) continue;
+    if (W >= 700 && k.right < W * 0.4) z.izq = Math.max(z.izq, k.right + 10);
+    else if (W >= 700 && k.left > W * 0.6) z.der = Math.min(z.der, k.left - 10);
+    else if (k.top > H * 0.35) z.abajo = Math.min(z.abajo, k.top - 8);
+    else z.arriba = Math.max(z.arriba, k.bottom + 8);
+  }
   const r = caja(document.querySelector('.panel.abierto'));
   if (r) {
     if (W >= 700) z.der = Math.min(z.der, r.left - 10);
@@ -4068,10 +4180,12 @@ function dibujarPosada(dt) {
       if (estO) {
         const r = dibujarEnSilla(ctx, o, silla, o.apariencia.conjunto, o.bebida, estO, o.sentadaU, o.x, o.y);
         etiquetas.push([o, nombre, r.x, r.cabeza]);
+        cajaEnPosada(o, r.x - 45, r.cabeza - 20, r.x + 45, silla.piso + 10);
       } else {
         const alto = altoEnPosada(o.y);
         dibujarPersonaje(ctx, o.x, o.y, o.apariencia.conjunto, alto, true, null, o.dir);
         etiquetas.push([o, nombre, o.x, o.y - alto]);
+        cajaEnPosada(o, o.x - alto * 0.3, o.y - alto - 20, o.x + alto * 0.3, o.y + 6);
       }
       ctx.restore();
     } });
@@ -4086,12 +4200,15 @@ function dibujarPosada(dt) {
   ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
 }
 
+// caja de una jugadora (en coordenadas del fondo) pasada a la pantalla, para poder tocarla
+function cajaEnPosada(o, x0, y0, x1, y1) { const c = camaraPosada, s = c.escala; registrarCaja(o, (x0 - c.x) * s, (y0 - c.y) * s, (x1 - c.x) * s, (y1 - c.y) * s); }
 // ---------- Tocar el escenario (Celia o una silla) ----------
 function puntoEnPosada(cx, cy) { const s = camaraPosada.escala; return { x: camaraPosada.x + cx / s, y: camaraPosada.y + cy / s }; }
 const dentroDe = (p, r) => p.x >= r.x0 && p.x <= r.x1 && p.y >= r.y0 && p.y <= r.y1;
 const lienzoJuego = document.getElementById('juego');
 lienzoJuego.addEventListener('click', (e) => {
   if (escena !== 'posada' || !juegoIniciado || remate.activo) return;
+  if (enSala() && cajaEn(e.clientX, e.clientY)) return;          // tocó a otra jugadora (abre su ficha)
   const p = puntoEnPosada(e.clientX, e.clientY);
   if (dentroDe(p, POSADA.celia.toque)) { hablarConCelia(); return; }
   if (posada.silla) return;
@@ -4186,7 +4303,7 @@ function conectarSala(accion, codigo, nombre, alTerminar) {
   });
 
   // Otras jugadoras
-  socket.on('jugador-entro', (j) => { agregarOtro(j); mensajeSistema(`${j.nombre} entró a la sala.`); mostrarAviso(`👋 ${j.nombre} se conectó`); });
+  socket.on('jugador-entro', (j) => { agregarOtro(j); social.estados[j.id] = j.social || 'disponible'; mensajeSistema(`${j.nombre} entró a la sala.`); mostrarAviso(`👋 ${j.nombre} se conectó`); });
   socket.on('jugador-desconectado', (d) => {
     const o = red.otros.get(d.id); if (o) o.conectado = false;
     mensajeSistema(`${d.nombre} perdió la conexión. Intentando reconectar…`); actualizarSalaHud();
@@ -4220,15 +4337,21 @@ function conectarSala(accion, codigo, nombre, alTerminar) {
   });
   socket.on('chat', (m) => {
     const esMio = m.id === red.yo;
+    if (!esMio && mensajeOculto(m.id)) return;          // silenciada o bloqueada: no se muestra
     agregarMensaje(m.nombre, m.texto, esMio);
     const quien = esMio ? jugador : red.otros.get(m.id);
     if (quien) quien.burbuja = { texto: m.texto, hasta: relojReal + 5 };
     if (!esMio && !panelChat.classList.contains('abierto')) { red.noLeidos++; actualizarSalaHud(); }
   });
+  escucharSocial(socket);
 }
 
 function aplicarSala(r) {
+  reiniciarSocial();                            // al volver de un corte, el servidor ya cerró invitaciones, chat privado y grupo
   red.sala = r.codigo; red.yo = r.yo; red.token = r.token;
+  if (Array.isArray(r.misiones) && r.misiones.length) social.misiones = r.misiones;
+  social.bloqueados = new Set(Array.isArray(r.bloqueados) ? r.bloqueados : []);
+  for (const j of r.jugadores) social.estados[j.id] = j.social || 'disponible';
   red.asientos = r.asientos || {};
   try { sessionStorage.setItem('lunaria-token', r.token); } catch (e) {}
   red.otros.clear();
@@ -4255,6 +4378,7 @@ function agregarOtro(j) {
 function salirDeLaSala(avisarServidor = true) {
   if (red.socket) { if (avisarServidor) red.socket.emit('salir'); red.socket.disconnect(); }
   red.socket = null; red.sala = null; red.yo = null; red.otros.clear(); red.noLeidos = 0; red.asientos = {};
+  reiniciarSocial();
   document.body.classList.remove('conSala');
   estadoConexion('sola');
   actualizarSalaHud();
@@ -4386,6 +4510,374 @@ function abrirChat(enfocar = true, alternar = false) {
 }
 document.getElementById('btnAmigos').onclick = () => abrirChat(true, true);
 
+/* ---------------------------------------------------------------------
+   OTRA JUGADORA: ficha, invitaciones (conversar / misión), chat privado y grupo.
+   Todo pasa por el servidor: acá solo se muestra lo que el servidor confirma.
+   Nunca se simula que otra persona aceptó o respondió.
+   --------------------------------------------------------------------- */
+const social = {
+  // misiones reales del juego (el servidor manda la lista oficial al entrar a la sala)
+  misiones: [{ id: 'bosque-zarzor', nombre: 'Liberar el bosque de Zarzor', objetivo: 'Vencer a Zarzor y liberar a los animales que encerró', dificultad: 'Media' }],
+  estados: {},                 // id → disponible · ocupado · en-mision · desconectado (lo calcula el servidor)
+  silenciados: new Set(),      // solo en esta pantalla: oculta sus mensajes del chat de la sala y sus globos
+  bloqueados: new Set(),       // lo guarda el servidor
+  cajas: [],                   // dónde está dibujada cada jugadora en la pantalla (para tocarla)
+  ficha: null, vistaFicha: 'datos', confirmarBloqueo: false,
+  enviadas: new Map(),         // invitaciones que mandé y siguen esperando
+  recibidas: new Map(),        // invitaciones que me llegaron
+  charla: null,                // { id, con: { id, nombre } }
+  grupo: null, misionDesde: 0, saliendoDeMision: false,
+};
+const ESTADOS_SOCIALES = { disponible: 'Disponible', ocupado: 'Ocupado', 'en-mision': 'En misión', desconectado: 'Desconectado' };
+const fichaEl = document.getElementById('fichaJugador');
+const estadoDe = (o) => (!o.conectado ? 'desconectado' : social.estados[o.id] || 'disponible');
+const enviadaA = (id, tipo) => [...social.enviadas.values()].find(v => v.para.id === id && v.tipo === tipo) || null;
+const segundosQuedan = (vence) => Math.max(0, Math.ceil((vence - performance.now()) / 1000));
+function crear(etiqueta, clase, texto) { const el = document.createElement(etiqueta); if (clase) el.className = clase; if (texto != null) el.textContent = texto; return el; }
+function botonAccion(texto, alTocar, clase = '') { const b = crear('button', 'accion ' + clase, texto); b.type = 'button'; b.onclick = alTocar; return b; }
+
+// ----- Tocar a otra jugadora -----
+function registrarCaja(o, x0, y0, x1, y1) { social.cajas.push({ id: o.id, x0, y0, x1, y1 }); }
+function cajaEn(x, y) {
+  for (let i = social.cajas.length - 1; i >= 0; i--) { const k = social.cajas[i]; if (x >= k.x0 && x <= k.x1 && y >= k.y0 && y <= k.y1) return k; }
+  return null;
+}
+// se escucha "antes" que el clic de la posada, para que tocar a alguien no elija una silla
+lienzoJuego.addEventListener('click', (e) => {
+  if (!juegoIniciado || !enSala() || remate.activo) return;
+  const k = cajaEn(e.clientX, e.clientY);
+  if (!k) return;
+  e.stopImmediatePropagation();
+  abrirFicha(k.id);
+}, true);
+lienzoJuego.addEventListener('mousemove', (e) => { if (enSala() && cajaEn(e.clientX, e.clientY)) lienzoJuego.style.cursor = 'pointer'; });
+
+function abrirFicha(id) {
+  if (!red.otros.has(id)) return;
+  social.ficha = id; social.vistaFicha = 'datos'; social.confirmarBloqueo = false;
+  document.getElementById('fichaNota').textContent = '';
+  fichaEl.classList.add('abierta');
+  pintarFicha(); posicionarFicha();
+  setTimeout(() => document.getElementById('cerrarFicha').focus({ preventScroll: true }), 30);
+}
+function cerrarFicha() { social.ficha = null; fichaEl.classList.remove('abierta'); document.getElementById('invitaciones').style.top = ''; }
+document.getElementById('cerrarFicha').onclick = cerrarFicha;
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && social.ficha) cerrarFicha(); });
+function notaFicha(texto) { document.getElementById('fichaNota').textContent = texto; }
+
+function pintarRetrato(cv, conjunto) {
+  cv.width = 64 * DPR_UI; cv.height = 64 * DPR_UI;
+  const c = cv.getContext('2d'); c.setTransform(DPR_UI, 0, 0, DPR_UI, 0, 0); c.clearRect(0, 0, 64, 64);
+  const conj = CONJUNTOS[conjunto] || CONJUNTOS[0], img = cargarImagen(conj.imagen);
+  if (img && img.lista) { const k = conj.cara; c.drawImage(img, k.x - k.tamano / 2, k.y - k.tamano / 2, k.tamano, k.tamano, 0, 0, 64, 64); }
+}
+
+// Solo datos reales: personaje, arma equipada, mascota y estado. No hay sistema de niveles ni de amigos todavía, así que no se muestran.
+function pintarFicha() {
+  const o = red.otros.get(social.ficha);
+  if (!o) { cerrarFicha(); return; }
+  const estado = estadoDe(o), conj = CONJUNTOS[o.apariencia.conjunto] || CONJUNTOS[0];
+  document.getElementById('fichaNombre').textContent = o.nombre;
+  const chip = document.getElementById('fichaEstado'); chip.className = 'estadoSocial ' + estado; chip.textContent = ESTADOS_SOCIALES[estado];
+  pintarRetrato(document.getElementById('fichaRetrato'), o.apariencia.conjunto);
+  const dl = document.getElementById('fichaDatos'); dl.textContent = '';
+  const fila = (k, v) => { if (v) dl.append(crear('dt', '', k), crear('dd', '', v)); };
+  fila('Personaje', conj.nombre);
+  fila('Arma', ARMAS[o.apariencia.arma] && ARMAS[o.apariencia.arma].nombre);
+  fila('Mascota', MASCOTAS[o.apariencia.mascota] && MASCOTAS[o.apariencia.mascota].nombre);
+  if (social.bloqueados.has(o.id)) fila('', 'Bloqueada por vos');
+  else if (social.silenciados.has(o.id)) fila('', 'Silenciada por vos');
+
+  const acc = document.getElementById('fichaAcciones'); acc.textContent = '';
+  const bloqueada = social.bloqueados.has(o.id), conectada = o.conectado;
+  if (social.vistaFicha === 'misiones') { pintarElegirMision(acc, o); return; }
+
+  // Conversar
+  const charlaCon = social.charla && social.charla.con.id === o.id;
+  const envCharla = enviadaA(o.id, 'charla');
+  if (charlaCon) acc.append(botonAccion('💬 Abrir chat privado', () => mostrarChatPrivado(true)));
+  else if (envCharla) acc.append(botonAccion(`⏳ Cancelar invitación (${segundosQuedan(envCharla.vence)} s)`, () => cancelarInvitacion(envCharla.id)));
+  else { const b = botonAccion('💬 Invitar a conversar', () => invitar(o, 'charla')); b.disabled = !conectada || bloqueada; acc.append(b); }
+  // Misión
+  const mismoGrupo = social.grupo && social.grupo.miembros.some(m => m.id === o.id);
+  const envMision = enviadaA(o.id, 'mision');
+  if (envMision) acc.append(botonAccion(`⏳ Cancelar invitación a misión (${segundosQuedan(envMision.vence)} s)`, () => cancelarInvitacion(envMision.id)));
+  else {
+    const b = botonAccion(mismoGrupo ? '⚔️ Ya están en el mismo grupo' : '⚔️ Invitar a una misión', () => { social.vistaFicha = 'misiones'; notaFicha(''); pintarFicha(); });
+    b.disabled = !conectada || bloqueada || mismoGrupo || (social.grupo && social.grupo.iniciada); acc.append(b);
+  }
+  // Silenciar (solo en esta pantalla) y bloquear (en el servidor)
+  const silenciada = social.silenciados.has(o.id);
+  acc.append(botonAccion(silenciada ? '🔊 Quitar silencio' : '🔇 Silenciar', () => {
+    if (silenciada) social.silenciados.delete(o.id); else social.silenciados.add(o.id);
+    mostrarAviso(silenciada ? `🔊 Volvés a ver los mensajes de ${o.nombre}` : `🔇 Silenciaste a ${o.nombre}: no vas a ver sus mensajes en la sala`);
+    pintarFicha();
+  }));
+  if (bloqueada) acc.append(botonAccion('Desbloquear', () => bloquear(o, false)));
+  else acc.append(botonAccion(social.confirmarBloqueo ? '⛔ Tocá de nuevo para bloquear' : '⛔ Bloquear', () => {
+    if (!social.confirmarBloqueo) { social.confirmarBloqueo = true; notaFicha('Al bloquear no podrá invitarte, se cierra su chat privado y dejás de ver sus mensajes.'); pintarFicha(); return; }
+    bloquear(o, true);
+  }, 'peligro'));
+  if (!conectada) notaFicha(`${o.nombre} se desconectó. Podés invitarla cuando vuelva.`);
+}
+
+function pintarElegirMision(acc, o) {
+  acc.append(crear('p', 'nota', 'Elegí una misión disponible:'));
+  const participantes = social.grupo ? social.grupo.miembros.map(m => m.id === red.yo ? 'vos' : m.nombre) : ['vos'];
+  for (const m of social.misiones) {
+    const caja = crear('div', 'mision');
+    caja.append(crear('b', '', m.nombre), crear('div', '', '🎯 ' + m.objetivo), crear('div', '', '⭐ Dificultad: ' + m.dificultad),
+      crear('div', '', '👥 Participantes: ' + participantes.join(', ') + ` + ${o.nombre}`));
+    caja.append(botonAccion('Enviar invitación', () => invitar(o, 'mision', m.id), 'principal'));
+    acc.append(caja);
+  }
+  acc.append(botonAccion('← Volver', () => { social.vistaFicha = 'datos'; pintarFicha(); }));
+}
+
+// Ubica la ficha al lado del personaje, sin taparlo y sin salirse de la pantalla (en celular va abajo, por CSS)
+function posicionarFicha() {
+  if (!social.ficha) return;
+  const k = social.cajas.find(c => c.id === social.ficha);
+  const w = fichaEl.offsetWidth || 262, h = fichaEl.offsetHeight || 300, W = innerWidth, H = innerHeight, margen = 12;
+  if (W <= 640) {
+    // celular: tarjeta a lo ancho, arriba o abajo (donde tape menos al personaje)
+    const arriba = 76, abajo = H - 78 - h;
+    const tapa = (y) => (k ? Math.max(0, Math.min(y + h, k.y1) - Math.max(y, k.y0)) : 0);
+    const top = Math.round(tapa(arriba) < tapa(abajo) ? arriba : Math.max(arriba, abajo));
+    fichaEl.style.top = top + 'px';
+    // los avisos de invitación van debajo de la tarjeta para no taparla
+    document.getElementById('invitaciones').style.top = top < H / 3 ? (top + h + 8) + 'px' : '';
+    return;
+  }
+  let x, y;
+  if (k) {
+    x = k.x1 + margen;
+    if (x + w > W - margen) x = k.x0 - margen - w;          // no entra a la derecha: va a la izquierda
+    if (x < margen) x = Math.min(W - w - margen, Math.max(margen, k.x1 + margen));
+    y = (k.y0 + k.y1) / 2 - h / 2;
+  } else { x = W / 2 - w / 2; y = H / 2 - h / 2; }           // no está a la vista (otra escena): al centro
+  y = Math.max(76, Math.min(H - h - 80, y));
+  fichaEl.style.left = Math.round(x) + 'px'; fichaEl.style.top = Math.round(y) + 'px';
+}
+
+// ----- Invitaciones -----
+function invitar(o, tipo, mision = null) {
+  if (!red.socket) return;
+  red.socket.emit('invitar', { para: o.id, tipo, mision }, (r) => {
+    if (!r || !r.ok) { const msg = r ? r.error : 'No se pudo enviar la invitación.'; notaFicha(msg); mostrarAviso(msg); return; }
+    social.enviadas.set(r.id, { id: r.id, tipo, para: { id: o.id, nombre: o.nombre }, vence: performance.now() + r.restante });
+    social.vistaFicha = 'datos';
+    mostrarAviso('📨 Invitación enviada');
+    notaFicha(`Invitación enviada a ${o.nombre}. Esperando respuesta…`);
+    pintarInvitaciones(); if (social.ficha) pintarFicha();
+  });
+}
+function cancelarInvitacion(id) {
+  if (!red.socket) return;
+  red.socket.emit('cancelar-invitacion', { id }, (r) => { if (r && !r.ok) mostrarAviso(r.error); });
+}
+function responderInvitacion(id, acepta) {
+  const inv = social.recibidas.get(id);
+  if (!inv || !red.socket) return;
+  inv.respondiendo = true; pintarInvitaciones();
+  red.socket.emit('responder-invitacion', { id, acepta }, (r) => {
+    social.recibidas.delete(id); pintarInvitaciones();
+    if (!r || !r.ok) { mostrarAviso(r ? r.error : 'No se pudo responder.'); return; }
+    if (!acepta) mostrarAviso('Rechazaste la invitación');
+    else if (inv.datos.tipo === 'mision') mostrarAviso('⚔️ Te uniste al grupo. Confirmá cuando estés por empezar');
+  });
+}
+function textoResultado(v, d) {
+  const n = d.para ? d.para.nombre : 'la otra jugadora';
+  if (d.resultado === 'aceptada') return `✅ ${n} aceptó tu invitación`;
+  if (d.resultado === 'rechazada') return `${n} rechazó tu invitación`;
+  if (d.resultado === 'expirada') return `⌛ La invitación a ${n} venció sin respuesta`;
+  if (d.motivo === 'emisora') return 'Cancelaste la invitación';
+  if (d.motivo === 'desconexion') return `La invitación se canceló: alguien se desconectó`;
+  return 'La invitación se canceló';
+}
+
+function pintarInvitaciones() {
+  const cont = document.getElementById('invitaciones'); cont.textContent = '';
+  for (const inv of social.recibidas.values()) {
+    const d = inv.datos, t = crear('div', 'fantasia tarjetaInvitacion'); t.setAttribute('role', 'alertdialog');
+    t.append(crear('p', 'titulo', d.tipo === 'charla' ? `${d.de.nombre} quiere conversar con vos` : `${d.de.nombre} te invita a ${d.mision.nombre}`));
+    if (d.tipo === 'mision') {
+      const m = crear('div', 'mision');
+      m.append(crear('div', '', '🎯 Objetivo: ' + d.mision.objetivo), crear('div', '', '⭐ Dificultad: ' + d.mision.dificultad),
+        crear('div', '', '👥 Participantes: ' + d.mision.participantes.join(', ')));
+      t.append(m);
+    }
+    const fila = crear('div', 'fila');
+    const si = botonAccion('Aceptar', () => responderInvitacion(d.id, true), 'principal'), no = botonAccion('Rechazar', () => responderInvitacion(d.id, false));
+    si.disabled = no.disabled = !!inv.respondiendo;
+    fila.append(si, no); t.append(fila);
+    const barra = crear('div', 'tiempo'), i = crear('i'); barra.append(i); t.append(barra); inv.barra = i;
+    cont.append(t);
+  }
+  for (const v of social.enviadas.values()) {
+    const e = crear('div', 'fantasia enviada');
+    const s = crear('span', '', `📨 Invitación enviada a ${v.para.nombre}${v.tipo === 'mision' ? ' (misión)' : ''} · ${segundosQuedan(v.vence)} s`); v.texto = s;
+    e.append(s, botonAccion('Cancelar', () => cancelarInvitacion(v.id)));
+    cont.append(e);
+  }
+}
+
+// ----- Chat privado (separado del chat de la sala) -----
+const chatPrivadoEl = document.getElementById('chatPrivado'), listaPrivados = document.getElementById('mensajesPrivados');
+function filaPrivada(clase, partes) {
+  const f = crear('div', 'mensaje ' + clase);
+  for (const [cl, tx] of partes) f.append(crear('span', cl, tx));
+  listaPrivados.append(f);
+  while (listaPrivados.children.length > 80) listaPrivados.firstChild.remove();
+  listaPrivados.scrollTop = listaPrivados.scrollHeight;
+}
+function mostrarChatPrivado(enfocar) {
+  if (!social.charla) return;
+  chatPrivadoEl.classList.add('abierto'); chatPrivadoEl.classList.remove('chico');
+  document.getElementById('tituloPrivado').textContent = `🔒 Chat privado con ${social.charla.con.nombre}`;
+  if (enfocar) setTimeout(() => document.getElementById('textoPrivado').focus(), 40);
+}
+function cerrarCharlaLocal() { social.charla = null; chatPrivadoEl.classList.remove('abierto'); listaPrivados.textContent = ''; if (social.ficha) pintarFicha(); }
+document.getElementById('formPrivado').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const entrada = document.getElementById('textoPrivado'), texto = entrada.value.trim();
+  if (!texto || !social.charla || !red.socket) return;
+  red.socket.emit('privado', { charla: social.charla.id, texto }, (r) => {
+    if (r && r.ok) entrada.value = ''; else filaPrivada('sistema', [['texto', r ? r.error : 'No se pudo enviar.']]);
+  });
+});
+const pedirCerrarCharla = () => { if (social.charla && red.socket) red.socket.emit('cerrar-charla', { charla: social.charla.id }); };
+document.getElementById('cerrarCharla').onclick = pedirCerrarCharla;
+document.getElementById('cerrarCharlaX').onclick = pedirCerrarCharla;
+document.getElementById('minimizarCharla').onclick = () => chatPrivadoEl.classList.toggle('chico');
+
+// ----- Grupo de misión -----
+const panelGrupoEl = document.getElementById('panelGrupo');
+function pintarGrupo() {
+  const g = social.grupo;
+  panelGrupoEl.textContent = '';
+  if (!g) { panelGrupoEl.classList.remove('abierto'); return; }
+  panelGrupoEl.classList.add('abierto');
+  panelGrupoEl.append(crear('p', 'titulo', g.mision.nombre));
+  panelGrupoEl.append(crear('p', 'nota', g.iniciada ? '⚔️ Misión en curso' : 'Grupo armado · la misión empieza cuando todo el grupo confirme'));
+  const ul = crear('ul');
+  for (const m of g.miembros) {
+    const li = crear('li');
+    li.append(crear('span', '', (m.id === red.yo ? 'Vos' : m.nombre) + (m.conectado ? '' : ' ⚠')));
+    li.append(crear('span', g.iniciada || m.listo ? 'listo' : 'noListo', g.iniciada ? 'En misión' : m.listo ? 'Listo' : 'No listo'));
+    ul.append(li);
+  }
+  panelGrupoEl.append(ul);
+  if (!g.iniciada) {
+    const yo = g.miembros.find(m => m.id === red.yo), listo = !!(yo && yo.listo);
+    panelGrupoEl.append(botonAccion(listo ? '↩️ Todavía no (quitar listo)' : '✅ Confirmar: listo', () => red.socket && red.socket.emit('listo', { listo: !listo }), listo ? '' : 'principal'));
+    panelGrupoEl.append(botonAccion('Abandonar grupo', () => red.socket && red.socket.emit('abandonar-grupo'), 'peligro'));
+  } else {
+    panelGrupoEl.append(crear('p', 'nota', 'Por ahora el combate es individual: cada una enfrenta a su propio Zarzor.'));
+    panelGrupoEl.append(botonAccion('Terminar misión', () => red.socket && red.socket.emit('abandonar-grupo'), 'peligro'));
+  }
+}
+
+// ----- Bloquear -----
+function bloquear(o, si) {
+  if (!red.socket) return;
+  red.socket.emit('bloquear', { id: o.id, bloquear: si }, (r) => {
+    if (!r || !r.ok) { notaFicha(r ? r.error : 'No se pudo.'); return; }
+    if (r.bloqueada) { social.bloqueados.add(o.id); o.burbuja = null; mostrarAviso(`⛔ Bloqueaste a ${o.nombre}`); }
+    else { social.bloqueados.delete(o.id); mostrarAviso(`Desbloqueaste a ${o.nombre}`); }
+    social.confirmarBloqueo = false; notaFicha('');
+    if (social.ficha) pintarFicha();
+  });
+}
+const mensajeOculto = (id) => social.silenciados.has(id) || social.bloqueados.has(id);
+
+// ----- Lo que manda el servidor -----
+function escucharSocial(socket) {
+  socket.on('estados-sociales', (estados) => {
+    social.estados = estados && typeof estados === 'object' ? estados : {};
+    if (social.ficha) pintarFicha();
+  });
+  socket.on('invitacion', (d) => {
+    if (!d || !d.id || !d.de) return;
+    social.recibidas.set(d.id, { datos: d, vence: performance.now() + (d.restante || 30000) });
+    pintarInvitaciones();
+    sonido.iniciar && sonido.iniciar();
+  });
+  socket.on('invitacion-cerrada', (d) => {
+    const inv = social.recibidas.get(d.id);
+    if (!inv) return;
+    social.recibidas.delete(d.id); pintarInvitaciones();
+    if (d.resultado === 'cancelada') mostrarAviso(d.motivo === 'desconexion' ? `La invitación de ${inv.datos.de.nombre} se canceló: se desconectó`
+      : d.motivo === 'emisora' ? `${inv.datos.de.nombre} canceló la invitación` : 'La invitación ya no está disponible');
+    else if (d.resultado === 'expirada') mostrarAviso('⌛ La invitación venció');
+  });
+  socket.on('invitacion-resultado', (d) => {
+    social.enviadas.delete(d.id); pintarInvitaciones();
+    const texto = textoResultado(null, d);
+    mostrarAviso(texto); mensajeSistema(texto);
+    if (social.ficha) { notaFicha(texto); pintarFicha(); }
+  });
+  socket.on('charla-abierta', (d) => {
+    social.charla = { id: d.id, con: d.con };
+    listaPrivados.textContent = '';
+    filaPrivada('sistema', [['texto', `Conversación privada con ${d.con.nombre}. Solo la ven ustedes dos.`]]);
+    mostrarChatPrivado(false);
+    if (social.ficha) pintarFicha();
+  });
+  socket.on('privado', (m) => {
+    if (!social.charla || m.charla !== social.charla.id) return;
+    filaPrivada(m.id === red.yo ? 'mio' : 'otro', [['quien', (m.id === red.yo ? 'Vos' : m.nombre) + ': '], ['texto', m.texto]]);
+    if (m.id !== red.yo && chatPrivadoEl.classList.contains('chico')) mostrarAviso(`🔒 Mensaje privado de ${m.nombre}`);
+  });
+  socket.on('charla-cerrada', (d) => {
+    if (!social.charla || d.id !== social.charla.id) return;
+    const con = social.charla.con.nombre;
+    cerrarCharlaLocal();
+    mostrarAviso(d.fuiYo ? 'Cerraste la conversación privada' : d.motivo === 'desconexion' ? `${con} se desconectó: se cerró el chat privado` : `${con} cerró la conversación privada`);
+  });
+  socket.on('grupo', (g) => {
+    const antes = social.grupo;
+    social.grupo = g;
+    if (g.iniciada && !(antes && antes.iniciada)) social.misionDesde = relojReal;
+    pintarGrupo(); if (social.ficha) pintarFicha();
+  });
+  socket.on('grupo-fin', (d) => {
+    social.grupo = null; social.saliendoDeMision = false; pintarGrupo(); if (social.ficha) pintarFicha();
+    mostrarAviso(d.motivo === 'saliste' ? 'Saliste del grupo' : d.motivo === 'desconexion' ? `${d.nombre || 'Alguien'} se desconectó: el grupo se deshizo` : `${d.nombre || 'Alguien'} dejó el grupo`);
+  });
+  socket.on('mision-empieza', () => {
+    mostrarAviso('⚔️ ¡Todo el grupo está listo! Empieza la misión');
+    social.misionDesde = relojReal;
+    if (escena !== 'bosque' && !remate.activo) entrarAlBosque();
+  });
+}
+
+// Cada cuadro: contadores de las invitaciones, ficha pegada al personaje, y si alguien deja el bosque, termina la misión
+function actualizarSocial() {
+  const ahora = performance.now();
+  for (const inv of social.recibidas.values()) {
+    if (inv.barra) inv.barra.style.transform = `scaleX(${Math.max(0, (inv.vence - ahora) / 30000)})`;
+    if (ahora > inv.vence + 3000) { social.recibidas.delete(inv.datos.id); pintarInvitaciones(); break; }   // por si se perdió el aviso
+  }
+  for (const v of social.enviadas.values()) if (v.texto) v.texto.textContent = `📨 Invitación enviada a ${v.para.nombre}${v.tipo === 'mision' ? ' (misión)' : ''} · ${segundosQuedan(v.vence)} s`;
+  if (social.ficha) {
+    if (!red.otros.has(social.ficha)) cerrarFicha();
+    else { posicionarFicha(); if (Math.floor(ahora / 1000) !== social.segundo && (enviadaA(social.ficha, 'charla') || enviadaA(social.ficha, 'mision'))) pintarFicha(); }
+    social.segundo = Math.floor(ahora / 1000);
+  }
+  if (social.grupo && social.grupo.iniciada && escena !== 'bosque' && relojReal - social.misionDesde > 2 && !social.saliendoDeMision && red.socket) {
+    social.saliendoDeMision = true;
+    red.socket.emit('abandonar-grupo');
+  }
+}
+
+function reiniciarSocial() {
+  cerrarFicha();
+  social.enviadas.clear(); social.recibidas.clear(); social.estados = {}; social.grupo = null; social.cajas = [];
+  pintarInvitaciones(); pintarGrupo(); cerrarCharlaLocal();
+}
+
 // Botones de la pantalla de inicio
 function errorSala(texto) { document.getElementById('errorSala').textContent = texto; }
 function entrarConSala(accion) {
@@ -4481,6 +4973,7 @@ function dibujarMarco(c) {
 }
 
 function dibujar(dt, dtReal) {
+  social.cajas = [];                 // se vuelven a anotar en cada cuadro (dónde está cada jugadora en la pantalla)
   if (escena === 'bosque') { dibujarEscenaBosque(dt, dtReal); return; }
   if (escena === 'posada') { dibujarPosada(dt); return; }
   const vistaAncho = innerWidth / zoom, vistaAlto = innerHeight / zoom;
@@ -4529,6 +5022,7 @@ function dibujar(dt, dtReal) {
     dibujarNombre(ctx, jugador.nombre, jugador.x, jugador.y - ALTO_PERSONAJE - 14);
     dibujarBurbuja(ctx, jugador, jugador.x, jugador.y - ALTO_PERSONAJE - 28);
     for (const o of red.otros.values()) if (o.escena === 'plaza') {
+      registrarCaja(o, (o.x - 34 - camara.x) * zoom, (o.y - ALTO_PERSONAJE - 24 - camara.y) * zoom, (o.x + 34 - camara.x) * zoom, (o.y + 6 - camara.y) * zoom);
       dibujarNombre(ctx, o.nombre + (o.conectado ? '' : ' ⚠'), o.x, o.y - ALTO_PERSONAJE - 14);
       dibujarBurbuja(ctx, o, o.x, o.y - ALTO_PERSONAJE - 28);
     }
@@ -4558,6 +5052,7 @@ function bucle(ahora) {
     if (escena === 'posada') actualizarPosada(dt);
     moverOtros(dtReal);
     enviarEstado();
+    actualizarSocial();
   }
   dibujar(dt, dtReal);
   if (panelEstilo.classList.contains('abierto')) dibujarVistaPrevia();

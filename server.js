@@ -50,6 +50,19 @@ const MASCOTAS = ['gato', 'perrito'];
 const ARMAS = ['espada', 'pistola', 'shuriken'];
 const LETRAS_CODIGO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // sin O, 0, I, 1 para no confundir
 
+// INVITACIONES, CHAT PRIVADO Y GRUPOS DE MISIÓN (todo lo decide el servidor)
+const INVITACION_MS = 30_000;            // una invitación sin respuesta vence a los 30 segundos
+const INVITAR_MINIMO_MS = 3_000;         // tiempo mínimo entre dos invitaciones de la misma jugadora
+const ESPERA_TRAS_RECHAZO_MS = 20_000;   // después de un "no", no se puede volver a invitar enseguida
+const MAX_INVITACIONES_PENDIENTES = 3;
+const TIPOS_INVITACION = ['charla', 'mision'];
+const MAX_GRUPO = MAX_JUGADORES;
+// Misiones que existen de verdad en el juego (el cliente no puede inventar otras)
+const MISIONES = {
+  'bosque-zarzor': { nombre: 'Liberar el bosque de Zarzor', objetivo: 'Vencer a Zarzor y liberar a los animales que encerró', dificultad: 'Media', escena: 'bosque' },
+};
+const listaMisiones = () => Object.entries(MISIONES).map(([id, m]) => ({ id, nombre: m.nombre, objetivo: m.objetivo, dificultad: m.dificultad }));
+
 const salas = new Map();   // código → { codigo, jugadores: Map(id → jugador) }
 
 // ---------------------------------------------------------------------
@@ -117,20 +130,118 @@ function codigoNuevo() {
 }
 const responder = (ack, datos) => { if (typeof ack === 'function') ack(datos); };
 
-// Lo que las demás pueden ver de una jugadora (sin su token secreto)
-function publico(j) {
-  return { id: j.id, nombre: j.nombre, apariencia: j.apariencia, estado: j.estado, conectado: j.conectado };
+// Lo que las demás pueden ver de una jugadora (sin su token secreto ni datos personales)
+function publico(j, sala) {
+  return { id: j.id, nombre: j.nombre, apariencia: j.apariencia, estado: j.estado, conectado: j.conectado, social: estadoSocial(sala, j) };
 }
 function listaDeLaSala(sala, menosId) {
-  return [...sala.jugadores.values()].filter(j => j.id !== menosId).map(publico);
+  return [...sala.jugadores.values()].filter(j => j.id !== menosId).map(j => publico(j, sala));
+}
+
+// ---------------------------------------------------------------------
+//  INVITACIONES, CHAT PRIVADO Y GRUPOS
+// ---------------------------------------------------------------------
+const socketDe = (j) => (j && j.conectado && j.socketId ? io.sockets.sockets.get(j.socketId) : null);
+function enviarA(j, evento, datos) { const s = socketDe(j); if (s) s.emit(evento, datos); }
+const grupoDe = (sala, id) => [...sala.grupos.values()].find(g => g.miembros.has(id)) || null;
+const charlaDe = (sala, id) => [...sala.charlas.values()].find(c => c.a === id || c.b === id) || null;
+const charlaEntre = (sala, a, b) => [...sala.charlas.values()].find(c => (c.a === a && c.b === b) || (c.a === b && c.b === a)) || null;
+const seBloquean = (a, b) => a.bloqueados.has(b.id) || b.bloqueados.has(a.id);
+
+// disponible · ocupado (en un chat privado o armando grupo) · en-mision · desconectado
+function estadoSocial(sala, j) {
+  if (!sala) return 'disponible';
+  if (!j.conectado) return 'desconectado';
+  const g = grupoDe(sala, j.id);
+  if (g && g.iniciada) return 'en-mision';
+  if (g || charlaDe(sala, j.id)) return 'ocupado';
+  return 'disponible';
+}
+function avisarEstados(sala) {
+  const estados = Object.fromEntries([...sala.jugadores.values()].map(j => [j.id, estadoSocial(sala, j)]));
+  io.to(sala.codigo).emit('estados-sociales', estados);
+}
+
+// Lo que recibe la destinataria (nombres y misión salen del servidor, nunca del cliente)
+function datosDeInvitacion(sala, inv) {
+  const de = sala.jugadores.get(inv.de);
+  const datos = { id: inv.id, tipo: inv.tipo, de: { id: de.id, nombre: de.nombre }, restante: Math.max(0, inv.vence - Date.now()) };
+  if (inv.tipo === 'mision') {
+    const m = MISIONES[inv.mision], g = grupoDe(sala, de.id);
+    const participantes = (g ? [...g.miembros.keys()] : [de.id]).map(id => sala.jugadores.get(id)?.nombre).filter(Boolean);
+    datos.mision = { id: inv.mision, nombre: m.nombre, objetivo: m.objetivo, dificultad: m.dificultad, participantes };
+  }
+  return datos;
+}
+// resultado: aceptada · rechazada · cancelada · expirada
+function terminarInvitacion(sala, inv, resultado, motivo = null) {
+  clearTimeout(inv.temporizador);
+  if (!sala.invitaciones.delete(inv.id)) return;
+  const de = sala.jugadores.get(inv.de), para = sala.jugadores.get(inv.para);
+  enviarA(de, 'invitacion-resultado', { id: inv.id, tipo: inv.tipo, resultado, motivo, para: para ? { id: para.id, nombre: para.nombre } : null });
+  enviarA(para, 'invitacion-cerrada', { id: inv.id, resultado, motivo });
+}
+function cancelarInvitacionesDe(sala, id, motivo, soloCon = null) {
+  for (const inv of [...sala.invitaciones.values()])
+    if ((inv.de === id || inv.para === id) && (!soloCon || inv.de === soloCon || inv.para === soloCon)) terminarInvitacion(sala, inv, 'cancelada', motivo);
+}
+
+function abrirCharla(sala, a, b) {
+  const ch = { id: idAlAzar(12), a: a.id, b: b.id };
+  sala.charlas.set(ch.id, ch);
+  enviarA(a, 'charla-abierta', { id: ch.id, con: { id: b.id, nombre: b.nombre } });
+  enviarA(b, 'charla-abierta', { id: ch.id, con: { id: a.id, nombre: a.nombre } });
+}
+function cerrarCharla(sala, ch, motivo, porId = null) {
+  if (!sala.charlas.delete(ch.id)) return;
+  const por = sala.jugadores.get(porId);
+  for (const id of [ch.a, ch.b]) enviarA(sala.jugadores.get(id), 'charla-cerrada', { id: ch.id, motivo, por: por ? por.nombre : null, fuiYo: id === porId });
+}
+
+function datosDeGrupo(sala, g) {
+  const m = MISIONES[g.mision];
+  return { id: g.id, iniciada: g.iniciada, mision: { id: g.mision, nombre: m.nombre, objetivo: m.objetivo, dificultad: m.dificultad },
+    miembros: [...g.miembros].map(([id, d]) => { const j = sala.jugadores.get(id); return { id, nombre: j ? j.nombre : '?', listo: d.listo, conectado: !!(j && j.conectado) }; }) };
+}
+function avisarGrupo(sala, g) { const datos = datosDeGrupo(sala, g); for (const id of g.miembros.keys()) enviarA(sala.jugadores.get(id), 'grupo', datos); }
+function quitarDeGrupo(sala, id, motivo) {
+  const g = grupoDe(sala, id);
+  if (!g) return;
+  g.miembros.delete(id);
+  const quien = sala.jugadores.get(id);
+  enviarA(quien, 'grupo-fin', { id: g.id, motivo: 'saliste' });
+  if (g.miembros.size < 2) {                  // un grupo de una sola no sirve: se deshace
+    sala.grupos.delete(g.id);
+    for (const otro of g.miembros.keys()) enviarA(sala.jugadores.get(otro), 'grupo-fin', { id: g.id, motivo, nombre: quien ? quien.nombre : null });
+  } else {
+    if (!g.iniciada) for (const d of g.miembros.values()) d.listo = false;   // cambió el grupo: todas confirman de nuevo
+    avisarGrupo(sala, g);
+  }
+}
+function unirAGrupo(sala, invitadora, invitada, mision) {
+  let g = grupoDe(sala, invitadora.id);
+  if (!g) { g = { id: idAlAzar(12), mision, miembros: new Map([[invitadora.id, { listo: false }]]), iniciada: false }; sala.grupos.set(g.id, g); }
+  g.miembros.set(invitada.id, { listo: false });
+  for (const d of g.miembros.values()) d.listo = false;
+  avisarGrupo(sala, g);
+}
+
+// Al desconectarse o salir: nada queda colgado
+function limpiarSocial(sala, jugador, motivo) {
+  cancelarInvitacionesDe(sala, jugador.id, motivo);
+  const ch = charlaDe(sala, jugador.id);
+  if (ch) cerrarCharla(sala, ch, motivo, jugador.id);
+  quitarDeGrupo(sala, jugador.id, motivo);
 }
 
 function quitarJugador(sala, jugador, motivo) {
   clearTimeout(jugador.temporizador);
+  limpiarSocial(sala, jugador, 'desconexion');
   liberarAsiento(sala, jugador.id);
   sala.jugadores.delete(jugador.id);
   io.to(sala.codigo).emit('jugador-salio', { id: jugador.id, nombre: jugador.nombre, motivo });
   if (sala.jugadores.size === 0) salas.delete(sala.codigo);
+  else avisarEstados(sala);
 }
 
 function entrarALaSala(socket, sala, jugador) {
@@ -157,6 +268,10 @@ io.on('connection', (socket) => {
       estado: validarEstado(datos.estado),
       conectado: true,
       chat: { fichas: CHAT_RAFAGA, recarga: Date.now(), ultimo: 0, ultimoTexto: '' },
+      chatPrivado: { fichas: CHAT_RAFAGA, recarga: Date.now(), ultimo: 0, ultimoTexto: '' },
+      bloqueados: new Set(),      // ids de jugadoras que esta jugadora bloqueó
+      ultimaInvitacion: 0,
+      rechazos: new Map(),        // 'id:tipo' → hasta cuándo no puede volver a invitar a esa jugadora
       ultimoEstado: 0,
       ultimaAccion: 0,
     };
@@ -170,12 +285,12 @@ io.on('connection', (socket) => {
     if (salas.size >= MAX_SALAS) return responder(ack, { ok: false, error: 'Hay demasiadas salas abiertas. Probá en un rato.' });
     const codigo = codigoNuevo();
     if (!codigo) return responder(ack, { ok: false, error: 'No se pudo crear la sala. Probá de nuevo.' });
-    const sala = { codigo, jugadores: new Map(), asientos: new Map() };   // asientos: silla → id de quien la ocupa
+    const sala = { codigo, jugadores: new Map(), asientos: new Map(), invitaciones: new Map(), charlas: new Map(), grupos: new Map() };   // asientos: silla → id de quien la ocupa
     salas.set(codigo, sala);
     const jugador = nuevoJugador(datos);
     sala.jugadores.set(jugador.id, jugador);
     entrarALaSala(socket, sala, jugador);
-    responder(ack, { ok: true, codigo, yo: jugador.id, token: jugador.token, jugadores: [], asientos: {} });
+    responder(ack, { ok: true, codigo, yo: jugador.id, token: jugador.token, jugadores: [], asientos: {}, misiones: listaMisiones() });
   });
 
   // Unirse con un código
@@ -190,8 +305,8 @@ io.on('connection', (socket) => {
     const jugador = nuevoJugador(datos);
     sala.jugadores.set(jugador.id, jugador);
     entrarALaSala(socket, sala, jugador);
-    socket.to(codigo).emit('jugador-entro', publico(jugador));
-    responder(ack, { ok: true, codigo, yo: jugador.id, token: jugador.token, jugadores: listaDeLaSala(sala, jugador.id), asientos: mapaAsientos(sala) });
+    socket.to(codigo).emit('jugador-entro', publico(jugador, sala));
+    responder(ack, { ok: true, codigo, yo: jugador.id, token: jugador.token, jugadores: listaDeLaSala(sala, jugador.id), asientos: mapaAsientos(sala), misiones: listaMisiones() });
   });
 
   // Volver a la misma sala después de un corte de conexión
@@ -204,7 +319,8 @@ io.on('connection', (socket) => {
     if (jugador.socketId && jugador.socketId !== socket.id) io.sockets.sockets.get(jugador.socketId)?.disconnect(true);
     entrarALaSala(socket, sala, jugador);
     socket.to(sala.codigo).emit('jugador-volvio', { id: jugador.id, nombre: jugador.nombre });
-    responder(ack, { ok: true, codigo: sala.codigo, yo: jugador.id, token: jugador.token, jugadores: listaDeLaSala(sala, jugador.id), asientos: mapaAsientos(sala) });
+    responder(ack, { ok: true, codigo: sala.codigo, yo: jugador.id, token: jugador.token, jugadores: listaDeLaSala(sala, jugador.id), asientos: mapaAsientos(sala), misiones: listaMisiones(), bloqueados: [...jugador.bloqueados] });
+    avisarEstados(sala);
   });
 
   // Posición, dirección y apariencia
@@ -261,8 +377,149 @@ io.on('connection', (socket) => {
     if (ahora - c.ultimo < CHAT_MINIMO_MS || c.fichas < 1) return responder(ack, { ok: false, error: 'Estás escribiendo muy rápido. Esperá un momento.' });
     if (texto === c.ultimoTexto && ahora - c.ultimo < 5_000) return responder(ack, { ok: false, error: 'Ese mensaje ya lo enviaste.' });
     c.fichas -= 1; c.ultimo = ahora; c.ultimoTexto = texto;
-    io.to(sala.codigo).emit('chat', { id: jugador.id, nombre: jugador.nombre, texto, hora: ahora });
+    // a quien bloqueó a esta jugadora no le llegan sus mensajes (y ella no se entera)
+    for (const otra of sala.jugadores.values()) if (!otra.bloqueados.has(jugador.id)) enviarA(otra, 'chat', { id: jugador.id, nombre: jugador.nombre, texto, hora: ahora });
     responder(ack, { ok: true });
+  });
+
+  // ---------- INVITACIONES ----------
+  // Se identifica a cada jugadora por la conexión (socket), nunca por un nombre que mande el navegador.
+  socket.on('invitar', (datos = {}, ack) => {
+    const sala = salaActual(), jugador = yo();
+    if (!sala || !jugador) return responder(ack, { ok: false, error: 'No estás en una sala.' });
+    const tipo = unoDe(datos.tipo, TIPOS_INVITACION, null);
+    const otra = typeof datos.para === 'string' ? sala.jugadores.get(datos.para) : null;
+    if (!tipo || !otra || otra.id === jugador.id) return responder(ack, { ok: false, error: 'No se encontró a esa jugadora en la sala.' });
+    if (!otra.conectado) return responder(ack, { ok: false, error: `${otra.nombre} está desconectada.` });
+    const ahora = Date.now();
+    if (ahora - jugador.ultimaInvitacion < INVITAR_MINIMO_MS) return responder(ack, { ok: false, error: 'Esperá un momento antes de invitar de nuevo.' });
+    const pendientes = [...sala.invitaciones.values()];
+    if (pendientes.some(i => i.de === jugador.id && i.para === otra.id && i.tipo === tipo)) return responder(ack, { ok: false, error: 'Ya le mandaste esa invitación. Esperá su respuesta o cancelala.' });
+    if (pendientes.some(i => i.de === otra.id && i.para === jugador.id && i.tipo === tipo)) return responder(ack, { ok: false, error: `${otra.nombre} ya te invitó: respondé su invitación.` });
+    if (pendientes.filter(i => i.de === jugador.id).length >= MAX_INVITACIONES_PENDIENTES) return responder(ack, { ok: false, error: 'Tenés demasiadas invitaciones esperando respuesta.' });
+    // bloqueos y rechazos recientes: no se explica el motivo para no revelar nada
+    if (seBloquean(jugador, otra) || (jugador.rechazos.get(`${otra.id}:${tipo}`) || 0) > ahora)
+      return responder(ack, { ok: false, error: `No se puede invitar a ${otra.nombre} en este momento.` });
+    let mision = null;
+    if (tipo === 'charla') {
+      if (charlaEntre(sala, jugador.id, otra.id)) return responder(ack, { ok: false, error: `Ya estás conversando con ${otra.nombre}.` });
+      if (charlaDe(sala, otra.id)) return responder(ack, { ok: false, error: `${otra.nombre} está en otra conversación.` });
+    } else {
+      mision = typeof datos.mision === 'string' && Object.hasOwn(MISIONES, datos.mision) ? datos.mision : null;
+      if (!mision) return responder(ack, { ok: false, error: 'Elegí una misión disponible.' });
+      const miGrupo = grupoDe(sala, jugador.id), suGrupo = grupoDe(sala, otra.id);
+      if (miGrupo && miGrupo.iniciada) return responder(ack, { ok: false, error: 'Terminá tu misión actual antes de invitar.' });
+      if (miGrupo && miGrupo.mision !== mision) return responder(ack, { ok: false, error: 'Tu grupo ya está armado para otra misión.' });
+      if (miGrupo && miGrupo.miembros.size >= MAX_GRUPO) return responder(ack, { ok: false, error: 'Tu grupo está completo.' });
+      if (suGrupo && suGrupo === miGrupo) return responder(ack, { ok: false, error: `${otra.nombre} ya está en tu grupo.` });
+      if (suGrupo) return responder(ack, { ok: false, error: suGrupo.iniciada ? `${otra.nombre} está en una misión.` : `${otra.nombre} ya está en otro grupo.` });
+    }
+    jugador.ultimaInvitacion = ahora;
+    const inv = { id: idAlAzar(12), tipo, de: jugador.id, para: otra.id, mision, vence: ahora + INVITACION_MS };
+    inv.temporizador = setTimeout(() => { if (sala.invitaciones.get(inv.id) === inv) terminarInvitacion(sala, inv, 'expirada'); }, INVITACION_MS);
+    sala.invitaciones.set(inv.id, inv);
+    enviarA(otra, 'invitacion', datosDeInvitacion(sala, inv));   // solo a la destinataria
+    responder(ack, { ok: true, id: inv.id, restante: INVITACION_MS });
+  });
+
+  // Solo quien la mandó puede cancelarla
+  socket.on('cancelar-invitacion', (datos = {}, ack) => {
+    const sala = salaActual(), jugador = yo();
+    const inv = sala && jugador && typeof datos.id === 'string' ? sala.invitaciones.get(datos.id) : null;
+    if (!inv || inv.de !== jugador.id) return responder(ack, { ok: false, error: 'Esa invitación ya no está pendiente.' });
+    terminarInvitacion(sala, inv, 'cancelada', 'emisora');
+    responder(ack, { ok: true });
+  });
+
+  // Solo la destinataria puede aceptar o rechazar
+  socket.on('responder-invitacion', (datos = {}, ack) => {
+    const sala = salaActual(), jugador = yo();
+    const inv = sala && jugador && typeof datos.id === 'string' ? sala.invitaciones.get(datos.id) : null;
+    if (!inv || inv.para !== jugador.id) return responder(ack, { ok: false, error: 'Esa invitación ya no está disponible.' });
+    const de = sala.jugadores.get(inv.de);
+    if (datos.acepta !== true) {
+      if (de) de.rechazos.set(`${jugador.id}:${inv.tipo}`, Date.now() + ESPERA_TRAS_RECHAZO_MS);
+      terminarInvitacion(sala, inv, 'rechazada');
+      return responder(ack, { ok: true });
+    }
+    // se vuelve a comprobar todo al aceptar: algo pudo cambiar en estos segundos
+    let problema = null;
+    if (!de || !de.conectado) problema = 'Quien te invitó ya no está conectada.';
+    else if (seBloquean(de, jugador)) problema = 'Esa invitación ya no está disponible.';
+    else if (inv.tipo === 'charla' && (charlaDe(sala, de.id) || charlaDe(sala, jugador.id))) problema = 'Alguna de las dos ya está en otra conversación.';
+    else if (inv.tipo === 'mision') {
+      const g = grupoDe(sala, de.id), mio = grupoDe(sala, jugador.id);
+      if (mio) problema = 'Ya estás en un grupo: abandonalo primero.';
+      else if (g && (g.iniciada || g.mision !== inv.mision || g.miembros.size >= MAX_GRUPO)) problema = 'Ese grupo ya no está disponible.';
+    }
+    if (problema) { terminarInvitacion(sala, inv, 'cancelada', 'no-disponible'); return responder(ack, { ok: false, error: problema }); }
+    terminarInvitacion(sala, inv, 'aceptada');
+    if (inv.tipo === 'charla') abrirCharla(sala, de, jugador);   // el chat privado existe SOLO después de aceptar
+    else unirAGrupo(sala, de, jugador, inv.mision);              // forma el grupo, pero la misión no empieza todavía
+    avisarEstados(sala);
+    responder(ack, { ok: true });
+  });
+
+  // ---------- CHAT PRIVADO (solo llega a las dos que lo aceptaron) ----------
+  socket.on('privado', (datos = {}, ack) => {
+    const sala = salaActual(), jugador = yo();
+    const ch = sala && jugador && typeof datos.charla === 'string' ? sala.charlas.get(datos.charla) : null;
+    if (!ch || (ch.a !== jugador.id && ch.b !== jugador.id)) return responder(ack, { ok: false, error: 'Esa conversación ya está cerrada.' });
+    const texto = limpiarTexto(datos.texto, LARGO_MENSAJE);
+    if (!texto) return responder(ack, { ok: false, error: 'El mensaje está vacío.' });
+    const c = jugador.chatPrivado, ahora = Date.now();
+    c.fichas = Math.min(CHAT_RAFAGA, c.fichas + (ahora - c.recarga) / CHAT_RECARGA_MS);
+    c.recarga = ahora;
+    if (ahora - c.ultimo < CHAT_MINIMO_MS || c.fichas < 1) return responder(ack, { ok: false, error: 'Estás escribiendo muy rápido. Esperá un momento.' });
+    if (texto === c.ultimoTexto && ahora - c.ultimo < 5_000) return responder(ack, { ok: false, error: 'Ese mensaje ya lo enviaste.' });
+    c.fichas -= 1; c.ultimo = ahora; c.ultimoTexto = texto;
+    const mensaje = { charla: ch.id, id: jugador.id, nombre: jugador.nombre, texto, hora: ahora };
+    for (const id of [ch.a, ch.b]) enviarA(sala.jugadores.get(id), 'privado', mensaje);
+    responder(ack, { ok: true });
+  });
+  socket.on('cerrar-charla', (datos = {}) => {
+    const sala = salaActual(), jugador = yo();
+    const ch = sala && jugador && typeof datos.charla === 'string' ? sala.charlas.get(datos.charla) : null;
+    if (!ch || (ch.a !== jugador.id && ch.b !== jugador.id)) return;
+    cerrarCharla(sala, ch, 'cerrada', jugador.id);
+    avisarEstados(sala);
+  });
+
+  // ---------- GRUPO DE MISIÓN ----------
+  socket.on('listo', (datos = {}) => {
+    const sala = salaActual(), jugador = yo();
+    const g = sala && jugador ? grupoDe(sala, jugador.id) : null;
+    if (!g || g.iniciada) return;
+    g.miembros.get(jugador.id).listo = datos.listo === true;
+    const todas = [...g.miembros.values()].every(d => d.listo);
+    if (todas && g.miembros.size >= 2) {
+      g.iniciada = true;                       // empieza SOLO cuando todas confirmaron
+      for (const id of g.miembros.keys()) enviarA(sala.jugadores.get(id), 'mision-empieza', { grupo: g.id, mision: g.mision });
+      avisarEstados(sala);
+    }
+    avisarGrupo(sala, g);
+  });
+  socket.on('abandonar-grupo', () => {
+    const sala = salaActual(), jugador = yo();
+    if (!sala || !jugador) return;
+    quitarDeGrupo(sala, jugador.id, 'abandono');
+    avisarEstados(sala);
+  });
+
+  // ---------- BLOQUEAR ----------
+  socket.on('bloquear', (datos = {}, ack) => {
+    const sala = salaActual(), jugador = yo();
+    const otra = sala && jugador && typeof datos.id === 'string' ? sala.jugadores.get(datos.id) : null;
+    if (!otra || otra.id === jugador.id) return responder(ack, { ok: false, error: 'No se encontró a esa jugadora.' });
+    if (datos.bloquear === false) { jugador.bloqueados.delete(otra.id); return responder(ack, { ok: true, bloqueada: false }); }
+    jugador.bloqueados.add(otra.id);
+    cancelarInvitacionesDe(sala, jugador.id, 'no-disponible', otra.id);
+    const ch = charlaEntre(sala, jugador.id, otra.id);
+    if (ch) cerrarCharla(sala, ch, 'cerrada', jugador.id);
+    const g = grupoDe(sala, jugador.id);
+    if (g && g.miembros.has(otra.id)) quitarDeGrupo(sala, jugador.id, 'abandono');
+    avisarEstados(sala);
+    responder(ack, { ok: true, bloqueada: true });
   });
 
   // Salir de la sala a propósito
@@ -278,7 +535,9 @@ io.on('connection', (socket) => {
     const sala = salaActual(), jugador = yo();
     if (!sala || !jugador || jugador.socketId !== socket.id) return;
     jugador.conectado = false;
+    limpiarSocial(sala, jugador, 'desconexion');   // invitaciones, chat privado y grupo no quedan colgados
     liberarAsiento(sala, jugador.id);          // la silla queda libre enseguida
+    avisarEstados(sala);
     socket.to(sala.codigo).emit('jugador-desconectado', { id: jugador.id, nombre: jugador.nombre, segundos: ESPERA_RECONEXION / 1000 });
     jugador.temporizador = setTimeout(() => {
       if (!jugador.conectado && salas.get(sala.codigo)?.jugadores.has(jugador.id)) quitarJugador(sala, jugador, 'tiempo');
