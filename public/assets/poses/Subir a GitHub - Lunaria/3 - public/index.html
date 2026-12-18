@@ -1,0 +1,3367 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Lunaria · Prototipo 1</title>
+<meta name="claude:search" content="Lunaria es un juego RPG 2D de estilo chibi y fantasía pastel que se juega en el navegador. Se elige nombre, ropa y mascota, se camina por una plaza con fuente y casitas, y se entra a un bosque para rescatar animales enfrentando a Zarzor, un monstruo de madera, con espada, pistola o shuriken. Incluye remate cinematográfico, munición, controles de teclado o táctiles y salas para dos jugadoras con chat.">
+<!-- Tipografías lindas (si no hay internet, se usan las de la compu y anda igual) -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+
+<!-- =====================================================================
+     ARCHIVO FUTURO: css/estilos.css
+     El "maquillaje" de la página: colores, tamaños y lugar de cada botón.
+     ===================================================================== -->
+<style>
+  :root {
+    --violeta: #7b5cc4;
+    --violeta-oscuro: #4e3772;
+    --crema: #fbf6ef;
+    --borde: #e6d6c2;
+    --lila-suave: #efe6fb;
+    --dorado: #e8c47a;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden; background: #c7e6bd;
+    font-family: "Nunito", "Trebuchet MS", "Segoe UI", sans-serif; color: var(--violeta-oscuro);
+    -webkit-user-select: none; user-select: none;
+  }
+  canvas#juego { display: block; touch-action: none; }
+  button { font-family: inherit; }
+
+  /* Cinta violeta de los títulos (como "Tu estilo" del boceto) */
+  .cinta {
+    display: inline-block; background: linear-gradient(#8d6fd6, #6c4fb3); color: #fff7e6;
+    padding: 6px 22px; border-radius: 10px; font-weight: 800; font-size: 17px;
+    box-shadow: 0 3px 0 #523a92; letter-spacing: .5px;
+  }
+  .cinta::before { content: "✦  "; color: var(--dorado); }
+  .cinta::after  { content: "  ✦"; color: var(--dorado); }
+
+  /* Tarjeta crema con borde dorado suave */
+  .tarjeta {
+    background: var(--crema); border: 3px solid var(--borde); border-radius: 24px;
+    box-shadow: 0 10px 30px rgba(78, 55, 114, 0.28);
+  }
+
+  /* Cuadritos para elegir ropa o mascota */
+  .grilla { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .opcion {
+    position: relative; background: var(--lila-suave); border: 3px solid transparent; border-radius: 16px;
+    padding: 4px 4px 6px; cursor: pointer; color: inherit; font-size: 12px; font-weight: 800; width: 96px;
+  }
+  .opcion canvas { display: block; margin: 0 auto 2px; }
+  .opcion.elegida { border-color: var(--violeta); background: #e6dafb; }
+  .opcion.elegida::after {
+    content: "✓"; position: absolute; top: -8px; right: -8px; width: 24px; height: 24px; border-radius: 50%;
+    background: var(--violeta); color: #fff; font-size: 14px; line-height: 24px; text-align: center;
+  }
+
+  /* ---------- Pantalla de inicio ---------- */
+  #inicio {
+    position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+    background: rgba(239, 230, 251, 0.55); backdrop-filter: blur(3px); padding: 14px; z-index: 20;
+  }
+  #inicio .tarjeta { width: min(460px, 100%); max-height: 100%; overflow-y: auto; padding: 18px 20px; text-align: center; }
+  .logo {
+    font-family: "Cinzel Decorative", Georgia, serif; font-size: 44px; margin: 0; line-height: 1.1;
+    background: linear-gradient(#9a7be0, #5e3f9e); -webkit-background-clip: text; background-clip: text; color: transparent;
+  }
+  .logo span { color: var(--dorado); -webkit-text-fill-color: var(--dorado); }
+  #inicio .cinta { font-size: 14px; padding: 4px 16px; margin: 4px 0 6px; }
+  #inicio label { display: block; text-align: left; font-weight: 800; margin: 12px 4px 6px; font-size: 15px; }
+  input#nombre {
+    width: 100%; font: inherit; font-size: 18px; padding: 10px 14px; border-radius: 14px; border: 2px solid #ddd0ee;
+    outline: none; color: var(--violeta-oscuro); background: #fff; -webkit-user-select: text; user-select: text;
+  }
+  input#nombre:focus { border-color: var(--violeta); }
+  .error { color: #d4577f; font-size: 13px; min-height: 16px; margin: 4px 4px 0; text-align: left; }
+  button.grande {
+    margin-top: 16px; width: 100%; font-size: 18px; font-weight: 800; color: #fff7e6;
+    background: linear-gradient(#8d6fd6, #6c4fb3); border: none; border-radius: 16px; padding: 12px; cursor: pointer;
+    box-shadow: 0 4px 0 #523a92;
+  }
+  button.grande:active { transform: translateY(2px); box-shadow: 0 2px 0 #523a92; }
+  .nota { font-size: 12.5px; color: #8a76a8; margin: 12px 4px 0; line-height: 1.45; }
+
+  /* ---------- Interfaz durante el juego ---------- */
+  #perfil, #menu, #ayuda, #joystick { display: none; }
+  body.jugando #perfil, body.jugando #menu, body.jugando #ayuda { display: flex; }
+
+  #perfil {
+    position: fixed; top: 10px; left: 10px; align-items: center; gap: 10px; padding: 6px 16px 6px 6px;
+    background: linear-gradient(90deg, rgba(78,55,114,.92), rgba(110,80,160,.85)); border-radius: 999px;
+    color: #fff7e6; box-shadow: 0 4px 12px rgba(78,55,114,.3); border: 2px solid var(--dorado);
+  }
+  #retrato { width: 56px; height: 56px; border-radius: 50%; background: var(--lila-suave); border: 2px solid var(--dorado); }
+  #perfil b { display: block; font-size: 18px; }
+  #perfil span { font-size: 12px; opacity: .9; }
+
+  #menu { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); gap: 8px; z-index: 6; }
+  #menu button {
+    display: flex; align-items: center; gap: 6px; background: var(--crema); border: 2px solid var(--borde);
+    border-radius: 16px; padding: 8px 14px; font-size: 15px; font-weight: 800; color: var(--violeta-oscuro);
+    cursor: pointer; box-shadow: 0 3px 0 #d8c6ae, 0 6px 14px rgba(78,55,114,.18); position: relative;
+  }
+  #menu button svg { width: 22px; height: 22px; color: var(--violeta); }
+  #menu button.activo { background: #ece2fb; border-color: var(--violeta); }
+  #menu .pronto {
+    position: absolute; top: -9px; right: -6px; background: #f3c7d8; color: #8a3f62; font-size: 9.5px;
+    padding: 1px 6px; border-radius: 999px;
+  }
+
+  #ayuda {
+    position: fixed; bottom: 78px; right: 12px; font-size: 12.5px; padding: 6px 12px;
+    background: rgba(251, 246, 239, 0.88); border-radius: 12px; border: 2px solid var(--borde);
+  }
+
+  /* Paneles "Tu estilo" y "Tu mascota" */
+  .panel {
+    display: none; position: fixed; right: 14px; top: 80px; width: 330px; padding: 14px 14px 16px;
+    text-align: center; z-index: 8;
+  }
+  .panel.abierto { display: block; }
+  .panel .cerrar {
+    position: absolute; top: 8px; right: 10px; width: 30px; height: 30px; border-radius: 50%; border: none;
+    background: var(--lila-suave); color: var(--violeta-oscuro); font-size: 16px; font-weight: 800; cursor: pointer;
+  }
+  #vistaPrevia { display: block; margin: 10px auto 8px; border-radius: 16px; background: linear-gradient(#f5effd, #ece3f7); }
+  .panel p { font-size: 12.5px; color: #8a76a8; margin: 10px 0 0; }
+
+  #aviso {
+    position: fixed; top: 84px; left: 50%; transform: translateX(-50%); padding: 8px 18px;
+    background: var(--crema); border: 2px solid var(--borde); border-radius: 999px; font-size: 14px; font-weight: 800;
+    opacity: 0; transition: opacity .3s; pointer-events: none; white-space: nowrap; z-index: 9;
+    box-shadow: 0 4px 12px rgba(78,55,114,.2);
+  }
+  #aviso.visible { opacity: 1; }
+
+  /* Joystick para celular */
+  #joystick {
+    position: fixed; left: 20px; bottom: 86px; width: 124px; height: 124px; border-radius: 50%;
+    background: rgba(251, 246, 239, 0.45); border: 3px solid rgba(255,255,255,.85);
+    touch-action: none; align-items: center; justify-content: center; z-index: 5;
+  }
+  #palanca {
+    width: 54px; height: 54px; border-radius: 50%; background: linear-gradient(#a58ae6, #7b5cc4);
+    box-shadow: 0 3px 10px rgba(78,55,114,.35); pointer-events: none;
+  }
+
+  @media (pointer: coarse) {
+    body.jugando #joystick { display: flex; }
+    body.jugando #ayuda { display: none; }
+  }
+  body.jugando.tactil #joystick { display: flex; }
+  body.jugando.tactil #ayuda { display: none; }
+
+  /* ---------- Combate ---------- */
+  #perfil span#hudRecursos { display: block; font-weight: 800; }
+  .barra, #btnAtacar, #btnVolver { display: none; }
+  body.enBosque .barra { display: flex; }
+  body.enBosque #btnAtacar, body.enBosque #btnVolver { display: block; }
+  .barra {
+    position: fixed; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 999px; z-index: 6;
+    background: rgba(78,55,114,.92); color: #fff7e6; font-size: 13px; font-weight: 800; border: 2px solid var(--dorado);
+  }
+  .barra .fondo { width: 150px; height: 12px; background: #3a2850; border-radius: 999px; overflow: hidden; }
+  .barra i { display: block; height: 100%; width: 100%; background: linear-gradient(#a8ecb0, #4fbf6a); transition: width .2s; }
+  .barra.enemigo i { background: linear-gradient(#ffc28a, #e2633f); }
+  .barra small { font-size: 11px; opacity: .9; }
+  #barraLuna { top: 92px; left: 10px; }
+  #barraZarzor { top: 14px; left: 50%; transform: translateX(-50%); }
+  #btnVolver {
+    position: fixed; top: 14px; right: 12px; z-index: 6; background: var(--crema); border: 2px solid var(--borde);
+    border-radius: 14px; padding: 8px 12px; font-weight: 800; color: var(--violeta-oscuro); cursor: pointer;
+  }
+  #btnAtacar {
+    position: fixed; right: 22px; bottom: 86px; width: 96px; height: 96px; border-radius: 50%; border: none; padding: 0;
+    cursor: pointer; z-index: 6; touch-action: none;
+    background: conic-gradient(var(--dorado) calc(var(--carga, 1) * 1turn), rgba(255,255,255,.5) 0);
+    box-shadow: 0 6px 16px rgba(78,55,114,.35);
+  }
+  #btnAtacar .nucleo {
+    position: absolute; inset: 6px; border-radius: 50%; background: linear-gradient(#a58ae6, #6c4fb3);
+    color: #fff7e6; font-size: 28px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  #btnAtacar .nucleo span { font-size: 12px; font-weight: 800; }
+  #btnAtacar:active .nucleo { transform: scale(.94); }
+  #panelResultado {
+    display: none; position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 15;
+    width: min(380px, 92%); padding: 18px; text-align: center;
+  }
+  #panelResultado.abierto { display: block; }
+  #panelResultado p { margin: 14px 0 4px; line-height: 1.5; }
+  button.secundario {
+    margin-top: 8px; width: 100%; font-size: 15px; font-weight: 800; color: var(--violeta-oscuro);
+    background: var(--lila-suave); border: 2px solid #ddd0ee; border-radius: 14px; padding: 9px; cursor: pointer;
+  }
+  body.enBosque #ayuda { bottom: 78px; right: 130px; }
+  #btnAtacar .nucleo img { height: 40px; max-width: 56px; object-fit: contain; filter: drop-shadow(0 1px 2px rgba(0,0,0,.3)); }
+  #barraArmas { display: none; position: fixed; right: 128px; bottom: 132px; gap: 6px; z-index: 6; }
+  body.jugando #barraArmas { display: flex; }
+  body.jugando:not(.enBosque) #barraArmas { right: 12px; bottom: 120px; }
+  .ranura {
+    position: relative; width: 54px; height: 54px; border-radius: 14px; border: 2px solid var(--borde);
+    background: rgba(251,246,239,.92); cursor: pointer; padding: 4px; box-shadow: 0 3px 8px rgba(78,55,114,.2);
+  }
+  .ranura img { width: 100%; height: 100%; object-fit: contain; }
+  .ranura.elegida { border-color: var(--violeta); background: #ece2fb; box-shadow: 0 0 0 3px rgba(123,92,196,.35); }
+  .ranura .balas {
+    position: absolute; bottom: -7px; right: -7px; min-width: 22px; height: 22px; border-radius: 999px; padding: 0 5px;
+    background: var(--violeta-oscuro); color: #fff7e6; font-size: 12px; font-weight: 800; line-height: 22px;
+  }
+  #mensajeEspada {
+    display: none; position: fixed; top: 58px; left: 50%; transform: translateX(-50%); z-index: 7;
+    background: linear-gradient(#fff3c4, #f0cf7e); color: #5b3f2e; font-weight: 800; font-size: 16px;
+    padding: 8px 18px; border-radius: 999px; border: 2px solid #c99a3c; white-space: nowrap;
+    box-shadow: 0 0 18px rgba(255,210,110,.8); animation: latido 1s infinite;
+  }
+  body.usaEspada #mensajeEspada { display: block; }
+  @keyframes latido { 50% { transform: translateX(-50%) scale(1.05); } }
+
+  /* ---------- Cine ---------- */
+  #btnSaltar, #btnOpciones { display: none; }
+  body.jugando #btnOpciones { display: block; }
+  #btnOpciones {
+    position: fixed; top: 14px; right: 12px; z-index: 8; width: 42px; height: 42px; border-radius: 50%;
+    border: 2px solid var(--borde); background: var(--crema); font-size: 20px; cursor: pointer;
+  }
+  body.enBosque #btnVolver { right: 62px; }
+  .opcion-fila { display: flex; gap: 10px; align-items: center; text-align: left; margin: 14px 4px 0; font-weight: 800; font-size: 14px; cursor: pointer; }
+  .opcion-fila input { width: 20px; height: 20px; accent-color: var(--violeta); }
+  .opcion-fila select { font: inherit; font-size: 14px; padding: 4px 8px; border-radius: 10px; border: 2px solid #ddd0ee; color: var(--violeta-oscuro); }
+  body.cinematica #menu, body.cinematica #barraArmas, body.cinematica #btnAtacar, body.cinematica #btnVolver,
+  body.cinematica #ayuda, body.cinematica #joystick, body.cinematica .barra, body.cinematica #perfil,
+  body.cinematica #btnOpciones, body.cinematica #mensajeEspada, body.cinematica #aviso { display: none !important; }
+  body.cinematica #btnSaltar {
+    display: block; position: fixed; right: 18px; bottom: 13%; z-index: 20; padding: 8px 16px; border-radius: 999px;
+    background: rgba(251,246,239,.9); border: 2px solid var(--borde); font-weight: 800; color: var(--violeta-oscuro); cursor: pointer;
+  }
+
+  #cartelPrueba {
+    display: none; position: fixed; top: 58px; left: 50%; transform: translateX(-50%); z-index: 7; white-space: nowrap;
+    background: #e8f7e3; color: #2f6b3a; border: 2px solid #9fd08c; border-radius: 999px; padding: 6px 14px; font-weight: 800; font-size: 13px;
+  }
+  body.enPrueba.enBosque #cartelPrueba { display: block; }
+  body.enPrueba #mensajeEspada { display: none !important; }
+  body.cinematica #cartelPrueba { display: none !important; }
+
+  /* ---------- Multijugador ---------- */
+  .multi { margin-top: 10px; }
+  .separador { font-size: 13px; color: #8a76a8; margin: 6px 0; }
+  button.grande.secundaria { margin-top: 6px; background: linear-gradient(#f3b9d0, #d98ab0); box-shadow: 0 4px 0 #b86a91; }
+  .filaCodigo { display: flex; gap: 8px; margin-top: 8px; }
+  .filaCodigo input { flex: 1; font: inherit; font-size: 18px; letter-spacing: 4px; text-align: center; text-transform: uppercase;
+    padding: 9px; border-radius: 14px; border: 2px solid #ddd0ee; -webkit-user-select: text; user-select: text; }
+  .filaCodigo button { font-weight: 800; font-size: 16px; border: none; border-radius: 14px; padding: 0 18px; cursor: pointer;
+    background: var(--violeta); color: #fff7e6; }
+  body.invitada .filaCodigo input { border-color: var(--violeta); background: #f3ecff; }
+  .soloSinServidor { display: none; }
+  body.sinServidor .soloSinServidor { display: block; }
+  body.sinServidor #btnCrearSala, body.sinServidor .filaCodigo { opacity: .45; pointer-events: none; }
+  #chipConexion { display: inline; font-size: 11px; opacity: 1 !important; }
+  #panelChat { width: 340px; text-align: left; }
+  #panelChat .cinta { display: block; text-align: center; }
+  #salaJugadoras { list-style: none; padding: 0; margin: 10px 2px 6px; font-weight: 800; font-size: 14px; }
+  #salaJugadoras li { padding: 2px 0; }
+  #salaJugadoras li.esperando { font-weight: 600; color: #8a76a8; font-size: 13px; }
+  .filaLink { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+  .filaLink small { flex: 1; font-size: 11px; color: #8a76a8; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+  .filaLink button { border: 2px solid #ddd0ee; background: var(--lila-suave); border-radius: 10px; padding: 4px 8px; font-weight: 800; color: var(--violeta-oscuro); cursor: pointer; }
+  #mensajes { height: 200px; overflow-y: auto; background: #fff; border: 2px solid #eee4f7; border-radius: 12px; padding: 8px; font-size: 14px;
+    -webkit-user-select: text; user-select: text; }
+  .mensaje { margin: 3px 0; line-height: 1.35; overflow-wrap: anywhere; }
+  .mensaje .quien { font-weight: 800; }
+  .mensaje.mio .quien { color: #7b5cc4; }
+  .mensaje.otro .quien { color: #c25b8a; }
+  .mensaje.sistema { color: #8a76a8; font-size: 12.5px; font-style: italic; }
+  #formChat { display: flex; gap: 6px; margin-top: 8px; }
+  #formChat input { flex: 1; font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 12px; border: 2px solid #ddd0ee; -webkit-user-select: text; user-select: text; }
+  #formChat button { border: none; border-radius: 12px; padding: 0 14px; background: var(--violeta); color: #fff7e6; font-weight: 800; cursor: pointer; }
+
+  /* Pantallas chicas (celular) */
+  @media (max-width: 640px) {
+    #menu { left: 8px; right: 8px; transform: none; justify-content: space-between; gap: 4px; }
+    #menu button { flex: 1; flex-direction: column; gap: 1px; padding: 6px 2px; font-size: 12px; }
+    .panel { left: 8px; right: 8px; width: auto; top: auto; bottom: 78px; max-height: 70%; overflow-y: auto; }
+    #perfil b { font-size: 16px; }
+    #retrato { width: 46px; height: 46px; }
+    #btnVolver { top: auto; bottom: 230px; right: 22px; font-size: 12px; padding: 6px 10px; }
+    #barraZarzor { top: 132px; }
+    #barraLuna { top: 88px; }
+    .barra .fondo { width: 110px; }
+    #barraArmas, body.jugando:not(.enBosque) #barraArmas { right: 12px; bottom: 196px; flex-direction: column; }
+    body.enBosque #barraArmas { right: 130px; bottom: 90px; flex-direction: row; }
+    .ranura { width: 46px; height: 46px; }
+    #mensajeEspada { top: 176px; font-size: 13px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- =====================================================================
+     ESTRUCTURA (HTML): las "cajas" que hay en la pantalla.
+     ===================================================================== -->
+<canvas id="juego"></canvas>
+
+<!-- Pantalla de inicio -->
+<div id="inicio">
+  <div class="tarjeta">
+    <h1 class="logo"><span>☾</span>Lunaria</h1>
+    <div class="cinta">Prototipo 1 · La plaza</div>
+
+    <label for="nombre">¿Cómo se llama tu personaje?</label>
+    <input id="nombre" maxlength="12" placeholder="Ej: Luna" autocomplete="off">
+    <p class="error" id="error"></p>
+
+    <label>Tu estilo</label>
+    <div class="grilla" id="inicioRopa"></div>
+
+    <label>Tu mascota</label>
+    <div class="grilla" id="inicioMascota"></div>
+
+    <button class="grande" id="entrar">Jugar sola</button>
+    <div class="multi">
+      <div class="separador">o jugá con una amiga (máximo 2)</div>
+      <button class="grande secundaria" id="btnCrearSala">Crear sala</button>
+      <div class="filaCodigo">
+        <input id="codigoSala" maxlength="4" placeholder="CÓDIGO" autocomplete="off" aria-label="Código de la sala">
+        <button id="btnUnirse">Unirme</button>
+      </div>
+      <p class="error" id="errorSala"></p>
+      <p class="nota soloSinServidor">El juego con amigas funciona cuando el juego está publicado en el servidor (Render).</p>
+    </div>
+    <p class="nota">☾ Solo vas a ver a otras personas si están conectadas de verdad a tu sala. El combate en el bosque es individual.</p>
+  </div>
+</div>
+
+<!-- Arriba a la izquierda: tu personaje -->
+<div id="perfil">
+  <canvas id="retrato"></canvas>
+  <div><b id="hudNombre">—</b><span id="hudModo">Jugando sola</span> <span id="chipConexion"></span><span id="hudRecursos">⭐ 0 XP · 🪙 0</span></div>
+</div>
+
+<!-- Menú de abajo -->
+<nav id="menu">
+  <button id="btnRopa">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 2h6l-1.2 4.5L19 21H5l5.2-14.5z"/></svg>Ropa</button>
+  <button id="btnMascota">
+    <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="6.5" cy="10" r="2.2"/><circle cx="10" cy="5.5" r="2.2"/><circle cx="14" cy="5.5" r="2.2"/><circle cx="17.5" cy="10" r="2.2"/><ellipse cx="12" cy="16" rx="5.5" ry="4.5"/></svg>Mascota</button>
+  <button id="btnAmigos">
+    <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="8" r="3.2"/><circle cx="16.5" cy="9" r="2.6"/><path d="M2.5 20c0-4 3-6.5 6.5-6.5s6.5 2.5 6.5 6.5z"/><path d="M14.5 20c.2-2.6-.6-4.3-1.6-5.4 1-.6 2.2-.9 3.6-.9 3 0 5 2.2 5 6.3z"/></svg>Chat<span class="pronto" id="noLeidos" style="display:none">0</span></button>
+  <button id="btnMapa">
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a6.5 6.5 0 0 0-6.5 6.5C5.5 14 12 22 12 22s6.5-8 6.5-13.5A6.5 6.5 0 0 0 12 2zm0 9a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>Mapa<span class="pronto">pronto</span></button>
+</nav>
+
+<!-- Panel "Tu estilo" -->
+<div class="panel tarjeta" id="panelEstilo">
+  <button class="cerrar" data-cerrar>✕</button>
+  <div class="cinta">Tu estilo</div>
+  <canvas id="vistaPrevia"></canvas>
+  <div class="grilla" id="panelRopa"></div>
+  <p>Atajo: teclas 1, 2 y 3</p>
+</div>
+
+<!-- Panel "Tu mascota" -->
+<div class="panel tarjeta" id="panelMascota">
+  <button class="cerrar" data-cerrar>✕</button>
+  <div class="cinta">Tu mascota</div>
+  <div class="grilla" id="panelMascotas" style="margin-top:12px"></div>
+  <p>Tu mascota te sigue a todos lados por la plaza.</p>
+</div>
+
+<!-- Combate (solo se ve en el bosque) -->
+<div id="barraLuna" class="barra"><span id="nombreBarra">Luna</span><div class="fondo"><i id="vidaLuna"></i></div><small id="vidaLunaTxt"></small></div>
+<div id="barraZarzor" class="barra enemigo"><span>🌿 Zarzor</span><div class="fondo"><i id="vidaZarzor"></i></div><small id="vidaZarzorTxt"></small></div>
+<button id="btnAtacar" aria-label="Atacar"><div class="nucleo"><img id="iconoAtaque" alt=""><span id="textoAtaque">Atacar</span></div></button>
+<div id="barraArmas"></div>
+<div id="mensajeEspada">🗡️ ¡Usá la espada para derrotar a Zarzor!</div>
+<button id="btnVolver">← Volver a la plaza</button>
+<div id="panelResultado" class="tarjeta">
+  <div class="cinta" id="resultadoTitulo">¡Rescate completado!</div>
+  <p id="resultadoTexto"></p>
+  <button class="grande" id="btnReintentar">Repetir desafío</button>
+  <button class="secundario" id="btnResultadoPlaza">Volver a la plaza</button>
+  <button class="secundario" id="btnQuedarme">Quedarme en el bosque</button>
+</div>
+
+<button id="btnSaltar">Saltar ⏭</button>
+<div id="cartelPrueba"></div>
+<button id="btnOpciones" title="Opciones">⚙️</button>
+<div class="panel tarjeta" id="panelOpciones">
+  <button class="cerrar" data-cerrar>✕</button>
+  <div class="cinta">Opciones</div>
+  <label class="opcion-fila"><input type="checkbox" id="opcSuaves"> Reducir destellos y sacudidas de cámara</label>
+  <label class="opcion-fila"><input type="checkbox" id="opcSonido"> Sonido</label>
+  <button class="grande" id="btnPruebaEspada">🗡️ Probar remate con espada</button>
+  <label class="opcion-fila">Caída de Zarzor:
+    <select id="opcCaida"><option value="auto">Automática</option><option value="frente">De frente</option>
+      <option value="izquierda">Hacia la izquierda</option><option value="derecha">Hacia la derecha</option></select></label>
+  <button class="grande" id="btnPrueba">🧪 Probar remate con pistola (5 disparos)</button>
+  <p>Modo prueba: Zarzor cae con 5 disparos de pistola y Luna no recibe daño. El juego normal no cambia.</p>
+  <p>En el remate podés tocar "Saltar" o apretar Esc / Enter.</p>
+</div>
+
+<!-- Panel de la sala y el chat -->
+<div class="panel tarjeta" id="panelChat">
+  <button class="cerrar" data-cerrar>✕</button>
+  <div class="cinta">Sala <span id="salaCodigo">—</span></div>
+  <ul id="salaJugadoras"></ul>
+  <div class="filaLink"><small id="salaLink"></small><button id="btnCopiarLink">Copiar link</button></div>
+  <div id="mensajes" aria-live="polite"></div>
+  <form id="formChat" autocomplete="off">
+    <input id="textoChat" maxlength="160" placeholder="Escribí un mensaje…" aria-label="Mensaje">
+    <button type="submit">Enviar</button>
+  </form>
+  <button class="secundario" id="btnSalirSala">Salir de la sala</button>
+</div>
+
+<div id="ayuda">WASD: caminar · 1 a 6: ropa · Q: cambiar arma</div>
+<div id="aviso"></div>
+<div id="joystick"><div id="palanca"></div></div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+/* =====================================================================
+   ARCHIVO FUTURO: js/config.js
+   CONFIGURACIÓN: colores y números que podés tocar sin miedo.
+   ===================================================================== */
+const MUNDO  = { ancho: 1600, alto: 1240 };   // tamaño total del mapa
+const CENTRO = { x: 800, y: 660 };            // centro de la plaza
+
+// LOS CONJUNTOS DE ROPA. Cada uno usa una imagen PNG con fondo transparente
+// guardada en la carpeta assets/personajes/ (al lado de este archivo).
+// imagen: null = todavía no tenemos el dibujo → se ve una figura provisional.
+// cara: dónde está la cara dentro de la imagen (para el retrato redondo de arriba).
+const CONJUNTOS = [
+  { nombre: 'Maga Lunar',   imagen: 'assets/personajes/luna-quieta.png',       cara: { x: 296, y: 225, tamano: 330 },
+    // POSES opcionales (mismo tamaño 512×768 y pies abajo). Cuando existan, se usan solas:
+    // espadaPrepara, espadaCorta, espadaRecupera, pistolaApunta, pistolaRetroceso, shurikenPrepara,
+    // shurikenLanza, remateCorrer, rematePreparar, remateCorte, remateFinal
+    poses: { /* espadaCorta: 'assets/poses/luna-espada-corte.png', */ },
+    // VISTAS según hacia dónde mira (misma escala y pies a la misma altura)
+    direcciones: { abajo: 'assets/personajes/luna-abajo.png', izquierda: 'assets/personajes/luna-izquierda.png',
+                   derecha: 'assets/personajes/luna-derecha.png', arriba: 'assets/personajes/luna-arriba.png' },
+    // ANIMACIÓN DE ESPADA cuadro por cuadro, una hoja para cada lado (nunca espejada).
+    // Los pies están en el centro de cada cuadro. El daño se aplica en la 4ª pose (el corte).
+    // 1 guardia · 2 preparar · 3 espada en alto · 4 corte · 5 seguimiento · 6 vuelta a la guardia
+    animEspada: {
+      derecha:   [1, 2, 3, 4, 5, 6].map(n => `assets/poses/luna-espada-${n}.png`),
+      izquierda: [1, 2, 3, 4, 5, 6].map(n => `assets/poses/luna-espada-izq-${n}.png`),
+    } },
+  { nombre: 'Guardabosque', imagen: 'assets/personajes/luna-guardabosque.png', cara: { x: 222, y: 225, tamano: 330 } },
+  { nombre: 'Aventurera',   imagen: 'assets/personajes/luna-aventurera.png',   cara: { x: 290, y: 232, tamano: 330 } },
+  // PERSONAJES CON ARMA PROPIA: llevan su arma dibujada, así que no se les agrega la espada en la mano.
+  // Al atacar con la espada (y en el remate cinematográfico) usan sus 6 poses de pelea.
+  { nombre: 'Caballero Estelar', imagen: 'assets/personajes/pj-martillo.png', cara: { x: 268, y: 200, tamano: 270 }, armaPropia: true,
+    animEspada: {
+      derecha:   [1, 2, 3, 4, 5, 6].map(n => `assets/poses/pj-martillo-${n}.png`),
+      izquierda: [1, 2, 3, 4, 5, 6].map(n => `assets/poses/pj-martillo-izq-${n}.png`),
+    } },
+  { nombre: 'Lancera Rosa', imagen: 'assets/personajes/pj-lanza.png', cara: { x: 226, y: 205, tamano: 270 }, armaPropia: true,
+    animEspada: {
+      derecha:   [1, 2, 3, 4, 5, 6].map(n => `assets/poses/pj-lanza-${n}.png`),
+      izquierda: [1, 2, 3, 4, 5, 6].map(n => `assets/poses/pj-lanza-izq-${n}.png`),
+    } },
+  { nombre: 'Arquero del Bosque', imagen: 'assets/personajes/pj-arco.png', cara: { x: 236, y: 180, tamano: 270 }, armaPropia: true,
+    animEspada: {
+      derecha:   [1, 2, 3, 4, 5, 6].map(n => `assets/poses/pj-arco-${n}.png`),
+      izquierda: [1, 2, 3, 4, 5, 6].map(n => `assets/poses/pj-arco-izq-${n}.png`),
+    } },
+];
+
+// Tamaño del personaje en la plaza (alto en píxeles del mapa). El ancho se calcula
+// solo, respetando la proporción de la imagen: nunca se estira ni se deforma.
+const ALTO_PERSONAJE = 124;
+
+// LAS MASCOTAS
+// Cada una usa su imagen PNG (fondo transparente) de la carpeta assets/mascotas/
+const MASCOTAS = {
+  gato:    { nombre: 'Gatito',  imagen: 'assets/mascotas/gatito.png' },
+  perrito: { nombre: 'Perrito', imagen: 'assets/mascotas/perrito.png' },
+};
+const ALTO_MASCOTA = 58;   // alto en el mapa; el ancho respeta la proporción de la imagen
+
+// ⚔️ COMBATE: acá se cambian la vida, el daño y la velocidad.
+//   (las "esperas" y "avisos" están en segundos; las distancias, en píxeles del mapa)
+const COMBATE = {
+  luna: {
+    vidaMax: 100,          // vida total de Luna
+    invulnerable: 1.0,     // segundos protegida después de recibir un golpe
+    // (el daño, el alcance y la espera de cada ataque están en ARMAS, más abajo)
+  },
+  zarzor: {
+    vidaMax: 120,          // vida total de Zarzor
+    danio: 20,             // cuánto le saca a Luna cada golpe
+    velocidad: 70,         // qué tan rápido camina hacia Luna
+    distanciaAtaque: 95,   // a esta distancia empieza a preparar el golpe
+    alcanceGolpe: 100,     // tamaño del círculo rosa del golpe
+    aviso: 0.85,           // cuánto dura el aviso antes de golpear (para esquivar)
+    espera: 1.3,           // cuánto descansa después de golpear
+    alto: 150,             // tamaño en pantalla (el ancho respeta la proporción de la imagen)
+    imagen: 'assets/enemigos/zarzor.png',
+    lunaPecho: { x: 0.552, y: 0.587 },   // dónde está la luna del pecho dentro de la imagen
+    poses: { aviso: null, golpeado: null },   // imágenes opcionales (mismo encuadre que zarzor.png)
+  },
+  recompensa: { experiencia: 50, monedas: 30 },   // se da UNA vez por victoria
+};
+
+// 🌳 SPRITES DE ZARZOR (todas las imágenes tienen la misma escala).
+//   cx y suelo: punto de apoyo dentro de la imagen (centro del cuerpo y piso), en píxeles de la imagen.
+//   luna: dónde está la luna del pecho. dx: avance progresivo de cada pose de caída (px de la imagen).
+const ZARZOR_SPRITES = {
+  escala: 0.4451,          // píxeles del mapa por cada píxel de la imagen
+  vistas: {
+    frente:    { img: 'assets/enemigos/zarzor-frente.png', apagado: 'assets/enemigos/zarzor-frente-apagado.png', cx: 175.8, suelo: 337, luna: [204.5, 205.5] },
+    izquierda: { img: 'assets/enemigos/zarzor-izquierda.png', apagado: 'assets/enemigos/zarzor-izquierda-apagado.png', cx: 94.6, suelo: 338, luna: [28.2, 199.8] },
+    derecha:   { img: 'assets/enemigos/zarzor-derecha.png', apagado: 'assets/enemigos/zarzor-derecha-apagado.png', cx: 118.1, suelo: 337, luna: [193.0, 200.6] },
+  },
+  caida: {
+    izquierda: [
+        { img: 'assets/enemigos/zarzor-caida-izq-1.png', apagado: 'assets/enemigos/zarzor-caida-izq-1-apagado.png', cx: 179.6, suelo: 310, dx: 0 },
+        { img: 'assets/enemigos/zarzor-caida-izq-2.png', apagado: 'assets/enemigos/zarzor-caida-izq-2-apagado.png', cx: 146.9, suelo: 323, dx: -8 },
+        { img: 'assets/enemigos/zarzor-caida-izq-3.png', apagado: 'assets/enemigos/zarzor-caida-izq-3-apagado.png', cx: 184.1, suelo: 287, dx: -18 },
+        { img: 'assets/enemigos/zarzor-caida-izq-4.png', apagado: 'assets/enemigos/zarzor-caida-izq-4-apagado.png', cx: 148.6, suelo: 252, dx: -34 },
+        { img: 'assets/enemigos/zarzor-caida-izq-5.png', apagado: 'assets/enemigos/zarzor-caida-izq-5-apagado.png', cx: 143.9, suelo: 204, dx: -50 },
+        { img: 'assets/enemigos/zarzor-caida-izq-6.png', apagado: 'assets/enemigos/zarzor-caida-izq-6-apagado.png', cx: 154.4, suelo: 193, dx: -54 } ],
+    // caída hacia la derecha: 6 poses (hoja "Colapso hacia la derecha"), con su propia escala
+    derecha: [
+        { img: 'assets/enemigos/zarzor-caida-der2-1.png', apagado: 'assets/enemigos/zarzor-caida-der2-1-apagado.png', cx: 215.5, suelo: 464, dx: 0, escala: 0.3165 },
+        { img: 'assets/enemigos/zarzor-caida-der2-2.png', apagado: 'assets/enemigos/zarzor-caida-der2-2-apagado.png', cx: 201.3, suelo: 424, dx: 10, escala: 0.3165 },
+        { img: 'assets/enemigos/zarzor-caida-der2-3.png', apagado: 'assets/enemigos/zarzor-caida-der2-3-apagado.png', cx: 230.1, suelo: 352, dx: 22, escala: 0.3165 },
+        { img: 'assets/enemigos/zarzor-caida-der2-4.png', apagado: 'assets/enemigos/zarzor-caida-der2-4-apagado.png', cx: 248.3, suelo: 331, dx: 34, escala: 0.3165 },
+        { img: 'assets/enemigos/zarzor-caida-der2-5.png', apagado: 'assets/enemigos/zarzor-caida-der2-5-apagado.png', cx: 255.1, suelo: 292, dx: 50, escala: 0.3165 },
+        { img: 'assets/enemigos/zarzor-caida-der2-6.png', apagado: 'assets/enemigos/zarzor-caida-der2-6-apagado.png', cx: 255.1, suelo: 292, dx: 56, escala: 0.3165 } ],
+    // caída de frente: 6 poses
+    frente: [
+        { img: 'assets/enemigos/zarzor-caida-frente-1.png', apagado: 'assets/enemigos/zarzor-caida-frente-1-apagado.png', cx: 243.5, suelo: 474, dx: 0, escala: 0.3165 },
+        { img: 'assets/enemigos/zarzor-caida-frente-2.png', apagado: 'assets/enemigos/zarzor-caida-frente-2-apagado.png', cx: 241.9, suelo: 458, dx: 0, escala: 0.3165 },
+        { img: 'assets/enemigos/zarzor-caida-frente-3.png', apagado: 'assets/enemigos/zarzor-caida-frente-3-apagado.png', cx: 248.2, suelo: 422, dx: 0, escala: 0.3165 },
+        { img: 'assets/enemigos/zarzor-caida-frente-4.png', apagado: 'assets/enemigos/zarzor-caida-frente-4-apagado.png', cx: 247.4, suelo: 398, dx: 0, escala: 0.3165 },
+        { img: 'assets/enemigos/zarzor-caida-frente-5.png', apagado: 'assets/enemigos/zarzor-caida-frente-5-apagado.png', cx: 243.0, suelo: 332, dx: 0, escala: 0.3165 },
+        { img: 'assets/enemigos/zarzor-caida-frente-6.png', apagado: 'assets/enemigos/zarzor-caida-frente-6-apagado.png', cx: 241.9, suelo: 299, dx: 0, escala: 0.3165 } ],
+  },
+};
+
+// 💀 ANIMACIÓN DE MUERTE (tiempos en segundos de juego; la cámara lenta los estira)
+const MUERTE = {
+  cambios: { izquierda: [0, 0.22, 0.45, 0.7, 0.95, 1.12], derecha: [0, 0.22, 0.45, 0.7, 0.95, 1.12],
+             frente: [0, 0.22, 0.45, 0.7, 0.95, 1.12] },  // cuándo empieza cada pose
+  suelo:   { izquierda: 0.95, derecha: 0.95, frente: 0.95 },     // momento en que el cuerpo toca el piso
+  // movimiento extra: [momento (fracción del tiempo hasta el suelo), desplazamiento, inclinación]
+  //   desplazamiento negativo = retrocede (se aleja de la dirección de la caída)
+  movimiento: [[0, 0, 0], [0.1, -16, -0.07], [0.28, -6, -0.02], [0.55, 4, 0.05], [0.85, 8, 0.09],
+               [1.0, 6, 0.02], [1.12, 6, -0.015], [1.3, 6, 0]],
+  camaraLenta: 0.6,                               // velocidad del juego durante la caída
+  sostener: 2.0,                                  // segundos con el cuerpo en el suelo antes de la victoria
+};
+
+// ⚔️ REMATE CON ESPADA + CAÍDA: una sola línea de tiempo para Luna y Zarzor.
+//   Los tiempos están en "segundos de escena"; la velocidad los acelera o los frena (cámara lenta).
+const REMATE_ESPADA = {
+  poses: [0, 0.22, 0.42, 0.6, 0.85, 1.1],   // cuándo empieza cada pose de Luna (1 a 6)
+  impacto: 0.6,                              // la 4ª pose: la espada alcanza a Zarzor
+  distancia: 100,                            // a qué distancia se pone Luna (píxeles del mapa)
+  impulso: 16,                               // cuánto avanza Luna al cortar
+  // [momento, velocidad]: normal → cámara lenta en el impacto → acelera un poco al tocar el suelo
+  velocidad: [[0, 1], [0.55, 1], [0.6, 0.5], [0.8, 0.5], [1.15, 1.0], [1.45, 1.25], [1.6, 1]],
+};
+
+// 🗡️ ARMAS: daño, alcance (en píxeles) y espera entre ataques (en segundos)
+const ARMAS = {
+  espada:   { nombre: 'Espada Lunar',   imagen: 'assets/armas/espada.png',   tipo: 'cuerpo',  danio: 12, alcance: 110, espera: 0.45 },
+  pistola:  { nombre: 'Pistola Lunar',  imagen: 'assets/armas/pistola.png',  tipo: 'disparo', danio: 8,  alcance: 520, espera: 0.35, velocidad: 560, usaBalas: true },
+  shuriken: { nombre: 'Shuriken Lunar', imagen: 'assets/armas/shuriken.png', tipo: 'disparo', danio: 6,  alcance: 420, espera: 1.0,  velocidad: 380 },
+};
+const ORDEN_ARMAS = ['espada', 'pistola', 'shuriken'];
+const MUNICION = { imagen: 'assets/objetos/municion.png', balasPorPaquete: 5, alto: 34 };
+
+// Los animalitos del bosque (imagen: null = dibujo provisional)
+const ANIMALES = {
+  conejito: { nombre: 'Conejito', imagen: null, color: '#ffffff' },
+  pajarito: { nombre: 'Pajarito', imagen: null, color: '#bfe3f7' },
+  ardilla:  { nombre: 'Ardilla',  imagen: null, color: '#f3c49a' },
+};
+const ALTO_ANIMAL = 46;
+
+
+/* =====================================================================
+   ARCHIVO FUTURO: js/estado.js
+   ESTADO: dónde está cada cosa en este momento.
+   ===================================================================== */
+const jugador = {
+  nombre: '',
+  x: CENTRO.x, y: CENTRO.y + 240,  // posición de los pies
+  velocidad: 175,                  // píxeles por segundo
+  radio: 12,                       // tamaño para los choques
+  mirando: 'abajo',                // 'abajo', 'arriba' o 'lado'
+  lado: 1,                         // 1 = derecha, -1 = izquierda
+  caminando: false,
+  paso: 0,                         // contador para animar las piernas
+  conjunto: 0,                     // qué ropa tiene puesta
+  vida: 100, experiencia: 0, monedas: 0,
+  arma: 'espada',                  // la espada la tiene desde el principio y nunca se pierde
+  balas: 0,
+  invulnerableHasta: 0, ultimoAtaque: -10, congelado: false,
+};
+
+const mascota = { tipo: 'gato', x: jugador.x - 42, y: jugador.y + 8, lado: 1, caminando: false, paso: 0 };
+
+let juegoIniciado = false;
+let tiempo = 0;   // segundos desde que se abrió la página (para animaciones)
+
+
+/* =====================================================================
+   ARCHIVO FUTURO: js/utilidades.js
+   Herramientas chiquitas que usamos en todos lados.
+   ===================================================================== */
+function distancia(x1, y1, x2, y2) { return Math.hypot(x2 - x1, y2 - y1); }
+
+// Números "al azar" pero siempre iguales, así el mapa sale igual cada vez.
+function crearAzar(semilla) {
+  return function () {
+    semilla = (semilla + 0x6D2B79F5) | 0;
+    let t = Math.imul(semilla ^ (semilla >>> 15), 1 | semilla);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function elipse(c, x, y, rx, ry) { c.beginPath(); c.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2); }
+function circulo(c, x, y, r) { c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); }
+function rectRedondeado(c, x, y, w, h, r) {
+  c.beginPath();
+  c.moveTo(x + r, y);
+  c.arcTo(x + w, y, x + w, y + h, r);
+  c.arcTo(x + w, y + h, x, y + h, r);
+  c.arcTo(x, y + h, x, y, r);
+  c.arcTo(x, y, x + w, y, r);
+  c.closePath();
+}
+function sombra(c, x, y, rx, ry) { c.fillStyle = 'rgba(78,55,114,0.16)'; elipse(c, x, y, rx, ry); c.fill(); }
+const LETRA = '"Nunito", "Trebuchet MS", sans-serif';
+
+// CARGADOR DE IMÁGENES: pide cada imagen una sola vez y avisa cuando llegó.
+const imagenes = {};
+function cargarImagen(ruta) {
+  if (!ruta) return null;
+  if (!imagenes[ruta]) {
+    const img = new Image();
+    img.onload = () => { img.lista = true; alCargarImagenes(); };
+    img.onerror = () => { img.fallo = true; console.warn('No encontré la imagen: ' + ruta); };
+    img.src = ruta;
+    imagenes[ruta] = img;
+  }
+  return imagenes[ruta];
+}
+
+/* =====================================================================
+   ARCHIVO FUTURO: js/mundo.js
+   EL MAPA: plaza, fuente, edificios, arco al bosque y decoración.
+   ===================================================================== */
+const fuente = { x: CENTRO.x, y: CENTRO.y - 20, rx: 95, ry: 52 };
+const arco = { x: 800, y: 282, abertura: 80 };     // la entrada al bosque
+
+const edificios = [
+  { x: 200,  y: 340, ancho: 300, alto: 160, pared: '#fbeff2', viga: '#9a76b8', techo: '#d38bb6', techoSombra: '#b56f9b',
+    cartel: ['Boutique', 'de Ropa'], vidriera: true },
+  { x: 1100, y: 340, ancho: 280, alto: 150, pared: '#f2edfa', viga: '#7f73b5', techo: '#9d8dd8', techoSombra: '#7f6fc0',
+    cartel: ['Posada', 'Lunar'], vidriera: false },
+];
+const puesto = { x: 1240, y: 805 };    // puestito de cristales
+const faroles = [ { x: 600, y: 520 }, { x: 1000, y: 520 }, { x: 600, y: 830 }, { x: 1000, y: 830 } ];
+const bancos = [ { x: 430, y: 615 }, { x: 1150, y: 610 } ];
+const estandartes = [ { x: 245, y: 740 }, { x: 1385, y: 690 } ];
+const cartelBosque = { x: 935, y: 335 };
+const arbustos = [
+  { x: 540, y: 525, tipo: 'rosa' },  { x: 690, y: 322, tipo: 'hortensia' }, { x: 1065, y: 525, tipo: 'rosa' },
+  { x: 255, y: 915, tipo: 'hortensia' }, { x: 390, y: 1012, tipo: 'rosa' }, { x: 1205, y: 1005, tipo: 'hortensia' },
+  { x: 1355, y: 915, tipo: 'rosa' }, { x: 160, y: 610, tipo: 'rosa' }, { x: 1445, y: 600, tipo: 'hortensia' },
+];
+
+// Árboles alrededor de la plaza y en el bosque (arriba)
+const azar = crearAzar(11);
+const arboles = [];
+for (let i = 0; arboles.length < 34 && i < 4000; i++) {
+  const x = 30 + azar() * (MUNDO.ancho - 60), y = 320 + azar() * (MUNDO.alto - 340);
+  const enPlaza = ((x - CENTRO.x) / 660) ** 2 + ((y - CENTRO.y) / 480) ** 2 < 1;
+  if (!enPlaza && !arboles.some(a => distancia(a.x, a.y, x, y) < 95)) {
+    arboles.push({ x, y, escala: 0.9 + azar() * 0.35, glicina: azar() < 0.55 });
+  }
+}
+for (let i = 0, n = 0; n < 24 && i < 4000; i++) {
+  const x = 20 + azar() * (MUNDO.ancho - 40), y = 50 + azar() * 200;
+  if (Math.abs(x - arco.x) > 90 && !arboles.some(a => distancia(a.x, a.y, x, y) < 85)) {
+    arboles.push({ x, y, escala: 0.95 + azar() * 0.3, glicina: azar() < 0.35 }); n++;
+  }
+}
+const luciernagas = Array.from({ length: 14 }, () => ({ x: 640 + azar() * 320, y: 60 + azar() * 190, fase: azar() * 6 }));
+
+// ¿Hay algo sólido en este punto? (para que el personaje no atraviese cosas)
+let tocoElBosque = false;
+function chocaConAlgo(x, y) {
+  const r = jugador.radio;
+  if (x < r || x > MUNDO.ancho - r || y > MUNDO.alto - r) return true;
+  // borde del bosque: solo se pasa por el arco… y el bosque todavía está cerrado
+  const dentroDelArco = x > arco.x - arco.abertura / 2 + r && x < arco.x + arco.abertura / 2 - r;
+  if (y < arco.y + r && !dentroDelArco) return true;
+  if (y < arco.y - 62) { tocoElBosque = true; return true; }
+  if (((x - fuente.x) / (fuente.rx + r)) ** 2 + ((y - fuente.y) / (fuente.ry + r)) ** 2 < 1) return true;
+  for (const e of edificios) {
+    if (x > e.x - r && x < e.x + e.ancho + r && y > e.y - r && y < e.y + e.alto + r) return true;
+  }
+  if (x > puesto.x - 78 - r && x < puesto.x + 78 + r && y > puesto.y - 30 && y < puesto.y + r) return true;
+  for (const b of bancos) if (x > b.x - 38 - r && x < b.x + 38 + r && y > b.y - 14 && y < b.y + r) return true;
+  for (const a of arboles) if (distancia(x, y, a.x, a.y) < 14 + r) return true;
+  for (const f of faroles) if (distancia(x, y, f.x, f.y) < 9 + r) return true;
+  for (const s of estandartes) if (distancia(x, y, s.x, s.y) < 7 + r) return true;
+  for (const a of arbustos) if (distancia(x, y, a.x, a.y) < 18 + r) return true;
+  if (distancia(x, y, cartelBosque.x, cartelBosque.y) < 7 + r) return true;
+  return false;
+}
+
+// --- El suelo se dibuja UNA sola vez en un lienzo aparte (así el juego anda rápido) ---
+const ESCALA_SUELO = 2;
+const sueloGuardado = document.createElement('canvas');
+function prepararSuelo() {
+  sueloGuardado.width = MUNDO.ancho * ESCALA_SUELO;
+  sueloGuardado.height = MUNDO.alto * ESCALA_SUELO;
+  const c = sueloGuardado.getContext('2d');
+  c.scale(ESCALA_SUELO, ESCALA_SUELO);
+  const az = crearAzar(3);
+
+  // pasto
+  c.fillStyle = '#c7e6bd'; c.fillRect(0, 0, MUNDO.ancho, MUNDO.alto);
+  // el bosque de arriba es más oscurito
+  const g = c.createLinearGradient(0, 0, 0, arco.y + 20);
+  g.addColorStop(0, '#8fc28e'); g.addColorStop(1, '#b6dcab');
+  c.fillStyle = g; c.fillRect(0, 0, MUNDO.ancho, arco.y + 20);
+  // pastitos y florcitas
+  c.lineCap = 'round';
+  for (let i = 0; i < 700; i++) {
+    const x = az() * MUNDO.ancho, y = az() * MUNDO.alto;
+    c.strokeStyle = y < arco.y ? '#7fb47f' : '#a9d6a0'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(x - 3, y - 4); c.lineTo(x, y); c.lineTo(x + 3, y - 5); c.stroke();
+  }
+  const floresColores = ['#ffffff', '#f7c6dc', '#d8c2f5', '#fff1a8'];
+  for (let i = 0; i < 380; i++) {
+    c.fillStyle = floresColores[i % 4];
+    circulo(c, az() * MUNDO.ancho, az() * MUNDO.alto, 2.2 + az() * 1.5); c.fill();
+  }
+  // caminito del bosque
+  c.fillStyle = '#e6d6df';
+  c.beginPath(); c.moveTo(arco.x - 45, arco.y + 10); c.quadraticCurveTo(arco.x - 30, 120, arco.x - 18, 0);
+  c.lineTo(arco.x + 22, 0); c.quadraticCurveTo(arco.x + 32, 120, arco.x + 45, arco.y + 10); c.fill();
+
+  // plaza de piedritas rosadas
+  c.save();
+  elipse(c, CENTRO.x, CENTRO.y, 620, 440); c.clip();
+  c.fillStyle = '#e2d2e0'; c.fillRect(CENTRO.x - 620, CENTRO.y - 440, 1240, 880);
+  const tonos = ['#f4e8ef', '#efe0ea', '#f8eff3', '#ebdcea', '#f3e3e6', '#ede2f3', '#f6e6ea'];
+  let fila = 0;
+  for (let y = CENTRO.y - 440; y < CENTRO.y + 440; y += 17, fila++) {
+    for (let x = CENTRO.x - 640 - (fila % 2) * 13; x < CENTRO.x + 640; x += 26) {
+      c.fillStyle = tonos[Math.floor(az() * tonos.length)];
+      rectRedondeado(c, x + 1.5, y + 1.5, 22 + az() * 3, 14, 6); c.fill();
+      c.fillStyle = 'rgba(255,255,255,0.25)';
+      rectRedondeado(c, x + 5, y + 3, 13, 3, 1.5); c.fill();
+    }
+  }
+  // luz cálida de los faroles sobre las piedras
+  for (const f of faroles) {
+    const g = c.createRadialGradient(f.x, f.y - 10, 0, f.x, f.y - 10, 120);
+    g.addColorStop(0, 'rgba(255,226,160,0.45)'); g.addColorStop(1, 'rgba(255,226,160,0)');
+    c.fillStyle = g; c.fillRect(f.x - 120, f.y - 130, 240, 240);
+  }
+  // círculo más clarito alrededor de la fuente
+  c.strokeStyle = 'rgba(255,255,255,0.55)'; c.lineWidth = 6;
+  elipse(c, fuente.x, fuente.y + 6, 170, 105); c.stroke();
+  c.restore();
+  // borde de la plaza
+  c.strokeStyle = '#d3bfd6'; c.lineWidth = 16; elipse(c, CENTRO.x, CENTRO.y, 620, 440); c.stroke();
+  c.strokeStyle = '#ecdfee'; c.lineWidth = 4; elipse(c, CENTRO.x, CENTRO.y, 612, 432); c.stroke();
+}
+
+function dibujarFuente(c) {
+  const { x, y, rx, ry } = fuente;
+  sombra(c, x, y + 16, rx + 10, ry + 8);
+  // pileta grande
+  c.fillStyle = '#bfb3cf'; elipse(c, x, y + 14, rx, ry); c.fill();
+  c.fillRect(x - rx, y, rx * 2, 14);
+  c.fillStyle = '#ddd4e8'; elipse(c, x, y, rx, ry); c.fill();
+  const agua = c.createRadialGradient(x, y - 4, 10, x, y, rx);
+  agua.addColorStop(0, '#d4f1fb'); agua.addColorStop(1, '#93d2ee');
+  c.fillStyle = agua; elipse(c, x, y - 1, rx - 12, ry - 9); c.fill();
+  c.strokeStyle = 'rgba(255,255,255,0.6)'; c.lineWidth = 2;
+  for (let k = 0; k < 2; k++) {
+    const t = (tiempo * 0.5 + k / 2) % 1;
+    c.globalAlpha = 1 - t; elipse(c, x, y - 2, 30 + t * 50, 12 + t * 22); c.stroke();
+  }
+  c.globalAlpha = 1;
+  // columna y platos de arriba
+  c.fillStyle = '#d0c6dd'; rectRedondeado(c, x - 11, y - 56, 22, 52, 7); c.fill();
+  c.fillStyle = '#bfb3cf'; elipse(c, x, y - 52, 46, 15); c.fill();
+  c.fillStyle = '#ddd4e8'; elipse(c, x, y - 56, 46, 15); c.fill();
+  c.fillStyle = '#a7dcf2'; elipse(c, x, y - 57, 37, 10); c.fill();
+  c.fillStyle = '#d0c6dd'; rectRedondeado(c, x - 6, y - 88, 12, 32, 5); c.fill();
+  c.fillStyle = '#ddd4e8'; elipse(c, x, y - 88, 20, 7); c.fill();
+  c.fillStyle = '#b8e4f5'; elipse(c, x, y - 89, 14, 4); c.fill();
+  // chorritos de agua que caen
+  c.strokeStyle = 'rgba(200,236,250,0.85)'; c.lineWidth = 3;
+  c.setLineDash([6, 6]); c.lineDashOffset = -tiempo * 40;
+  for (const s of [-1, 1]) {
+    c.beginPath(); c.moveTo(x + s * 18, y - 88); c.quadraticCurveTo(x + s * 32, y - 82, x + s * 36, y - 58); c.stroke();
+    c.beginPath(); c.moveTo(x + s * 42, y - 56); c.quadraticCurveTo(x + s * 62, y - 46, x + s * 66, y - 8); c.stroke();
+  }
+  c.setLineDash([]);
+  // gotitas
+  c.fillStyle = '#e4f7fd';
+  for (let i = 0; i < 8; i++) {
+    const t = (tiempo * 0.8 + i / 8) % 1, ang = (i / 8) * Math.PI * 2;
+    circulo(c, x + Math.cos(ang) * t * 16, y - 96 - 18 * t + 26 * t * t, 2); c.fill();
+  }
+}
+
+function dibujarEdificio(c, e) {
+  const { x, y, ancho, alto } = e;
+  sombra(c, x + ancho / 2, y + alto + 2, ancho / 2 + 18, 14);
+  // pared con vigas de madera
+  c.fillStyle = e.pared; c.fillRect(x, y, ancho, alto);
+  c.strokeStyle = '#6e5487'; c.lineWidth = 2.5; c.strokeRect(x, y, ancho, alto);
+  c.fillStyle = e.viga;
+  c.fillRect(x, y, ancho, 8); c.fillRect(x, y + alto - 8, ancho, 8);
+  for (const vx of [x, x + ancho / 3 - 4, x + (ancho * 2) / 3 - 4, x + ancho - 8]) c.fillRect(vx, y, 8, alto);
+
+  // techo de tejas (filas de "escamitas")
+  const tx1 = x - 22, tx2 = x + ancho + 22, tyBase = y + 10, alturaTecho = 96;
+  c.fillStyle = e.techoSombra;
+  c.beginPath(); c.moveTo(tx1, tyBase); c.lineTo(tx2, tyBase); c.lineTo(tx2 - 40, tyBase - alturaTecho);
+  c.lineTo(tx1 + 40, tyBase - alturaTecho); c.closePath(); c.fill();
+  c.save(); c.clip();
+  for (let fila = 0; fila < 7; fila++) {
+    const fy = tyBase - alturaTecho + fila * 15;
+    c.fillStyle = fila % 2 ? e.techo : e.techoSombra;
+    for (let tx = tx1 - (fila % 2) * 10; tx < tx2 + 20; tx += 20) {
+      c.beginPath(); c.arc(tx + 10, fy + 6, 10, 0, Math.PI); c.fill();
+    }
+    c.fillStyle = e.techo; c.fillRect(tx1, fy, tx2 - tx1, 6);
+  }
+  c.restore();
+  c.strokeStyle = '#6e5487'; c.lineWidth = 2.5;
+  c.beginPath(); c.moveTo(tx1, tyBase); c.lineTo(tx2, tyBase); c.lineTo(tx2 - 40, tyBase - alturaTecho);
+  c.lineTo(tx1 + 40, tyBase - alturaTecho); c.closePath(); c.stroke();
+  // ventanita en el techo
+  const vx = x + ancho / 2;
+  c.fillStyle = e.pared; rectRedondeado(c, vx - 22, y - 64, 44, 50, 14); c.fill();
+  c.fillStyle = '#ffe9b0'; rectRedondeado(c, vx - 15, y - 56, 30, 36, 10); c.fill();
+  c.strokeStyle = e.viga; c.lineWidth = 3;
+  c.beginPath(); c.moveTo(vx, y - 56); c.lineTo(vx, y - 20); c.moveTo(vx - 15, y - 38); c.lineTo(vx + 15, y - 38); c.stroke();
+
+  // vidriera con vestidos (o ventanas comunes)
+  if (e.vidriera) {
+    const wx = x + 22, wy = y + 44, ww = 118, wh = 100;
+    c.fillStyle = e.viga; rectRedondeado(c, wx - 5, wy - 5, ww + 10, wh + 10, 10); c.fill();
+    const luz = c.createLinearGradient(0, wy, 0, wy + wh);
+    luz.addColorStop(0, '#fff6dc'); luz.addColorStop(1, '#f6dcb4');
+    c.fillStyle = luz; rectRedondeado(c, wx, wy, ww, wh, 8); c.fill();
+    const vestidos = ['#a58ae6', '#f3c3d6', '#7b5cc4'];
+    vestidos.forEach((color, i) => {
+      const dx = wx + 22 + i * 37, dy = wy + 24;
+      c.fillStyle = '#c9b8a6'; c.fillRect(dx - 1, dy - 12, 2, 10);
+      c.fillStyle = color;
+      c.beginPath(); c.moveTo(dx - 7, dy); c.lineTo(dx + 7, dy); c.lineTo(dx + 14, dy + 52); c.lineTo(dx - 14, dy + 52); c.closePath(); c.fill();
+      c.fillStyle = 'rgba(255,255,255,0.7)'; c.fillRect(dx - 9, dy + 16, 18, 3);
+    });
+    // toldo rayado
+    for (let i = 0; i < 7; i++) {
+      c.fillStyle = i % 2 ? '#ffffff' : '#c99ae0';
+      c.fillRect(wx - 10 + i * 20, wy - 22, 20, 18);
+      c.beginPath(); c.arc(wx + i * 20, wy - 4, 10, 0, Math.PI); c.fill();
+    }
+  } else {
+    for (const wx of [x + 26, x + ancho - 86]) {
+      c.fillStyle = e.viga; rectRedondeado(c, wx - 4, y + 46, 68, 58, 10); c.fill();
+      c.fillStyle = '#ffeab8'; rectRedondeado(c, wx, y + 50, 60, 50, 8); c.fill();
+      c.strokeStyle = e.viga; c.lineWidth = 3;
+      c.beginPath(); c.moveTo(wx + 30, y + 50); c.lineTo(wx + 30, y + 100); c.moveTo(wx, y + 75); c.lineTo(wx + 60, y + 75); c.stroke();
+      c.fillStyle = '#9ccf92'; rectRedondeado(c, wx - 6, y + 102, 72, 12, 6); c.fill();
+      for (let k = 0; k < 5; k++) { c.fillStyle = k % 2 ? '#f7a8c8' : '#c7a8f0'; circulo(c, wx + 4 + k * 13, y + 104, 4.5); c.fill(); }
+    }
+  }
+  // puerta
+  const px = e.vidriera ? x + ancho - 95 : x + ancho / 2 - 24;
+  c.fillStyle = e.viga; rectRedondeado(c, px - 5, y + alto - 82, 58, 82, 24); c.fill();
+  c.fillStyle = '#8a6a9e'; rectRedondeado(c, px, y + alto - 77, 48, 77, 20); c.fill();
+  c.fillStyle = '#ffe9b0'; rectRedondeado(c, px + 12, y + alto - 66, 24, 18, 8); c.fill();
+  c.fillStyle = '#f0cf7e'; circulo(c, px + 39, y + alto - 34, 3.5); c.fill();
+
+  // cartel colgante
+  const cx = e.vidriera ? x + 78 : x + ancho / 2;
+  const cy = y - 6;
+  c.font = `800 14px ${LETRA}`;
+  const w = Math.max(c.measureText(e.cartel[0]).width, c.measureText(e.cartel[1]).width) + 28;
+  c.fillStyle = '#f0cf7e'; rectRedondeado(c, cx - w / 2 - 3, cy - 3, w + 6, 46, 10); c.fill();
+  c.fillStyle = '#5b3f7f'; rectRedondeado(c, cx - w / 2, cy, w, 40, 8); c.fill();
+  c.fillStyle = '#fff3dc'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText(e.cartel[0], cx, cy + 12); c.fillText(e.cartel[1], cx, cy + 28);
+}
+
+function dibujarPuesto(c) {
+  const { x, y } = puesto;
+  sombra(c, x, y + 2, 90, 10);
+  c.fillStyle = '#8a6a5a'; c.fillRect(x - 74, y - 110, 6, 110); c.fillRect(x + 68, y - 110, 6, 110);
+  // mostrador
+  c.fillStyle = '#c99a78'; rectRedondeado(c, x - 80, y - 40, 160, 40, 6); c.fill();
+  c.fillStyle = '#e3b892'; rectRedondeado(c, x - 84, y - 46, 168, 10, 4); c.fill();
+  // cristales violetas
+  [[-55, 1], [-30, 1.3], [-5, 0.9], [20, 1.2], [48, 1]].forEach(([dx, s]) => {
+    c.fillStyle = '#b79af0';
+    c.beginPath(); c.moveTo(x + dx, y - 46 - 26 * s); c.lineTo(x + dx + 9 * s, y - 46); c.lineTo(x + dx - 9 * s, y - 46); c.closePath(); c.fill();
+    c.fillStyle = 'rgba(255,255,255,0.6)';
+    c.beginPath(); c.moveTo(x + dx, y - 46 - 26 * s); c.lineTo(x + dx + 3, y - 50); c.lineTo(x + dx - 2, y - 50); c.closePath(); c.fill();
+  });
+  // toldo rayado lila
+  for (let i = 0; i < 9; i++) {
+    c.fillStyle = i % 2 ? '#ffffff' : '#c3a8ee';
+    c.beginPath(); c.moveTo(x - 90 + i * 20, y - 120); c.lineTo(x - 70 + i * 20, y - 120);
+    c.lineTo(x - 70 + i * 20, y - 96); c.arc(x - 80 + i * 20, y - 96, 10, 0, Math.PI); c.closePath(); c.fill();
+  }
+  c.fillStyle = '#9d7fd6'; rectRedondeado(c, x - 94, y - 130, 188, 14, 7); c.fill();
+}
+
+function dibujarArbol(c, a) {
+  const s = a.escala;
+  sombra(c, a.x, a.y, 30 * s, 9 * s);
+  c.fillStyle = '#a98067';
+  c.beginPath(); c.moveTo(a.x - 8 * s, a.y); c.quadraticCurveTo(a.x - 2 * s, a.y - 20 * s, a.x - 6 * s, a.y - 40 * s);
+  c.lineTo(a.x + 6 * s, a.y - 40 * s); c.quadraticCurveTo(a.x + 2 * s, a.y - 20 * s, a.x + 8 * s, a.y); c.fill();
+  const hojas = [[-22, -52, 26], [22, -54, 26], [0, -72, 30], [-10, -80, 16]];
+  hojas.forEach(([dx, dy, r], i) => {
+    c.fillStyle = i === 3 ? '#a8d99d' : i === 2 ? '#8fcb8b' : '#7dbb80';
+    circulo(c, a.x + dx * s, a.y + dy * s, r * s); c.fill();
+  });
+  if (a.glicina) {
+    // racimos de glicina colgando
+    for (const [dx, largo] of [[-34, 34], [-18, 26], [0, 38], [17, 28], [33, 32]]) {
+      const gx = a.x + dx * s, gy = a.y - 52 * s;
+      const grad = c.createLinearGradient(0, gy, 0, gy + largo * s);
+      grad.addColorStop(0, '#d9c2f5'); grad.addColorStop(1, '#9b7fd6');
+      c.fillStyle = grad;
+      c.beginPath(); c.moveTo(gx - 6 * s, gy); c.quadraticCurveTo(gx, gy + largo * s * 1.25, gx + 6 * s, gy); c.fill();
+    }
+  }
+}
+
+function dibujarSeto(c) {
+  // la fila de arbustos que separa la plaza del bosque
+  for (let x = -10; x < MUNDO.ancho + 20; x += 34) {
+    if (x > arco.x - 88 && x < arco.x + 88) continue;
+    c.fillStyle = '#76b47b'; circulo(c, x, arco.y - 12, 24); c.fill();
+    c.fillStyle = '#8cc78a'; circulo(c, x + 6, arco.y - 20, 16); c.fill();
+    c.fillStyle = (x / 34) % 2 ? '#f7c6dc' : '#d8c2f5'; circulo(c, x - 6, arco.y - 18, 3.5); c.fill();
+  }
+}
+
+function dibujarArco(c) {
+  const { x, y } = arco;
+  const piedra = '#cfc6d8', piedraOscura = '#b7abc6';
+  for (const s of [-1, 1]) {
+    const px = x + s * 55 - 15;
+    sombra(c, px + 15, y, 22, 6);
+    c.fillStyle = piedraOscura; c.fillRect(px, y - 140, 30, 140);
+    c.fillStyle = piedra; c.fillRect(px + 3, y - 140, 24, 140);
+    c.strokeStyle = piedraOscura; c.lineWidth = 2;
+    for (let k = 1; k < 7; k++) { c.beginPath(); c.moveTo(px + 3, y - k * 20); c.lineTo(px + 27, y - k * 20); c.stroke(); }
+  }
+  // arco de piedra
+  c.fillStyle = piedra;
+  c.beginPath(); c.arc(x, y - 140, 70, Math.PI, 0); c.arc(x, y - 140, 40, 0, Math.PI, true); c.closePath(); c.fill();
+  c.strokeStyle = piedraOscura; c.lineWidth = 2;
+  for (let k = 0; k <= 8; k++) {
+    const ang = Math.PI + (k / 8) * Math.PI;
+    c.beginPath(); c.moveTo(x + Math.cos(ang) * 40, y - 140 + Math.sin(ang) * 40);
+    c.lineTo(x + Math.cos(ang) * 70, y - 140 + Math.sin(ang) * 70); c.stroke();
+  }
+  // enredadera con florcitas
+  for (let k = 0; k < 14; k++) {
+    const ang = Math.PI + (k / 13) * Math.PI;
+    const hx = x + Math.cos(ang) * 64, hy = y - 140 + Math.sin(ang) * 64;
+    c.fillStyle = k % 2 ? '#7dbb80' : '#93cc8f'; circulo(c, hx, hy, 11); c.fill();
+    if (k % 3 === 0) { c.fillStyle = '#f7a8c8'; circulo(c, hx + 3, hy - 2, 4); c.fill(); }
+  }
+}
+
+function dibujarCartelBosque(c) {
+  const { x, y } = cartelBosque;
+  sombra(c, x, y, 10, 4);
+  c.fillStyle = '#8a6a5a'; c.fillRect(x - 3, y - 70, 6, 70);
+  c.fillStyle = '#6b4f40';
+  c.beginPath(); c.moveTo(x - 50, y - 70); c.lineTo(x - 36, y - 84); c.lineTo(x + 42, y - 84);
+  c.lineTo(x + 42, y - 56); c.lineTo(x - 36, y - 56); c.closePath(); c.fill();
+  c.fillStyle = '#fff3dc'; c.font = `800 14px ${LETRA}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText('Bosque', x + 6, y - 70);
+}
+
+function dibujarFarol(c, f) {
+  sombra(c, f.x, f.y, 12, 4);
+  const brillo = c.createRadialGradient(f.x, f.y - 76, 2, f.x, f.y - 76, 46);
+  brillo.addColorStop(0, 'rgba(255,230,160,0.6)'); brillo.addColorStop(1, 'rgba(255,230,160,0)');
+  c.fillStyle = brillo; circulo(c, f.x, f.y - 76, 46); c.fill();
+  c.fillStyle = '#3f3550';
+  c.fillRect(f.x - 3, f.y - 66, 6, 66); rectRedondeado(c, f.x - 8, f.y - 8, 16, 8, 3); c.fill();
+  c.beginPath(); c.moveTo(f.x - 12, f.y - 66); c.lineTo(f.x + 12, f.y - 66); c.lineTo(f.x, f.y - 60); c.fill();
+  c.fillStyle = '#ffe3a0'; rectRedondeado(c, f.x - 9, f.y - 88, 18, 22, 4); c.fill();
+  c.strokeStyle = '#3f3550'; c.lineWidth = 2; c.strokeRect(f.x - 9, f.y - 88, 18, 22);
+  c.fillStyle = '#3f3550';
+  c.beginPath(); c.moveTo(f.x - 13, f.y - 88); c.lineTo(f.x + 13, f.y - 88); c.lineTo(f.x, f.y - 100); c.fill();
+}
+
+function dibujarBanco(c, b) {
+  sombra(c, b.x, b.y, 42, 6);
+  c.fillStyle = '#3f3550'; c.fillRect(b.x - 32, b.y - 14, 4, 14); c.fillRect(b.x + 28, b.y - 14, 4, 14);
+  c.fillStyle = '#8a5a3c'; rectRedondeado(c, b.x - 38, b.y - 20, 76, 9, 4); c.fill();
+  c.fillStyle = '#9d6a48'; rectRedondeado(c, b.x - 38, b.y - 38, 76, 7, 3); c.fill();
+  rectRedondeado(c, b.x - 38, b.y - 29, 76, 6, 3); c.fill();
+}
+
+function dibujarEstandarte(c, s) {
+  sombra(c, s.x, s.y, 9, 3);
+  c.fillStyle = '#3f3550'; c.fillRect(s.x - 2.5, s.y - 120, 5, 120);
+  c.fillStyle = '#f0cf7e'; circulo(c, s.x, s.y - 122, 5); c.fill();
+  const ola = Math.sin(tiempo * 2 + s.x) * 2;
+  c.fillStyle = '#6c4fb3';
+  c.beginPath(); c.moveTo(s.x + 2, s.y - 112); c.lineTo(s.x + 36, s.y - 112);
+  c.lineTo(s.x + 36 + ola, s.y - 52); c.lineTo(s.x + 19 + ola, s.y - 62); c.lineTo(s.x + 2 + ola, s.y - 52); c.closePath(); c.fill();
+  c.fillStyle = '#f0cf7e'; circulo(c, s.x + 19, s.y - 88, 9); c.fill();
+  c.fillStyle = '#6c4fb3'; circulo(c, s.x + 23, s.y - 91, 8); c.fill();
+}
+
+function dibujarArbusto(c, a) {
+  sombra(c, a.x, a.y, 26, 6);
+  c.fillStyle = '#76b47b'; elipse(c, a.x, a.y - 14, 26, 18); c.fill();
+  c.fillStyle = '#8cc78a'; elipse(c, a.x - 6, a.y - 20, 16, 11); c.fill();
+  const colores = a.tipo === 'rosa' ? ['#f59bbf', '#f7b9d2', '#ef86ad'] : ['#b9a0ef', '#a8c3f0', '#cdb6f5'];
+  [[-14, -18], [0, -26], [13, -17], [-5, -10], [9, -8]].forEach(([dx, dy], i) => {
+    c.fillStyle = colores[i % 3]; circulo(c, a.x + dx, a.y + dy, a.tipo === 'rosa' ? 5.5 : 6.5); c.fill();
+    c.fillStyle = 'rgba(255,255,255,0.5)'; circulo(c, a.x + dx - 1.5, a.y + dy - 1.5, 1.8); c.fill();
+  });
+}
+
+function dibujarBanderines(c) {
+  // guirnalda de banderines entre los dos edificios
+  const x1 = 505, x2 = 1095, yBase = 318, caida = 60;
+  const puntoY = (t) => yBase + Math.sin(t * Math.PI) * caida;
+  c.strokeStyle = '#8a6a5a'; c.lineWidth = 1.5;
+  c.beginPath();
+  for (let i = 0; i <= 30; i++) { const t = i / 30; c.lineTo(x1 + (x2 - x1) * t, puntoY(t)); }
+  c.stroke();
+  const colores = ['#c3a8ee', '#f7c6dc', '#fff1a8', '#a8d8f0', '#b9e3b0'];
+  for (let i = 1; i < 18; i++) {
+    const t = i / 18, bx = x1 + (x2 - x1) * t, by = puntoY(t);
+    c.fillStyle = colores[i % colores.length];
+    c.beginPath(); c.moveTo(bx - 9, by); c.lineTo(bx + 9, by); c.lineTo(bx, by + 18 + Math.sin(tiempo * 3 + i) * 1.5); c.closePath(); c.fill();
+  }
+}
+
+function dibujarLuciernagas(c, lista = luciernagas) {
+  for (const l of lista) {
+    const lx = l.x + Math.sin(tiempo * 0.8 + l.fase) * 14, ly = l.y + Math.cos(tiempo * 0.6 + l.fase) * 10;
+    const alfa = 0.5 + Math.sin(tiempo * 3 + l.fase) * 0.4;
+    const g = c.createRadialGradient(lx, ly, 0, lx, ly, 12);
+    g.addColorStop(0, `rgba(190,240,255,${alfa})`); g.addColorStop(1, 'rgba(190,240,255,0)');
+    c.fillStyle = g; circulo(c, lx, ly, 12); c.fill();
+  }
+}
+
+
+/* =====================================================================
+   ARCHIVO FUTURO: js/personaje.js
+   EL PERSONAJE: cómo se mueve y cómo se dibuja (con su ropa).
+   ===================================================================== */
+function moverJugador(dt) {
+  let { x: vx, y: vy } = leerEntrada();        // hacia dónde quiere ir (de -1 a 1)
+  const largo = Math.hypot(vx, vy);
+  if (largo > 1) { vx /= largo; vy /= largo; } // en diagonal no corre más rápido
+  jugador.caminando = largo > 0.15;
+  if (!jugador.caminando || jugador.congelado) { jugador.caminando = false; return; }
+
+  // Probamos moverse en X y en Y por separado: así "resbala" por las paredes.
+  const choca = escena === 'bosque' ? chocaEnBosque : chocaConAlgo;
+  tocoElBosque = false; saliDelBosque = false;
+  const nuevoX = jugador.x + vx * jugador.velocidad * dt;
+  const nuevoY = jugador.y + vy * jugador.velocidad * dt;
+  if (!choca(nuevoX, jugador.y)) jugador.x = nuevoX;
+  if (!choca(jugador.x, nuevoY)) jugador.y = nuevoY;
+  if (tocoElBosque) { entrarAlBosque(); return; }      // cruzó el arco
+  if (saliDelBosque) { volverALaPlaza(); return; }    // bajó por el sendero
+
+  // Hacia dónde mira
+  if (Math.abs(vx) > 0.1) jugador.lado = Math.sign(vx);
+  if (Math.abs(vx) > Math.abs(vy)) jugador.mirando = 'lado';
+  else jugador.mirando = vy < 0 ? 'arriba' : 'abajo';
+
+  jugador.paso += dt * 11;
+}
+
+// Dibuja al personaje usando su imagen PNG. (x, y) es el punto de los pies.
+// La imagen se apoya por abajo y al centro, y se achica respetando su proporción.
+// Hacia dónde mira Luna: mientras ataca, hacia su objetivo; si no, hacia donde caminó.
+function direccionDeAngulo(ang) {
+  const sx = Math.cos(ang), sy = Math.sin(ang);
+  if (Math.abs(sy) > 0.8) return sy < 0 ? 'arriba' : 'abajo';
+  return sx >= 0 ? 'derecha' : 'izquierda';
+}
+function direccionLuna() {
+  if (remate.activo) return remate.lado > 0 ? 'derecha' : 'izquierda';
+  if (jugador.anim) return direccionDeAngulo(jugador.anim.ang);
+  if (jugador.mirando === 'lado') return jugador.lado > 0 ? 'derecha' : 'izquierda';
+  return jugador.mirando;
+}
+// Distancia de la mano al centro: de frente y de espaldas las manos están a los costados;
+// de perfil, cerca del cuerpo.
+function separacionMano(dir) { return dir === 'izquierda' || dir === 'derecha' ? 10 : 28; }
+
+// pose: nombre de una pose opcional (ej. 'espadaCorta'). Si esa imagen existe, se usa;
+// si no, se usa la imagen normal del conjunto. Devuelve true si usó una pose.
+// direccion: 'abajo', 'arriba', 'izquierda' o 'derecha'. Si el conjunto tiene esa vista, se usa.
+function dibujarPersonaje(c, x, y, numeroConjunto, alto = ALTO_PERSONAJE, conSombra = true, pose = null, direccion = null) {
+  const conjunto = CONJUNTOS[numeroConjunto];
+  const rutaPose = pose && conjunto.poses ? conjunto.poses[pose] : null;
+  const rutaVista = direccion && conjunto.direcciones ? conjunto.direcciones[direccion] : null;
+  let img = cargarImagen(rutaPose || rutaVista || conjunto.imagen);
+  if (!rutaPose && rutaVista && !(img && img.lista)) img = cargarImagen(conjunto.imagen);   // mientras carga
+  if (conSombra) sombra(c, x, y, alto * 0.16, alto * 0.05);
+  if (img && img.lista) {
+    const ancho = alto * (img.width / img.height);
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+    c.drawImage(img, x - ancho / 2, y - alto, ancho, alto);
+  } else {
+    dibujarProvisional(c, x, y, alto);
+  }
+  return !!(rutaPose && img && img.lista);
+}
+
+// RECURSO PROVISIONAL: marca el lugar mientras falta la imagen. NO es el diseño final.
+function dibujarProvisional(c, x, y, alto) {
+  const ancho = alto * 0.58;
+  c.save();
+  c.fillStyle = 'rgba(200,185,225,0.55)';
+  rectRedondeado(c, x - ancho / 2, y - alto, ancho, alto, ancho * 0.3); c.fill();
+  c.setLineDash([5, 4]); c.strokeStyle = '#7b5cc4'; c.lineWidth = 1.5; c.stroke(); c.setLineDash([]);
+  c.fillStyle = '#4e3772'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.font = `800 ${Math.max(8, alto * 0.09)}px ${LETRA}`;
+  c.fillText('Imagen', x, y - alto * 0.55);
+  c.fillText('provisional', x, y - alto * 0.45);
+  c.restore();
+}
+
+function dibujarNombre(c, nombre, x, y) {
+  c.font = `800 13px ${LETRA}`;
+  const texto = '☾ ' + nombre;
+  const w = c.measureText(texto).width + 20;
+  c.fillStyle = 'rgba(78,55,114,0.9)'; rectRedondeado(c, x - w / 2, y - 12, w, 24, 12); c.fill();
+  c.fillStyle = '#fff3dc'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText(texto, x, y + 0.5);
+}
+
+
+/* =====================================================================
+   ARCHIVO FUTURO: js/mascota.js
+   LA MASCOTA: sigue al personaje y se dibuja (gatito o zorrito).
+   ===================================================================== */
+function moverMascota(dt) {
+  const dx = jugador.x - mascota.x;
+  const dy = (jugador.y + 6) - mascota.y;
+  const d = Math.hypot(dx, dy);
+  const distanciaComoda = 44;   // a esta distancia se queda tranquila
+
+  if (d > distanciaComoda) {
+    // cuanto más lejos está, más rápido camina (con un máximo)
+    const vel = Math.min(jugador.velocidad * 1.25, (d - distanciaComoda) * 6);
+    mascota.x += (dx / d) * vel * dt;
+    mascota.y += (dy / d) * vel * dt;
+    mascota.caminando = vel > 15;
+    if (Math.abs(dx) > 3) mascota.lado = Math.sign(dx);
+    mascota.paso += dt * 13;
+  } else {
+    mascota.caminando = false;
+  }
+  // si se quedó muy lejos, aparece al lado
+  if (d > 450) { mascota.x = jugador.x - 34; mascota.y = jugador.y + 6; }
+}
+
+// Dibuja la mascota con su imagen PNG. (m.x, m.y) es el punto de las patitas.
+// La imagen siempre mira igual (no la damos vuelta, para no cambiar el dibujo).
+function dibujarMascota(c, m, alto = ALTO_MASCOTA, conSombra = true) {
+  const img = cargarImagen(MASCOTAS[m.tipo].imagen);
+  if (conSombra) sombra(c, m.x, m.y, alto * 0.42, alto * 0.1);
+  if (img && img.lista) {
+    const ancho = alto * (img.width / img.height);
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+    c.drawImage(img, m.x - ancho / 2, m.y - alto, ancho, alto);
+  } else {
+    dibujarProvisional(c, m.x, m.y, alto);
+  }
+}
+
+
+/* =====================================================================
+   ARCHIVO FUTURO: js/controles.js
+   CONTROLES: teclado (computadora) y joystick táctil (celular).
+   ===================================================================== */
+const teclas = new Set();
+const joystick = { x: 0, y: 0, dedo: null };
+
+addEventListener('keydown', (e) => {
+  if (!juegoIniciado) return;
+  const escribiendo = e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName);
+  if (escribiendo) { if (e.key === 'Escape') { e.target.blur(); cerrarPaneles(); } return; }
+  if (e.key === 'Enter' && enSala() && !remate.activo) { e.preventDefault(); abrirChat(); return; }
+  const k = e.key.toLowerCase();
+  if (['arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
+  if (remate.activo) {                                   // durante el remate solo se puede saltar
+    if (k === 'escape' || k === 'enter') saltarRemate();
+    e.preventDefault(); return;
+  }
+  if (k === 'escape') cerrarPaneles();
+  if (k === 'q' && !e.repeat) { siguienteArma(); return; }
+  if (k === ' ') {
+    if (document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.blur();
+    if (!e.repeat) atacar();
+    return;
+  }
+  teclas.add(k);
+  const numero = Number(k);
+  if (!e.repeat && numero >= 1 && numero <= CONJUNTOS.length) cambiarRopa(numero - 1);
+});
+addEventListener('keyup', (e) => teclas.delete(e.key.toLowerCase()));
+addEventListener('blur', () => teclas.clear());
+
+function leerEntrada() {
+  let x = 0, y = 0;
+  if (teclas.has('arrowleft')  || teclas.has('a')) x -= 1;
+  if (teclas.has('arrowright') || teclas.has('d')) x += 1;
+  if (teclas.has('arrowup')    || teclas.has('w')) y -= 1;
+  if (teclas.has('arrowdown')  || teclas.has('s')) y += 1;
+  return { x: x + joystick.x, y: y + joystick.y };
+}
+
+const baseJoystick = document.getElementById('joystick');
+const palanca = document.getElementById('palanca');
+function moverPalanca(e) {
+  const caja = baseJoystick.getBoundingClientRect();
+  let dx = e.clientX - (caja.left + caja.width / 2);
+  let dy = e.clientY - (caja.top + caja.height / 2);
+  const maximo = caja.width / 2 - 22;
+  const d = Math.hypot(dx, dy);
+  if (d > maximo) { dx = (dx / d) * maximo; dy = (dy / d) * maximo; }
+  palanca.style.transform = `translate(${dx}px, ${dy}px)`;
+  joystick.x = dx / maximo;
+  joystick.y = dy / maximo;
+}
+function soltarPalanca(e) {
+  if (e.pointerId !== joystick.dedo) return;
+  joystick.dedo = null; joystick.x = 0; joystick.y = 0;
+  palanca.style.transform = '';
+}
+baseJoystick.addEventListener('pointerdown', (e) => {
+  joystick.dedo = e.pointerId;
+  baseJoystick.setPointerCapture(e.pointerId);
+  moverPalanca(e);
+});
+baseJoystick.addEventListener('pointermove', (e) => { if (e.pointerId === joystick.dedo) moverPalanca(e); });
+baseJoystick.addEventListener('pointerup', soltarPalanca);
+baseJoystick.addEventListener('pointercancel', soltarPalanca);
+addEventListener('touchstart', () => document.body.classList.add('tactil'), { once: true });
+
+
+/* =====================================================================
+   ARCHIVO FUTURO: js/interfaz.js
+   PANTALLA DE INICIO, MENÚ Y PANELES: nombre, ropa, mascota, avisos.
+   ===================================================================== */
+const DPR_UI = Math.min(2, devicePixelRatio || 1);
+function lienzoChico(ancho, alto) {
+  const cv = document.createElement('canvas');
+  cv.width = ancho * DPR_UI; cv.height = alto * DPR_UI;
+  cv.style.width = ancho + 'px'; cv.style.height = alto + 'px';
+  const c = cv.getContext('2d'); c.scale(DPR_UI, DPR_UI);
+  return { cv, c };
+}
+
+// Arma los cuadritos de ropa (sale uno por cada renglón de CONJUNTOS)
+const tarjetasRopa = [];
+function crearTarjetasRopa(contenedor) {
+  CONJUNTOS.forEach((conjunto, i) => {
+    const boton = document.createElement('button');
+    boton.className = 'opcion' + (i === 0 ? ' elegida' : '');
+    const { cv, c } = lienzoChico(84, 104);
+    boton.append(cv, conjunto.nombre + (conjunto.imagen ? '' : ' (pendiente)'));
+    boton.onclick = () => cambiarRopa(i);
+    contenedor.appendChild(boton);
+    tarjetasRopa.push({ boton, i, c });
+  });
+}
+// Arma los cuadritos de mascota
+const tarjetasMascota = [];
+function crearTarjetasMascota(contenedor) {
+  Object.keys(MASCOTAS).forEach((tipo) => {
+    const boton = document.createElement('button');
+    boton.className = 'opcion' + (tipo === mascota.tipo ? ' elegida' : '');
+    const { cv, c } = lienzoChico(84, 70);
+    boton.append(cv, MASCOTAS[tipo].nombre);
+    boton.onclick = () => elegirMascota(tipo);
+    contenedor.appendChild(boton);
+    tarjetasMascota.push({ boton, tipo, c });
+  });
+}
+function dibujarTarjetasRopa() {
+  for (const t of tarjetasRopa) {
+    t.c.clearRect(0, 0, 84, 104);
+    dibujarPersonaje(t.c, 42, 101, t.i, 98, false);
+  }
+}
+// cuando termina de llegar una imagen, se vuelven a dibujar las partes de la pantalla que la usan
+function dibujarTarjetasMascota() {
+  for (const t of tarjetasMascota) {
+    t.c.clearRect(0, 0, 84, 70);
+    dibujarMascota(t.c, { tipo: t.tipo, x: 42, y: 68 }, 64, false);
+  }
+}
+function alCargarImagenes() { dibujarTarjetasRopa(); dibujarTarjetasMascota(); dibujarRetrato(); }
+for (const v of [...Object.values(ZARZOR_SPRITES.vistas), ...ZARZOR_SPRITES.caida.izquierda, ...ZARZOR_SPRITES.caida.derecha, ...ZARZOR_SPRITES.caida.frente]) { cargarImagen(v.img); cargarImagen(v.apagado); }
+for (const conj of CONJUNTOS) if (conj.animEspada) Object.values(conj.animEspada).forEach(l => l.forEach(cargarImagen));   // precarga
+crearTarjetasRopa(document.getElementById('inicioRopa'));
+crearTarjetasRopa(document.getElementById('panelRopa'));
+dibujarTarjetasRopa();
+crearTarjetasMascota(document.getElementById('inicioMascota'));
+crearTarjetasMascota(document.getElementById('panelMascotas'));
+dibujarTarjetasMascota();
+
+function cambiarRopa(i) {
+  if (jugador.conjunto === i) return;
+  jugador.conjunto = i;
+  tarjetasRopa.forEach(t => t.boton.classList.toggle('elegida', t.i === i));
+  dibujarRetrato();
+  if (juegoIniciado) mostrarAviso(`✨ Ahora vestís: ${CONJUNTOS[i].nombre}`);
+}
+function elegirMascota(tipo) {
+  if (mascota.tipo === tipo) return;
+  mascota.tipo = tipo;
+  tarjetasMascota.forEach(t => t.boton.classList.toggle('elegida', t.tipo === tipo));
+  if (juegoIniciado) mostrarAviso(`🐾 Ahora te acompaña tu ${MASCOTAS[tipo].nombre.toLowerCase()}`);
+}
+
+// Retrato redondo de arriba a la izquierda
+const retrato = document.getElementById('retrato');
+retrato.width = 56 * DPR_UI; retrato.height = 56 * DPR_UI;
+function dibujarRetrato() {
+  const c = retrato.getContext('2d');
+  c.setTransform(DPR_UI, 0, 0, DPR_UI, 0, 0);
+  c.clearRect(0, 0, 56, 56);
+  const img = cargarImagen(CONJUNTOS[jugador.conjunto].imagen);
+  if (img && img.lista) {
+    const k = CONJUNTOS[jugador.conjunto].cara;
+    c.drawImage(img, k.x - k.tamano / 2, k.y - k.tamano / 2, k.tamano, k.tamano, 0, 0, 56, 56);
+  } else {
+    c.fillStyle = '#7b5cc4'; c.font = `800 22px ${LETRA}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText('?', 28, 29);
+  }
+}
+
+// Vista previa animada del panel "Tu estilo"
+const vistaPrevia = lienzoChico(240, 200);
+vistaPrevia.cv.id = 'vistaPrevia';
+document.getElementById('vistaPrevia').replaceWith(vistaPrevia.cv);
+function dibujarVistaPrevia() {
+  const c = vistaPrevia.c;
+  c.clearRect(0, 0, 240, 200);
+  dibujarPersonaje(c, 100, 194, jugador.conjunto, 186);
+  dibujarMascota(c, { tipo: mascota.tipo, x: 182, y: 194 }, 84);
+}
+
+// Paneles y menú
+const panelEstilo = document.getElementById('panelEstilo');
+const panelMascota = document.getElementById('panelMascota');
+function abrirPanel(panel, boton) {
+  const yaAbierto = panel.classList.contains('abierto');
+  cerrarPaneles();
+  if (!yaAbierto) { panel.classList.add('abierto'); boton.classList.add('activo'); }
+}
+function cerrarPaneles() {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('abierto'));
+  document.querySelectorAll('#menu button').forEach(b => b.classList.remove('activo'));
+}
+const btnRopa = document.getElementById('btnRopa'), btnMascota = document.getElementById('btnMascota');
+btnRopa.onclick = () => abrirPanel(panelEstilo, btnRopa);
+btnMascota.onclick = () => abrirPanel(panelMascota, btnMascota);
+document.getElementById('btnMapa').onclick = () => mostrarAviso('🗺️ El mapa llega junto con el bosque');
+document.querySelectorAll('[data-cerrar]').forEach(b => b.onclick = cerrarPaneles);
+
+let temporizadorAviso;
+function mostrarAviso(texto) {
+  const aviso = document.getElementById('aviso');
+  aviso.textContent = texto;
+  aviso.classList.add('visible');
+  clearTimeout(temporizadorAviso);
+  temporizadorAviso = setTimeout(() => aviso.classList.remove('visible'), 2000);
+}
+
+function empezarJuego() {
+  sonido.iniciar();   // el navegador solo permite sonido después de un clic
+  const nombre = document.getElementById('nombre').value.trim();
+  if (!nombre) { document.getElementById('error').textContent = 'Escribí un nombre para tu personaje 🌸'; return; }
+  jugador.nombre = nombre;
+  document.getElementById('hudNombre').textContent = nombre;
+  dibujarRetrato();
+  document.getElementById('inicio').style.display = 'none';
+  document.body.classList.add('jugando');
+  juegoIniciado = true;
+  mostrarAviso(`¡Hola, ${nombre}! Llevás la Espada Lunar 🗡️`);
+}
+document.getElementById('entrar').onclick = empezarJuego;
+document.getElementById('nombre').addEventListener('keydown', (e) => { if (e.key === 'Enter') empezarJuego(); });
+
+
+/* =====================================================================
+   ARCHIVO FUTURO: js/bosque.js
+   EL BOSQUE: el claro donde está Zarzor, los árboles y las jaulitas.
+   ===================================================================== */
+const BOSQUE = { ancho: 1200, alto: 960, x: 600, y: 470, rx: 470, ry: 320 };  // tamaño y claro del medio
+const sendero = { x: 600, ancho: 110, desdeY: 640 };                            // caminito de vuelta a la plaza
+const jaulas = [
+  { x: 400, y: 250, animal: 'conejito', abierta: false },
+  { x: 600, y: 205, animal: 'pajarito', abierta: false },
+  { x: 800, y: 250, animal: 'ardilla',  abierta: false },
+];
+let animalesLibres = [];
+
+// Paquetes de munición en el camino al bosque (reaparecen al empezar un desafío nuevo)
+const paquetesMunicion = [
+  { escena: 'plaza',  x: 800, y: 470, recogido: false },
+  { escena: 'plaza',  x: 775, y: 365, recogido: false },
+  { escena: 'bosque', x: 600, y: 715, recogido: false },
+  { escena: 'bosque', x: 585, y: 640, recogido: false },
+];
+let proyectiles = [];
+
+const azarB = crearAzar(21);
+const arbolesBosque = [];
+for (let i = 0, n = 0; n < 48 && i < 6000; i++) {
+  const x = azarB() * BOSQUE.ancho, y = 40 + azarB() * (BOSQUE.alto - 40);
+  const fueraDelClaro = ((x - BOSQUE.x) / (BOSQUE.rx + 55)) ** 2 + ((y - BOSQUE.y) / (BOSQUE.ry + 55)) ** 2 > 1;
+  const enSendero = Math.abs(x - sendero.x) < sendero.ancho / 2 + 45 && y > sendero.desdeY;
+  if (fueraDelClaro && !enSendero && !arbolesBosque.some(a => distancia(a.x, a.y, x, y) < 80)) {
+    arbolesBosque.push({ x, y, escala: 0.95 + azarB() * 0.35, glicina: azarB() < 0.3 }); n++;
+  }
+}
+const luciernagasBosque = Array.from({ length: 22 }, () => ({ x: 150 + azarB() * 900, y: 120 + azarB() * 700, fase: azarB() * 6 }));
+const cartelPlaza = { x: 700, y: 880 };
+
+function dentroDelClaro(x, y, margen = 0) {
+  return ((x - BOSQUE.x) / (BOSQUE.rx - margen)) ** 2 + ((y - BOSQUE.y) / (BOSQUE.ry - margen)) ** 2 < 1;
+}
+
+let saliDelBosque = false;
+function chocaEnBosque(x, y) {
+  const r = jugador.radio;
+  const enSendero = Math.abs(x - sendero.x) < sendero.ancho / 2 - r && y > sendero.desdeY;
+  if (!dentroDelClaro(x, y, r) && !enSendero) return true;
+  if (y > BOSQUE.alto - 40) { saliDelBosque = true; return true; }
+  for (const j of jaulas) if (x > j.x - 36 - r && x < j.x + 36 + r && y > j.y - 22 && y < j.y + r) return true;
+  if (zarzor.vivo && distancia(x, y, zarzor.x, zarzor.y) < zarzor.radio + r) return true;
+  return false;
+}
+
+const sueloBosque = document.createElement('canvas');
+function prepararSueloBosque() {
+  sueloBosque.width = BOSQUE.ancho * ESCALA_SUELO; sueloBosque.height = BOSQUE.alto * ESCALA_SUELO;
+  const c = sueloBosque.getContext('2d'); c.scale(ESCALA_SUELO, ESCALA_SUELO);
+  const az = crearAzar(8);
+  c.fillStyle = '#86b985'; c.fillRect(0, 0, BOSQUE.ancho, BOSQUE.alto);
+  // claro más luminoso
+  const g = c.createRadialGradient(BOSQUE.x, BOSQUE.y, 60, BOSQUE.x, BOSQUE.y, BOSQUE.rx + 40);
+  g.addColorStop(0, '#d2ecc0'); g.addColorStop(0.8, '#b9dfa9'); g.addColorStop(1, '#9fcd95');
+  c.fillStyle = g; elipse(c, BOSQUE.x, BOSQUE.y, BOSQUE.rx + 30, BOSQUE.ry + 30); c.fill();
+  // sendero
+  c.fillStyle = '#e6d6df';
+  rectRedondeado(c, sendero.x - sendero.ancho / 2, sendero.desdeY - 40, sendero.ancho, BOSQUE.alto, 40); c.fill();
+  // pastitos y flores
+  c.lineCap = 'round';
+  for (let i = 0; i < 600; i++) {
+    const x = az() * BOSQUE.ancho, y = az() * BOSQUE.alto;
+    c.strokeStyle = dentroDelClaro(x, y) ? '#a2d095' : '#6fa673'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(x - 3, y - 4); c.lineTo(x, y); c.lineTo(x + 3, y - 5); c.stroke();
+  }
+  const flores = ['#ffffff', '#f7c6dc', '#d8c2f5', '#fff1a8'];
+  for (let i = 0; i < 260; i++) { c.fillStyle = flores[i % 4]; circulo(c, az() * BOSQUE.ancho, az() * BOSQUE.alto, 2 + az() * 1.5); c.fill(); }
+  // honguitos en el borde del claro
+  for (let i = 0; i < 16; i++) {
+    const ang = az() * Math.PI * 2, k = 0.9 + az() * 0.12;
+    const x = BOSQUE.x + Math.cos(ang) * BOSQUE.rx * k, y = BOSQUE.y + Math.sin(ang) * BOSQUE.ry * k;
+    if (y > sendero.desdeY - 30 && Math.abs(x - sendero.x) < 90) continue;
+    c.fillStyle = '#fff3e6'; rectRedondeado(c, x - 3, y - 10, 6, 10, 2); c.fill();
+    c.fillStyle = i % 2 ? '#f39bbd' : '#c7a8f0';
+    c.beginPath(); c.ellipse(x, y - 10, 10, 8, 0, Math.PI, 0); c.fill();
+    c.fillStyle = '#ffffff'; circulo(c, x - 3, y - 14, 1.6); c.fill(); circulo(c, x + 4, y - 12, 1.3); c.fill();
+  }
+}
+
+function dibujarJaula(c, j) {
+  const { x, y } = j;
+  sombra(c, x, y + 2, 40, 8);
+  if (!j.abierta) dibujarAnimal(c, { tipo: j.animal, x, y: y - 8, salto: 0 }, false);
+  // base y techo de madera
+  c.fillStyle = '#8a5a3c'; rectRedondeado(c, x - 36, y - 10, 72, 12, 4); c.fill();
+  c.fillStyle = '#9d6a48'; rectRedondeado(c, x - 38, y - 78, 76, 12, 6); c.fill();
+  c.fillStyle = '#7dbb80'; elipse(c, x - 20, y - 80, 14, 6); c.fill(); elipse(c, x + 14, y - 82, 12, 5); c.fill();
+  c.strokeStyle = '#6b4630'; c.lineWidth = 4; c.lineCap = 'round';
+  if (!j.abierta) {
+    for (let k = -30; k <= 30; k += 12) { c.beginPath(); c.moveTo(x + k, y - 68); c.lineTo(x + k, y - 10); c.stroke(); }
+  } else {
+    // costados y puerta abierta
+    for (const k of [-30, 30]) { c.beginPath(); c.moveTo(x + k, y - 68); c.lineTo(x + k, y - 10); c.stroke(); }
+    c.save(); c.translate(x + 30, y - 10); c.scale(0.45, 1);
+    for (let k = 0; k <= 60; k += 12) { c.beginPath(); c.moveTo(k, -58); c.lineTo(k, 0); c.stroke(); }
+    c.restore();
+  }
+}
+
+/* =====================================================================
+   ARCHIVO FUTURO: js/combate.js
+   EL COMBATE: Zarzor, los ataques, la vida y las recompensas.
+   ===================================================================== */
+const zarzor = { x: 600, y: 390, vida: 1, estado: 'persigue', timer: 0, golpeado: 0, vivo: true,
+                 desaparecer: 0, zonaX: 0, zonaY: 0, radio: 46 };
+const combate = { estado: 'fuera', recompensaDada: false, fin: 0, panelMostrado: false };
+let efectos = [];
+let escena = 'plaza';
+
+function entrarAlBosque() {
+  sonido.iniciar();
+  salirDePrueba();
+  escena = 'bosque';
+  cerrarPaneles();
+  document.body.classList.add('enBosque');
+  document.getElementById('ayuda').textContent = 'WASD: caminar · Espacio: atacar · Q: cambiar arma';
+  reiniciarCombate();
+  mostrarAviso('🌲 ¡Zarzor encerró a los animales! Acercate y atacá');
+}
+
+function volverALaPlaza() {
+  reiniciarCine();
+  salirDePrueba();
+  escena = 'plaza';
+  combate.estado = 'fuera';
+  ocultarResultado();
+  document.body.classList.remove('enBosque');
+  document.getElementById('ayuda').textContent = 'WASD: caminar · 1 a 6: ropa · Q: cambiar arma';
+  jugador.x = arco.x; jugador.y = arco.y + 60; jugador.congelado = false;
+  jugador.vida = COMBATE.luna.vidaMax;
+  mascota.x = jugador.x - 34; mascota.y = jugador.y + 10;
+  mostrarAviso('🏡 De vuelta en la plaza');
+}
+
+function reiniciarCombate() {
+  const L = COMBATE.luna, Z = COMBATE.zarzor;
+  combate.estado = 'peleando'; combate.recompensaDada = false; combate.panelMostrado = false;
+  Object.assign(zarzor, { x: BOSQUE.x, y: 400, vida: Z.vidaMax, vidaMax: Z.vidaMax, caida: null, mira: 'frente', miraFija: false, estado: 'persigue', timer: 0, golpeado: 0, vivo: true, desaparecer: 0 });
+  for (const j of jaulas) j.abierta = false;
+  reiniciarCine();
+  animalesLibres = [];
+  efectos = [];
+  proyectiles = [];
+  for (const paquete of paquetesMunicion) paquete.recogido = false;
+  Object.assign(jugador, { x: sendero.x, y: 820, vida: L.vidaMax, invulnerableHasta: 0, ultimoAtaque: -10, congelado: false });
+  mascota.x = jugador.x - 34; mascota.y = jugador.y + 10;
+  ocultarResultado();
+  actualizarBarras();
+}
+
+// --- Luna ataca con el arma equipada ---
+// Acá solo se EMPIEZA la animación. El daño y la bala se aplican en momentoActivo() (cine.js).
+let ultimoAvisoBalas = -10;
+function atacar() {
+  if (escena !== 'bosque' || combate.estado !== 'peleando' || remate.activo) return;
+  const A = ARMAS[jugador.arma];
+  if (jugador.anim) return;                                       // un ataque por vez
+  if (tiempo - jugador.ultimoAtaque < A.espera) return;          // todavía no pasó el tiempo de espera
+  if (A.usaBalas && jugador.balas <= 0) {                         // sin balas: la pistola no dispara
+    if (tiempo - ultimoAvisoBalas > 1.2) {
+      ultimoAvisoBalas = tiempo; sonido.tocar('sinBalas');
+      efectos.push({ tipo: 'texto', x: jugador.x, y: jugador.y - ALTO_PERSONAJE - 30, texto: 'Sin balas', color: '#ffffff', t: 0, dur: 0.8 });
+      mostrarAviso('Sin balas: buscá munición o cambiá a la espada (tecla Q)');
+    }
+    return;
+  }
+  jugador.ultimoAtaque = tiempo;
+  const d = distancia(jugador.x, jugador.y, zarzor.x, zarzor.y);
+  const ang = zarzor.vivo && d < A.alcance + 150 ? Math.atan2(zarzor.y - jugador.y, zarzor.x - jugador.x) : (jugador.lado > 0 ? 0 : Math.PI);
+  // ¿Este golpe de espada lo vencería? Entonces, en vez del ataque normal, empieza el REMATE.
+  if (jugador.arma === 'espada' && zarzor.vivo && d <= A.alcance && zarzor.vida - A.danio <= 0) { iniciarRemate(tipoRemateEspada()); return; }
+  empezarAnimAtaque(jugador.arma, ang);
+}
+
+// REGLA DE ZARZOR: la pistola y el shuriken lo dejan como mínimo en 1 de vida.
+// Solo la ESPADA puede vencerlo, y siempre a través del remate cinematográfico.
+function danarAZarzor(cantidad, arma) {
+  if (!zarzor.vivo || remate.activo) return;
+  if (modoPrueba.activo && arma === 'pistola') {                  // MODO PRUEBA: cuenta impactos
+    modoPrueba.impactos += 1;
+    if (modoPrueba.impactos >= PRUEBA.disparosParaVencer) { iniciarRemate('caida'); return; }   // animación de muerte
+    cantidad = Math.min(cantidad, zarzor.vida - 1);
+    zarzor.vida -= cantidad;
+    efectos.push({ tipo: 'texto', x: zarzor.x, y: zarzor.y - COMBATE.zarzor.alto - 6, texto: `-${cantidad} (${modoPrueba.impactos}/${PRUEBA.disparosParaVencer})`, color: '#ffe08a', t: 0, dur: 0.9 });
+    const dx = zarzor.x - jugador.x, dy = zarzor.y - jugador.y, d = Math.hypot(dx, dy) || 1;
+    reaccionarZarzor(dx / d, dy / d, 0.55);
+    particulasDeZarzor(zarzor.x - (dx / d) * 22, zarzor.y + 3, COMBATE.zarzor.alto * 0.5, 0.6);
+    congelarImpacto(0.035); sacudir(0.15); empujeZoom(0.02); sonido.tocar('maderaSuave');
+    actualizarBarras();
+    return;
+  }
+  if (arma === 'espada' && zarzor.vida - cantidad <= 0) { iniciarRemate(tipoRemateEspada()); return; }
+  const antes = zarzor.vida;
+  zarzor.vida = arma === 'espada' ? antes - cantidad : Math.max(1, antes - cantidad);
+  const quitado = antes - zarzor.vida;
+  efectos.push({ tipo: 'texto', x: zarzor.x, y: zarzor.y - COMBATE.zarzor.alto - 6,
+                 texto: quitado > 0 ? '-' + quitado : '¡Solo la espada!', color: quitado > 0 ? '#ffe08a' : '#ffffff', t: 0, dur: 0.9 });
+  // reacción física + partículas de madera + pausa de impacto + cámara
+  const dx = zarzor.x - jugador.x, dy = zarzor.y - jugador.y, d = Math.hypot(dx, dy) || 1;
+  const esEspada = arma === 'espada';
+  reaccionarZarzor(dx / d, dy / d, esEspada ? 1 : 0.55);
+  particulasDeZarzor(zarzor.x - (dx / d) * 22, zarzor.y + 3, COMBATE.zarzor.alto * 0.5, esEspada ? 1.2 : 0.6);
+  congelarImpacto(esEspada ? 0.075 : 0.035);
+  sacudir(esEspada ? 0.35 : 0.15); empujeZoom(esEspada ? 0.05 : 0.02);
+  sonido.tocar(esEspada ? 'madera' : 'maderaSuave');
+  actualizarBarras();
+}
+
+function moverProyectiles(dt) {
+  const alturaPecho = COMBATE.zarzor.alto * 0.5;
+  for (const p of proyectiles) {
+    const A = ARMAS[p.arma];
+    p.rastro.push({ x: p.x, y: p.y - p.h }); if (p.rastro.length > 7) p.rastro.shift();
+    p.x += p.vx * dt; p.y += p.vy * dt; p.recorrido += A.velocidad * dt;
+    p.h += (alturaPecho - p.h) * Math.min(1, dt * 5);               // viaja hacia la altura del pecho
+    if (p.recorrido > A.alcance) p.fin = true;
+    else if (!p.impacto && zarzor.vivo && distancia(p.x, p.y, zarzor.x, zarzor.y) < zarzor.radio + 20) {
+      p.impacto = true; p.fin = true;                               // cada proyectil daña UNA sola vez
+      danarAZarzor(A.danio, p.arma);
+    }
+  }
+  proyectiles = proyectiles.filter(p => !p.fin);
+}
+
+function dibujarProyectil(c, p) {
+  const altura = p.y - p.h;
+  c.save(); c.globalCompositeOperation = 'lighter';
+  p.rastro.forEach((r, i) => {                                       // rastro de luz
+    const k = (i + 1) / p.rastro.length;
+    c.fillStyle = p.arma === 'pistola' ? `rgba(199,168,240,${0.35 * k})` : `rgba(240,240,255,${0.25 * k})`;
+    circulo(c, r.x, r.y, (p.arma === 'pistola' ? 5 : 9) * k); c.fill();
+  });
+  c.restore();
+  sombra(c, p.x, p.y, 7, 2.5);
+  if (p.arma === 'shuriken') {
+    const img = cargarImagen(ARMAS.shuriken.imagen);
+    c.save(); c.translate(p.x, altura); c.rotate(tiempo * 18);
+    if (img && img.lista) { const t = 30; c.drawImage(img, -t / 2, -t / 2 * (img.height / img.width), t, t * (img.height / img.width)); }
+    c.restore();
+  } else {
+    const g = c.createRadialGradient(p.x, altura, 0, p.x, altura, 12);
+    g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.4, 'rgba(199,168,240,0.9)'); g.addColorStop(1, 'rgba(199,168,240,0)');
+    c.fillStyle = g; circulo(c, p.x, altura, 12); c.fill();
+  }
+}
+
+// --- Zarzor piensa y se mueve ---
+function actualizarZarzor(dt) {
+  const z = zarzor, Z = COMBATE.zarzor;
+  z.golpeado = Math.max(0, z.golpeado - dt);
+  if (!z.vivo) { z.desaparecer = Math.min(1, z.desaparecer + dt * 1.2); return; }
+  if (combate.estado !== 'peleando' || remate.activo) return;   // en pausa durante el remate
+  const haciaLuna = jugador.x - z.x;
+  if (!z.miraFija) {
+    if (Math.abs(haciaLuna) > 110) z.mira = haciaLuna < 0 ? 'izquierda' : 'derecha';
+    else if (Math.abs(haciaLuna) < 60) z.mira = 'frente';
+  }
+  const dx = jugador.x - z.x, dy = jugador.y - z.y, d = Math.hypot(dx, dy) || 1;
+
+  if (z.estado === 'persigue') {
+    if (d < Z.distanciaAtaque) {
+      // 1) AVISO: se queda quieto y marca en el piso dónde va a golpear
+      z.estado = 'avisa'; z.timer = Z.aviso; z.zonaX = z.x; z.zonaY = z.y;
+    } else {
+      const paso = Z.velocidad * dt;
+      const nx = z.x + (dx / d) * paso, ny = z.y + (dy / d) * paso;
+      if (dentroDelClaro(nx, ny, 50) && ny > 330) { z.x = nx; z.y = ny; }
+    }
+  } else if (z.estado === 'avisa') {
+    z.timer -= dt;
+    if (z.timer <= 0) {
+      // 2) GOLPE: solo lastima si Luna sigue dentro del círculo marcado
+      efectos.push({ tipo: 'onda', x: z.zonaX, y: z.zonaY, r: Z.alcanceGolpe, t: 0, dur: 0.35 });
+      if (distancia(jugador.x, jugador.y, z.zonaX, z.zonaY) < Z.alcanceGolpe) danarALuna(Z.danio);
+      z.estado = 'descansa'; z.timer = Z.espera;
+    }
+  } else if (z.estado === 'descansa') {
+    // 3) DESCANSO: momento ideal para atacarlo
+    z.timer -= dt;
+    if (z.timer <= 0) z.estado = 'persigue';
+  }
+}
+
+function danarALuna(cantidad) {
+  if (modoPrueba.activo) return;                         // en el modo prueba Luna no recibe daño
+  if (tiempo < jugador.invulnerableHasta) return;      // todavía está protegida
+  jugador.vida = Math.max(0, jugador.vida - cantidad);
+  jugador.invulnerableHasta = tiempo + COMBATE.luna.invulnerable;
+  efectos.push({ tipo: 'texto', x: jugador.x, y: jugador.y - ALTO_PERSONAJE - 8, texto: '-' + cantidad, color: '#ff9db5', t: 0, dur: 0.9 });
+  // un empujoncito hacia afuera del golpe
+  const dx = jugador.x - zarzor.zonaX, dy = jugador.y - zarzor.zonaY, d = Math.hypot(dx, dy) || 1;
+  const nx = jugador.x + (dx / d) * 34, ny = jugador.y + (dy / d) * 34;
+  if (!chocaEnBosque(nx, ny)) { jugador.x = nx; jugador.y = ny; }
+  saliDelBosque = false;
+  actualizarBarras();
+  if (jugador.vida <= 0) perder();
+}
+
+function ganar() {
+  if (combate.estado === 'ganado') return;              // nunca dos victorias seguidas
+  combate.estado = 'ganado'; combate.fin = tiempo;
+  zarzor.vivo = false; zarzor.estado = 'vencido';
+  // se abren las jaulitas y salen los animales
+  for (const j of jaulas) {
+    j.abierta = true;
+    animalesLibres.push({ tipo: j.animal, x: j.x, y: j.y + 14, destinoX: j.x, destinoY: j.y + 90, fase: Math.random() * 6 });
+  }
+  // recompensa: UNA sola vez por victoria (en el modo prueba no hay recompensa)
+  if (!combate.recompensaDada && !modoPrueba.activo) {
+    combate.recompensaDada = true;
+    jugador.experiencia += COMBATE.recompensa.experiencia;
+    jugador.monedas += COMBATE.recompensa.monedas;
+    actualizarRecursos();
+  }
+  mostrarAviso('✨ ¡Zarzor fue vencido! Los animales son libres');
+}
+
+function perder() {
+  combate.estado = 'perdido'; combate.fin = tiempo;
+  jugador.congelado = true;
+  mostrarResultado('derrota');
+}
+
+function actualizarCombate(dt) {
+  actualizarZarzor(dt);
+  if (!remate.activo) { moverProyectiles(dt); actualizarAnimAtaque(dt); }
+  moverParticulas(dt);
+  if (zarzor.reaccion) zarzor.reaccion.t += dt;
+  zarzor.destello = Math.max(0, (zarzor.destello || 0) - dt);
+  // cuando queda a 1 de vida, se avisa que hay que usar la espada
+  document.body.classList.toggle('usaEspada', zarzor.vivo && zarzor.vida === 1 && combate.estado === 'peleando');
+  // animalitos libres: pasean saltando por el claro
+  for (const a of animalesLibres) {
+    const dx = a.destinoX - a.x, dy = a.destinoY - a.y, d = Math.hypot(dx, dy);
+    if (d < 6) {
+      const ang = Math.random() * Math.PI * 2, k = Math.random() * 0.75;
+      a.destinoX = BOSQUE.x + Math.cos(ang) * BOSQUE.rx * k; a.destinoY = BOSQUE.y + Math.sin(ang) * BOSQUE.ry * k;
+    } else { a.x += (dx / d) * 55 * dt; a.y += (dy / d) * 55 * dt; }
+  }
+  for (const e of efectos) e.t += dt;
+  efectos = efectos.filter(e => e.t < e.dur);
+  if (combate.estado === 'ganado' && !combate.panelMostrado && tiempo - combate.fin > 1.6) mostrarResultado('victoria');
+  if (modoPrueba.activo) {
+    const txt = modoPrueba.tipo === 'espada' ? '🧪 Prueba de remate con espada · Luna no recibe daño'
+      : `🧪 Modo prueba · impactos ${Math.min(modoPrueba.impactos, PRUEBA.disparosParaVencer)}/${PRUEBA.disparosParaVencer} · Luna no recibe daño`;
+    const cartel = document.getElementById('cartelPrueba'); if (cartel.textContent !== txt) cartel.textContent = txt;
+  }
+  // anillo de carga del botón de ataque
+  const carga = Math.min(1, (tiempo - jugador.ultimoAtaque) / ARMAS[jugador.arma].espera);
+  btnAtacar.style.setProperty('--carga', carga.toFixed(2));
+}
+
+// --- Dibujos del combate ---
+function dibujarZarzor(c) {
+  const z = zarzor, Z = COMBATE.zarzor;
+  if (!z.vivo && z.desaparecer >= 1) return;
+  if (z.caida) { dibujarZarzorCaida(c); return; }               // animación de muerte
+  const R = z.reaccion || { t: 9, dirX: 0, dirY: 0, fuerza: 0 };
+  // reacción al golpe: retrocede, se balancea y vuelve (la imagen solo se mueve y se inclina)
+  const amort = Math.exp(-R.t * 7);
+  let ox = R.dirX * 14 * R.fuerza * amort * Math.cos(R.t * 22), oy = R.dirY * 6 * R.fuerza * amort;
+  let giro = R.dirX * 0.07 * R.fuerza * amort * Math.cos(R.t * 26);
+  if (z.estado === 'avisa') ox += Math.sin(tiempo * 70) * 2.5;          // tiembla antes de golpear
+  let alfa = z.vivo ? 1 : 1 - z.desaparecer;
+  let hundir = 0;
+  if (remate.activo && remate.tipo === 'espada' && remate.t > LINEA_REMATE.pausa) {                   // se desarma en el remate
+    const k = Math.min(1, (remate.t - LINEA_REMATE.pausa) / (LINEA_REMATE.derrota - LINEA_REMATE.pausa));
+    alfa = 1 - k; hundir = k * 18; giro += Math.sin(relojReal * 30) * 0.03 * (1 - k);
+  }
+  const x = z.x + ox, y = z.y + oy + hundir;
+  c.save();
+  c.globalAlpha = alfa;
+  sombra(c, z.x, z.y, Z.alto * 0.4, Z.alto * 0.1);
+  const pose = Z.poses && (z.estado === 'avisa' ? Z.poses.aviso : R.t < 0.25 ? Z.poses.golpeado : null);
+  const vista = vistaZarzor(), imgVista = cargarImagen(vista.img), k = ZARZOR_SPRITES.escala;
+  const usarVista = !pose && imgVista && imgVista.lista;
+  const img = usarVista ? imgVista : cargarImagen(pose || Z.imagen);
+  if (img && img.lista) {
+    let ox0, oy0, an, al, lx, ly;
+    if (usarVista) {            // vista de frente / izquierda / derecha, apoyada por su punto de apoyo
+      an = img.width * k; al = img.height * k; ox0 = -vista.cx * k; oy0 = -vista.suelo * k;
+      lx = (vista.luna[0] - vista.cx) * k; ly = (vista.luna[1] - vista.suelo) * k;
+    } else {
+      an = Z.alto * (img.width / img.height); al = Z.alto; ox0 = -an / 2; oy0 = -Z.alto;
+      lx = ox0 + an * Z.lunaPecho.x; ly = -Z.alto + Z.alto * Z.lunaPecho.y;
+    }
+    c.translate(x, y); c.rotate(giro);
+    c.imageSmoothingQuality = 'high';
+    c.drawImage(img, ox0, oy0, an, al);
+    if (z.destello > 0) {                                                 // destello blanco al recibir el golpe
+      c.globalCompositeOperation = 'lighter';
+      c.globalAlpha = alfa * (z.destello / 0.12) * (opciones.efectosSuaves ? 0.2 : 0.55);
+      c.drawImage(img, ox0, oy0, an, al);
+      c.globalCompositeOperation = 'source-over'; c.globalAlpha = alfa;
+    }
+    if (z.vivo && (z.vida === 1 || remate.activo)) {
+      // la luna del pecho brilla: ¡es el momento de la espada!
+      const pulso = remate.activo ? 1 : 0.6 + Math.sin(tiempo * 6) * 0.4;
+      const radio = remate.activo ? 46 : 34;
+      const g = c.createRadialGradient(lx, ly, 0, lx, ly, radio);
+      g.addColorStop(0, `rgba(255,240,170,${0.95 * pulso})`); g.addColorStop(0.35, `rgba(255,200,90,${0.6 * pulso})`); g.addColorStop(1, 'rgba(255,200,90,0)');
+      c.globalCompositeOperation = 'lighter';
+      c.fillStyle = g; circulo(c, lx, ly, radio); c.fill();
+      c.globalCompositeOperation = 'source-over';
+      c.strokeStyle = `rgba(255,230,150,${pulso})`; c.lineWidth = 2;
+      circulo(c, lx, ly, 14 + (relojReal * 20) % 18); c.stroke();
+    }
+  } else {
+    dibujarZarzorProvisional(c, x, y, Z.alto);
+  }
+  c.restore();
+  if (z.estado === 'avisa' && z.vivo) {                                 // signo de alerta
+    const by = z.y - Z.alto - 24 + Math.sin(tiempo * 20) * 2;
+    c.fillStyle = '#ff6b8b'; circulo(c, z.x, by, 14); c.fill();
+    c.fillStyle = '#ffffff'; c.font = `800 20px ${LETRA}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText('!', z.x, by + 1);
+  }
+}
+
+// RECURSO PROVISIONAL de Zarzor: NO es el diseño final, se reemplaza con su PNG.
+function dibujarZarzorProvisional(c, x, y, alto) {
+  const cy = y - alto / 2, rx = alto * 0.45, ry = alto / 2;
+  c.fillStyle = '#a77b5a'; elipse(c, x, cy, rx, ry); c.fill();
+  c.setLineDash([6, 5]); c.strokeStyle = '#5b3f2e'; c.lineWidth = 2; c.stroke(); c.setLineDash([]);
+  c.fillStyle = '#6fae6f'; elipse(c, x - 18, y - alto + 6, 18, 9); c.fill(); elipse(c, x + 16, y - alto + 2, 16, 8); c.fill();
+  for (const s of [-1, 1]) {
+    c.fillStyle = '#ffb83d'; circulo(c, x + s * 15, cy - 10, 9); c.fill();
+    c.fillStyle = '#4a2c1a'; circulo(c, x + s * 15, cy - 9, 4); c.fill();
+  }
+  c.fillStyle = '#fff3dc'; c.font = `800 11px ${LETRA}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText('Zarzor', x, cy + 22); c.fillText('imagen provisional', x, cy + 36);
+}
+
+function dibujarAvisoGolpe(c) {
+  const z = zarzor, Z = COMBATE.zarzor;
+  const progreso = 1 - z.timer / Z.aviso;
+  c.fillStyle = 'rgba(255,107,139,0.18)'; elipse(c, z.zonaX, z.zonaY, Z.alcanceGolpe, Z.alcanceGolpe * 0.6); c.fill();
+  c.fillStyle = 'rgba(255,107,139,0.35)'; elipse(c, z.zonaX, z.zonaY, Z.alcanceGolpe * progreso, Z.alcanceGolpe * 0.6 * progreso); c.fill();
+  c.strokeStyle = 'rgba(230,70,110,0.8)'; c.lineWidth = 3; c.setLineDash([10, 7]);
+  elipse(c, z.zonaX, z.zonaY, Z.alcanceGolpe, Z.alcanceGolpe * 0.6); c.stroke(); c.setLineDash([]);
+}
+
+// RECURSO PROVISIONAL de los animalitos: se reemplaza con sus PNG (ANIMALES[tipo].imagen).
+function dibujarAnimal(c, a, conSombra = true) {
+  const info = ANIMALES[a.tipo];
+  const salto = a.salto === undefined ? Math.abs(Math.sin(tiempo * 6 + a.fase)) * 8 : a.salto;
+  if (conSombra) sombra(c, a.x, a.y, 12, 3);
+  const img = cargarImagen(info.imagen);
+  if (img && img.lista) {
+    const ancho = ALTO_ANIMAL * (img.width / img.height);
+    c.drawImage(img, a.x - ancho / 2, a.y - ALTO_ANIMAL - salto, ancho, ALTO_ANIMAL);
+  } else {
+    const cy = a.y - 18 - salto;
+    c.fillStyle = info.color; circulo(c, a.x, cy, 16); c.fill();
+    c.setLineDash([4, 3]); c.strokeStyle = '#7b5cc4'; c.lineWidth = 1.5; c.stroke(); c.setLineDash([]);
+    c.fillStyle = '#4e3772'; c.font = `800 9px ${LETRA}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.fillText(info.nombre, a.x, cy);
+  }
+  if (a.salto === undefined) {   // corazoncito de alegría al estar libre
+    const hy = a.y - 46 - salto, hx = a.x;
+    c.fillStyle = '#ff8fb1';
+    circulo(c, hx - 3, hy, 3.5); c.fill(); circulo(c, hx + 3, hy, 3.5); c.fill();
+    c.beginPath(); c.moveTo(hx - 6.5, hy + 1); c.lineTo(hx + 6.5, hy + 1); c.lineTo(hx, hy + 8); c.closePath(); c.fill();
+  }
+}
+
+function dibujarCartelPlaza(c) {
+  const { x, y } = cartelPlaza;
+  sombra(c, x, y, 10, 4);
+  c.fillStyle = '#8a6a5a'; c.fillRect(x - 3, y - 64, 6, 64);
+  c.fillStyle = '#6b4f40'; rectRedondeado(c, x - 38, y - 80, 76, 26, 6); c.fill();
+  c.fillStyle = '#fff3dc'; c.font = `800 14px ${LETRA}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText('↓ Plaza', x, y - 67);
+}
+
+function dibujarEfectos(c) {
+  for (const e of efectos) {
+    const p = e.t / e.dur;
+    if (e.tipo === 'texto') {
+      c.globalAlpha = 1 - p; c.font = `800 18px ${LETRA}`; c.textAlign = 'center'; c.textBaseline = 'middle';
+      c.lineWidth = 4; c.strokeStyle = '#4e3772'; c.strokeText(e.texto, e.x, e.y - p * 30);
+      c.fillStyle = e.color; c.fillText(e.texto, e.x, e.y - p * 30);
+    } else if (e.tipo === 'corte') {
+      c.globalAlpha = 1 - p; c.strokeStyle = '#ffffff'; c.lineWidth = 7 * (1 - p) + 2; c.lineCap = 'round';
+      c.beginPath(); c.arc(e.x, e.y, 46 + p * 14, e.ang - 0.9 + p * 0.5, e.ang + 0.9 + p * 0.5); c.stroke();
+      c.strokeStyle = '#c7a8f0'; c.lineWidth = 3;
+      c.beginPath(); c.arc(e.x, e.y, 38 + p * 14, e.ang - 0.7 + p * 0.5, e.ang + 0.7 + p * 0.5); c.stroke();
+    } else if (e.tipo === 'fogonazo') {
+      // destello en la boca de la pistola
+      const tam = (opciones.efectosSuaves ? 10 : 18) * (1 - p * 0.5);
+      c.save(); c.globalCompositeOperation = 'lighter'; c.translate(e.x, e.y); c.rotate(e.ang);
+      const g = c.createRadialGradient(0, 0, 0, 0, 0, tam);
+      g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.5, 'rgba(255,220,150,0.8)'); g.addColorStop(1, 'rgba(199,168,240,0)');
+      c.globalAlpha = 1 - p; c.fillStyle = g; circulo(c, 0, 0, tam); c.fill();
+      c.fillStyle = '#fff6d8'; c.beginPath(); c.moveTo(0, -3); c.lineTo(tam * 1.6, 0); c.lineTo(0, 3); c.closePath(); c.fill();
+      c.restore();
+    } else if (e.tipo === 'lineas') {
+      // líneas de velocidad del primer plano del impacto
+      if (!opciones.efectosSuaves) {
+        c.strokeStyle = `rgba(255,255,255,${0.8 * (1 - p)})`; c.lineWidth = 2;
+        for (let i = 0; i < 26; i++) {
+          const a = i / 26 * Math.PI * 2 + i * 0.37, r1 = 50 + p * 40, r2 = 130 + (i % 3) * 30 + p * 60;
+          c.beginPath(); c.moveTo(e.x + Math.cos(a) * r1, e.y + Math.sin(a) * r1); c.lineTo(e.x + Math.cos(a) * r2, e.y + Math.sin(a) * r2); c.stroke();
+        }
+      }
+    } else if (e.tipo === 'onda') {
+      c.globalAlpha = 1 - p; c.strokeStyle = '#ff6b8b'; c.lineWidth = 6;
+      elipse(c, e.x, e.y, e.r * (0.6 + p * 0.5), e.r * 0.6 * (0.6 + p * 0.5)); c.stroke();
+    }
+    c.globalAlpha = 1;
+  }
+}
+
+function dibujarEscenaBosque(dt, dtReal) {
+  actualizarCamaraBosque(dtReal);
+  const z = zoom * camaraCine.zoom;
+  const vistaAncho = innerWidth / z, vistaAlto = innerHeight / z;
+  camara.x = posicionCamara(camaraCine.x, vistaAncho, BOSQUE.ancho);
+  camara.y = posicionCamara(camaraCine.y, vistaAlto, BOSQUE.alto);
+  const fuerza = camaraCine.temblor * camaraCine.temblor * 14;
+  const tx = (Math.random() * 2 - 1) * fuerza, ty = (Math.random() * 2 - 1) * fuerza;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#86b985'; ctx.fillRect(0, 0, innerWidth, innerHeight);
+  ctx.setTransform(dpr * z, 0, 0, dpr * z, (-camara.x * z + tx) * dpr, (-camara.y * z + ty) * dpr);
+  ctx.drawImage(sueloBosque, 0, 0, BOSQUE.ancho, BOSQUE.alto);
+  if (zarzor.vivo && zarzor.estado === 'avisa' && !remate.activo) dibujarAvisoGolpe(ctx);
+
+  const cosas = [];
+  for (const a of arbolesBosque) cosas.push({ y: a.y, dibujar: () => dibujarArbol(ctx, a) });
+  for (const j of jaulas)        cosas.push({ y: j.y, dibujar: () => dibujarJaula(ctx, j) });
+  for (const a of animalesLibres) cosas.push({ y: a.y, dibujar: () => dibujarAnimal(ctx, a) });
+  cosas.push({ y: cartelPlaza.y, dibujar: () => dibujarCartelPlaza(ctx) });
+  cosas.push({ y: zarzor.y, dibujar: () => dibujarZarzor(ctx) });
+  cosas.push({ y: mascota.y, dibujar: () => dibujarMascota(ctx, mascota) });
+  cosas.push({ y: jugador.y + 0.5, dibujar: () => {
+    if (remate.activo) { dibujarLunaRemate(ctx); return; }
+    const pose = poseLuna();
+    const protegida = tiempo < jugador.invulnerableHasta;
+    ctx.globalAlpha = protegida && Math.floor(tiempo * 12) % 2 ? 0.35 : 1;   // titila mientras está protegida
+    const dir = direccionLuna(), lx = jugador.x + pose.dx, ly = jugador.y + pose.dy;
+    const animE = CONJUNTOS[jugador.conjunto].animEspada;
+    if (jugador.anim && jugador.anim.arma === 'espada' && animE) {
+      // si ataca hacia arriba o abajo, se usa la pelea de perfil del lado hacia donde apunta
+      const dirAnim = animE[dir] ? dir : (Math.cos(jugador.anim.ang) >= 0 ? 'derecha' : 'izquierda');
+      if (animE[dirAnim] && dibujarImagenLuna(ctx, lx, ly, animE[dirAnim][cuadroEspada(pose.p)])) { ctx.globalAlpha = 1; return; }
+    }
+    const tienePose = !!(pose.nombre && CONJUNTOS[jugador.conjunto].poses && CONJUNTOS[jugador.conjunto].poses[pose.nombre]);
+    if (dir === 'arriba' && !tienePose) dibujarArmaEnMano(ctx, lx, ly, pose, dir);      // de espaldas: el arma queda detrás
+    const usoPose = dibujarPersonaje(ctx, lx, ly, jugador.conjunto, ALTO_PERSONAJE, true, pose.nombre, dir);
+    if (!usoPose && dir !== 'arriba') dibujarArmaEnMano(ctx, lx, ly, pose, dir);
+    ctx.globalAlpha = 1;
+  } });
+  for (const paquete of paquetesMunicion) if (paquete.escena === 'bosque' && !paquete.recogido)
+    cosas.push({ y: paquete.y, dibujar: () => dibujarPaquete(ctx, paquete) });
+  cosas.sort((a, b) => a.y - b.y);
+  for (const cosa of cosas) cosa.dibujar();
+
+  dibujarRayosLuna(ctx);
+  dibujarBalaRemate(ctx);
+  for (const p of proyectiles) dibujarProyectil(ctx, p);
+  dibujarEstela(ctx);
+  dibujarParticulas(ctx);
+  dibujarEfectos(ctx);
+  dibujarLuciernagas(ctx, luciernagasBosque);
+  if (!remate.activo) { dibujarNombre(ctx, jugador.nombre, jugador.x, jugador.y - ALTO_PERSONAJE - 14); dibujarBurbuja(ctx, jugador, jugador.x, jugador.y - ALTO_PERSONAJE - 28); }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  dibujarMarco(ctx);
+  moverYDibujarPetalos(ctx, dt);
+  dibujarCapasCine(ctx, dtReal);
+}
+
+// --- Barras, monedas y carteles de resultado ---
+const btnAtacar = document.getElementById('btnAtacar');
+btnAtacar.addEventListener('pointerdown', (e) => { e.preventDefault(); atacar(); });
+document.getElementById('btnVolver').onclick = volverALaPlaza;
+
+function actualizarBarras() {
+  const L = COMBATE.luna, Z = COMBATE.zarzor;
+  document.getElementById('vidaLuna').style.width = (jugador.vida / L.vidaMax * 100) + '%';
+  document.getElementById('vidaLunaTxt').textContent = `${jugador.vida} / ${L.vidaMax}`;
+  document.getElementById('nombreBarra').textContent = jugador.nombre;
+  const maxZ = zarzor.vidaMax || Z.vidaMax;
+  document.getElementById('vidaZarzor').style.width = (zarzor.vida / maxZ * 100) + '%';
+  document.getElementById('vidaZarzorTxt').textContent = `${zarzor.vida} / ${maxZ}`;
+}
+function actualizarRecursos() {
+  document.getElementById('hudRecursos').textContent = `⭐ ${jugador.experiencia} XP · 🪙 ${jugador.monedas}`;
+}
+
+const panelResultado = document.getElementById('panelResultado');
+function mostrarResultado(tipo) {
+  combate.panelMostrado = true;
+  const R = COMBATE.recompensa;
+  if (modoPrueba.activo) {
+    document.getElementById('resultadoTitulo').textContent = '¡Prueba completada!';
+    document.getElementById('resultadoTexto').innerHTML = (modoPrueba.tipo === 'espada' ? 'Zarzor fue derrotado con el remate de espada.' : `Zarzor fue derrotado con ${PRUEBA.disparosParaVencer} disparos.`) + '<br><small>Modo prueba: sin recompensas.</small>';
+    document.getElementById('btnReintentar').textContent = 'Repetir prueba';
+    document.getElementById('btnQuedarme').style.display = '';
+    panelResultado.classList.add('abierto');
+    return;
+  }
+  document.getElementById('resultadoTitulo').textContent = tipo === 'victoria' ? '¡Rescate completado!' : 'Luna necesita descansar';
+  document.getElementById('resultadoTexto').innerHTML = tipo === 'victoria'
+    ? `Liberaste a los animales del bosque.<br><b>+${R.experiencia} experiencia · +${R.monedas} monedas</b>`
+    : 'Zarzor ganó esta vez. Podés intentarlo de nuevo con la vida completa.<br><small>Tip: cuando aparece el círculo rosa, alejate y atacá mientras descansa.</small>';
+  document.getElementById('btnReintentar').textContent = tipo === 'victoria' ? 'Repetir desafío' : 'Reintentar';
+  document.getElementById('btnQuedarme').style.display = tipo === 'victoria' ? '' : 'none';
+  panelResultado.classList.add('abierto');
+}
+function ocultarResultado() { panelResultado.classList.remove('abierto'); }
+document.getElementById('btnReintentar').onclick = () => (!modoPrueba.activo ? reiniciarCombate() : modoPrueba.tipo === 'espada' ? iniciarPruebaEspada() : iniciarPrueba());
+document.getElementById('btnResultadoPlaza').onclick = volverALaPlaza;
+document.getElementById('btnQuedarme').onclick = ocultarResultado;
+
+
+/* =====================================================================
+   ARCHIVO FUTURO: js/armas.js
+   ARMAS Y MUNICIÓN: equipar, recoger paquetes y mostrar el arma.
+   ===================================================================== */
+function equiparArma(nombre) {
+  jugador.arma = nombre;
+  jugador.ultimoAtaque = Math.min(jugador.ultimoAtaque, tiempo - ARMAS[nombre].espera);  // lista para usar
+  actualizarArmasHud();
+  const extra = ARMAS[nombre].usaBalas ? ` (${jugador.balas} balas)` : '';
+  mostrarAviso(`Equipaste: ${ARMAS[nombre].nombre}${extra}`);
+}
+function siguienteArma() {
+  const i = ORDEN_ARMAS.indexOf(jugador.arma);
+  equiparArma(ORDEN_ARMAS[(i + 1) % ORDEN_ARMAS.length]);
+}
+
+// Si Luna pisa un paquete, suma balas y el paquete desaparece
+function revisarMunicion() {
+  for (const paquete of paquetesMunicion) {
+    if (paquete.escena !== escena || paquete.recogido) continue;
+    if (distancia(jugador.x, jugador.y, paquete.x, paquete.y) < 34) {
+      paquete.recogido = true;
+      jugador.balas += MUNICION.balasPorPaquete;
+      actualizarArmasHud();
+      mostrarAviso(`+${MUNICION.balasPorPaquete} balas (tenés ${jugador.balas})`);
+    }
+  }
+}
+
+function dibujarPaquete(c, paquete) {
+  const img = cargarImagen(MUNICION.imagen);
+  const flota = Math.sin(tiempo * 3 + paquete.x) * 3;
+  sombra(c, paquete.x, paquete.y, 14, 4);
+  const g = c.createRadialGradient(paquete.x, paquete.y - 18, 0, paquete.x, paquete.y - 18, 30);
+  g.addColorStop(0, 'rgba(255,240,180,0.55)'); g.addColorStop(1, 'rgba(255,240,180,0)');
+  c.fillStyle = g; circulo(c, paquete.x, paquete.y - 18, 30); c.fill();
+  if (img && img.lista) {
+    const ancho = MUNICION.alto * (img.width / img.height);
+    c.drawImage(img, paquete.x - ancho / 2, paquete.y - MUNICION.alto - 4 + flota, ancho, MUNICION.alto);
+  }
+}
+
+// Botones de armas (abajo a la derecha) y contador de balas
+const barraArmas = document.getElementById('barraArmas');
+ORDEN_ARMAS.forEach((nombre, i) => {
+  const b = document.createElement('button');
+  b.className = 'ranura'; b.dataset.arma = nombre; b.title = ARMAS[nombre].nombre;
+  b.innerHTML = `<img src="${ARMAS[nombre].imagen}" alt="${ARMAS[nombre].nombre}">` +
+                (ARMAS[nombre].usaBalas ? '<span class="balas" id="contadorBalas">0</span>' : '');
+  b.onclick = () => equiparArma(nombre);
+  barraArmas.appendChild(b);
+});
+function actualizarArmasHud() {
+  for (const b of barraArmas.children) b.classList.toggle('elegida', b.dataset.arma === jugador.arma);
+  document.getElementById('contadorBalas').textContent = jugador.balas;
+  document.getElementById('iconoAtaque').src = ARMAS[jugador.arma].imagen;
+  document.getElementById('textoAtaque').textContent = jugador.arma === 'pistola' ? `Disparar (${jugador.balas})`
+    : jugador.arma === 'shuriken' ? 'Lanzar' : 'Atacar';
+}
+actualizarArmasHud();
+
+
+/* =====================================================================
+   ARCHIVO FUTURO: js/cine.js
+   CINE DE COMBATE: sonido, cámara, cámara lenta, partículas,
+   animación de ataques y el REMATE cinematográfico.
+   ===================================================================== */
+
+// ---------- OPCIONES (se recuerdan en este navegador) ----------
+const opciones = { efectosSuaves: false, sonido: true };
+try { Object.assign(opciones, JSON.parse(localStorage.getItem('lunaria-opciones') || '{}')); } catch (e) {}
+function guardarOpciones() { try { localStorage.setItem('lunaria-opciones', JSON.stringify(opciones)); } catch (e) {} }
+
+// ---------- SONIDO: se fabrica con el navegador, sin archivos ----------
+const sonido = {
+  ctx: null, ruidoBuffer: null,
+  iniciar() {
+    try {
+      if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      if (this.ctx.state === 'suspended') this.ctx.resume();
+    } catch (e) { this.ctx = null; }
+  },
+  tono(tipo, f0, f1, dur, vol, retraso = 0) {
+    const a = this.ctx; if (!a || !opciones.sonido) return;
+    const t = a.currentTime + retraso, o = a.createOscillator(), g = a.createGain();
+    o.type = tipo; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + dur + 0.02);
+  },
+  ruido(dur, filtro, f0, f1, vol, retraso = 0) {
+    const a = this.ctx; if (!a || !opciones.sonido) return;
+    if (!this.ruidoBuffer) {
+      this.ruidoBuffer = a.createBuffer(1, a.sampleRate, a.sampleRate);
+      const d = this.ruidoBuffer.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    const t = a.currentTime + retraso, s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+    s.buffer = this.ruidoBuffer; f.type = filtro;
+    f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(1, f1), t + dur);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    s.connect(f); f.connect(g); g.connect(a.destination); s.start(t); s.stop(t + dur + 0.02);
+  },
+  tocar(nombre) {
+    switch (nombre) {
+      case 'espada':   this.ruido(0.18, 'bandpass', 900, 3400, 0.35); break;
+      case 'disparo':  this.ruido(0.12, 'lowpass', 2600, 300, 0.45); this.tono('square', 260, 70, 0.09, 0.1); break;
+      case 'shuriken': this.ruido(0.3, 'bandpass', 3200, 1600, 0.18); break;
+      case 'madera':   this.tono('sine', 170, 55, 0.16, 0.45); this.ruido(0.07, 'highpass', 1800, 2600, 0.28); break;
+      case 'maderaSuave': this.tono('sine', 150, 60, 0.12, 0.25); this.ruido(0.05, 'highpass', 2000, 2600, 0.15); break;
+      case 'sinBalas': this.tono('square', 220, 200, 0.05, 0.07); this.tono('square', 220, 200, 0.05, 0.07, 0.08); break;
+      case 'golpeLuna': this.tono('sine', 320, 120, 0.16, 0.3); break;
+      case 'golpeSuelo': this.tono('sine', 95, 32, 0.4, 0.6); this.ruido(0.35, 'lowpass', 700, 80, 0.35); break;
+      case 'carga':    this.tono('sine', 300, 1100, 0.7, 0.12); this.tono('triangle', 600, 2200, 0.7, 0.05); break;
+      case 'remate':
+        this.tono('sine', 150, 30, 0.7, 0.7); this.ruido(0.5, 'lowpass', 1500, 100, 0.5);
+        this.tono('triangle', 1046, 1046, 0.9, 0.12, 0.05); this.tono('triangle', 1568, 1568, 1.0, 0.08, 0.14); break;
+      case 'victoria':
+        [523, 659, 784, 1046].forEach((f, i) => this.tono('triangle', f, f, 0.35, 0.12, i * 0.12)); break;
+    }
+  },
+};
+
+// ---------- TIEMPO: cámara lenta y pausa de impacto ----------
+let escalaTiempo = 1;     // 1 = normal, 0.3 = cámara lenta
+let pausaImpacto = 0;     // segundos en que el juego se "congela" al pegar
+let relojReal = 0;        // reloj que nunca se frena (para la cinemática)
+function congelarImpacto(seg) { pausaImpacto = Math.max(pausaImpacto, seg); }
+const suave = (t) => 1 - Math.pow(1 - Math.min(1, Math.max(0, t)), 3);
+const mezclar = (a, b, k) => a + (b - a) * k;
+
+// ---------- CÁMARA del bosque ----------
+const camaraCine = { x: 0, y: 0, zoom: 1, objX: null, objY: null, objZoom: 1, temblor: 0, iniciada: false };
+function sacudir(fuerza) { if (!opciones.efectosSuaves) camaraCine.temblor = Math.min(1, camaraCine.temblor + fuerza); }
+function empujeZoom(cuanto) { if (!opciones.efectosSuaves) camaraCine.zoom += cuanto; }
+let destelloPantalla = 0;
+function destello(fuerza) { destelloPantalla = Math.max(destelloPantalla, opciones.efectosSuaves ? fuerza * 0.2 : fuerza); }
+function actualizarCamaraBosque(dtReal) {
+  const objX = camaraCine.objX ?? jugador.x, objY = camaraCine.objY ?? (jugador.y - 40);
+  if (!camaraCine.iniciada) { camaraCine.x = objX; camaraCine.y = objY; camaraCine.zoom = 1; camaraCine.iniciada = true; }
+  const k = 1 - Math.exp(-dtReal * (remate.activo ? 6 : 9));
+  camaraCine.x += (objX - camaraCine.x) * k;
+  camaraCine.y += (objY - camaraCine.y) * k;
+  camaraCine.zoom += (camaraCine.objZoom - camaraCine.zoom) * (1 - Math.exp(-dtReal * 5));
+  camaraCine.temblor = Math.max(0, camaraCine.temblor - dtReal * 2.4);
+  destelloPantalla = Math.max(0, destelloPantalla - dtReal * 3.5);
+}
+
+// ---------- PARTÍCULAS con altura (dan sensación de volumen) ----------
+let particulas = [];
+function emitirParticulas(x, y, altura, tipo, cantidad, fuerza = 1) {
+  if (opciones.efectosSuaves) cantidad = Math.ceil(cantidad * 0.6);
+  for (let i = 0; i < cantidad; i++) {
+    const ang = Math.random() * Math.PI * 2, vel = (60 + Math.random() * 170) * fuerza;
+    const p = { tipo, x, y, z: altura, vx: Math.cos(ang) * vel, vy: Math.sin(ang) * vel * 0.45,
+                vz: (110 + Math.random() * 230) * fuerza, rot: Math.random() * 6, vrot: (Math.random() * 2 - 1) * 12,
+                t: 0, dur: 1.2 + Math.random() * 0.9, tam: 5, color: '#ffffff' };
+    if (tipo === 'astilla') { p.color = ['#e2b98a', '#cf9d6c', '#f0d2a8'][i % 3]; p.tam = 6 + Math.random() * 8; }
+    if (tipo === 'corteza') { p.color = ['#7a5238', '#8f6244', '#5e3f2b'][i % 3]; p.tam = 4 + Math.random() * 5; }
+    if (tipo === 'hoja')    { p.color = ['#7dbb80', '#9fd08c', '#6aa86f', '#b5dd9a'][i % 4]; p.tam = 5 + Math.random() * 4; p.dur += 0.8; }
+    if (tipo === 'polvo')   { p.color = ['#e8d9bd', '#d9c7a8', '#f1e6d2'][i % 3]; p.tam = 3 + Math.random() * 4; p.dur = 0.7 + Math.random() * 0.4; p.sinGravedad = true; p.vz *= 0.1; }
+    if (tipo === 'chispa')  { p.color = Math.random() < 0.5 ? '#ffffff' : '#e2ccff'; p.tam = 2 + Math.random() * 2.5; p.dur = 0.3 + Math.random() * 0.35; p.sinGravedad = true; }
+    particulas.push(p);
+  }
+}
+function moverParticulas(dt) {
+  for (const p of particulas) {
+    p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vrot * dt;
+    if (p.sinGravedad) { p.z += p.vz * dt * 0.4; p.vx *= 0.92; p.vy *= 0.92; continue; }
+    p.vz -= (p.tipo === 'hoja' ? 300 : 760) * dt; p.z += p.vz * dt;
+    if (p.tipo === 'hoja' && p.vz < -55) { p.vz = -55; p.vx += Math.sin(p.t * 7 + p.rot) * 90 * dt; }  // las hojas planean
+    if (p.z < 0) { p.z = 0; p.vz *= -0.3; p.vx *= 0.55; p.vy *= 0.55; p.vrot *= 0.4; }
+  }
+  particulas = particulas.filter(p => p.t < p.dur);
+}
+function dibujarParticulas(c) {
+  for (const p of particulas) {
+    const alfa = Math.min(1, (p.dur - p.t) / 0.35);
+    if (!p.sinGravedad && p.z > 8) { c.fillStyle = `rgba(60,40,70,${0.07 * alfa})`; elipse(c, p.x, p.y, p.tam * 0.6, p.tam * 0.25); c.fill(); }
+    c.save(); c.globalAlpha = alfa; c.translate(p.x, p.y - p.z); c.rotate(p.rot); c.fillStyle = p.color;
+    if (p.tipo === 'astilla') { c.fillRect(-p.tam / 2, -1.3, p.tam, 2.6); }
+    else if (p.tipo === 'corteza') { c.beginPath(); c.moveTo(-p.tam, -p.tam * 0.4); c.lineTo(p.tam * 0.7, -p.tam * 0.6); c.lineTo(p.tam, p.tam * 0.5); c.lineTo(-p.tam * 0.5, p.tam * 0.6); c.closePath(); c.fill(); }
+    else if (p.tipo === 'hoja') { elipse(c, 0, 0, p.tam, p.tam * 0.45); c.fill(); c.strokeStyle = 'rgba(255,255,255,.45)'; c.lineWidth = 0.8; c.beginPath(); c.moveTo(-p.tam, 0); c.lineTo(p.tam, 0); c.stroke(); }
+    else if (p.tipo === 'polvo') { c.globalAlpha = alfa * 0.22 * (1 - p.t / p.dur); circulo(c, 0, 0, p.tam * (1 + p.t * 1.2)); c.fill(); }
+    else { c.globalCompositeOperation = 'lighter'; circulo(c, 0, 0, p.tam * 1.8); c.globalAlpha = alfa * 0.18; c.fill(); c.globalAlpha = alfa * 0.8; circulo(c, 0, 0, p.tam); c.fill(); }
+    c.restore();
+  }
+}
+
+// Partículas de madera de Zarzor (astillas, hojas y corteza)
+function particulasDeZarzor(x, y, altura, fuerza) {
+  emitirParticulas(x, y, altura, 'astilla', Math.round(7 * fuerza), 0.8 + fuerza * 0.3);
+  emitirParticulas(x, y, altura, 'hoja', Math.round(5 * fuerza), 0.7 + fuerza * 0.2);
+  emitirParticulas(x, y, altura, 'corteza', Math.round(4 * fuerza), 0.8 + fuerza * 0.3);
+  emitirParticulas(x, y, altura, 'chispa', Math.round(4 * fuerza), 0.8);
+}
+
+// ---------- ESTELA de la espada ----------
+let estela = [];
+function registrarEstela(x, y) { estela.push({ x, y, t: relojReal }); if (estela.length > 40) estela.shift(); }
+function dibujarEstela(c) {
+  const dur = remate.activo ? 0.45 : 0.13;
+  estela = estela.filter(p => relojReal - p.t < dur);
+  if (estela.length < 2) return;
+  c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+  for (let i = 1; i < estela.length; i++) {
+    const k = 1 - (relojReal - estela[i].t) / dur;
+    c.strokeStyle = `rgba(200,170,245,${0.45 * k})`; c.lineWidth = 2 + 8 * k;
+    c.beginPath(); c.moveTo(estela[i - 1].x, estela[i - 1].y); c.lineTo(estela[i].x, estela[i].y); c.stroke();
+    c.strokeStyle = `rgba(255,255,255,${0.7 * k})`; c.lineWidth = 1 + 2.5 * k; c.stroke();
+  }
+  c.restore();
+}
+
+// ---------- ANIMACIÓN de los ataques de Luna ----------
+// Cada ataque tiene fases: preparar → golpe (momento activo) → recuperar.
+// El daño y la munición se aplican UNA sola vez, en el momento activo.
+const DURACION_ANIM = { espada: 0.42, pistola: 0.3, shuriken: 0.42 };
+const MOMENTO_ACTIVO = { espada: 0.46, pistola: 0.35, shuriken: 0.45 };   // espada: justo al entrar en la 4ª pose   // en qué parte de la animación pega
+
+function empezarAnimAtaque(arma, ang) {
+  jugador.anim = { arma, ang, t: 0, dur: DURACION_ANIM[arma], hecho: false };
+  const dir = direccionDeAngulo(ang);                       // queda mirando hacia donde atacó
+  if (dir === 'izquierda' || dir === 'derecha') { jugador.mirando = 'lado'; jugador.lado = dir === 'derecha' ? 1 : -1; }
+  else jugador.mirando = dir;
+}
+
+function actualizarAnimAtaque(dt) {
+  const a = jugador.anim; if (!a) return;
+  a.t += dt;
+  if (!a.hecho && a.t / a.dur >= MOMENTO_ACTIVO[a.arma]) { a.hecho = true; momentoActivo(a); }
+  if (a.t >= a.dur) jugador.anim = null;
+}
+
+// Qué posición tiene Luna en este instante (solo se desplaza: la imagen no se deforma)
+function poseLuna() {
+  const a = jugador.anim;
+  const pose = { dx: 0, dy: 0, arma: jugador.arma, fase: 'quieta', p: 0, ang: jugador.lado > 0 ? 0 : Math.PI, nombre: null };
+  if (!a) return pose;
+  const p = Math.min(1, a.t / a.dur); Object.assign(pose, { arma: a.arma, p, ang: a.ang });
+  let empuje = 0;
+  if (a.arma === 'espada') {
+    if (p < 0.3)      { pose.fase = 'prepara';  empuje = -6 * suave(p / 0.3); }
+    else if (p < 0.6) { pose.fase = 'corta';    empuje = mezclar(-6, 15, suave((p - 0.3) / 0.3)); }
+    else              { pose.fase = 'recupera'; empuje = 15 * (1 - suave((p - 0.6) / 0.4)); }
+  } else if (a.arma === 'pistola') {
+    if (p < 0.35)      pose.fase = 'apunta';
+    else if (p < 0.65) { pose.fase = 'retroceso'; empuje = -7 * (1 - (p - 0.35) / 0.3); }
+    else               pose.fase = 'recupera';
+  } else {
+    if (p < 0.45)      { pose.fase = 'prepara'; empuje = -5 * (p / 0.45); }
+    else if (p < 0.7)  { pose.fase = 'lanza';   empuje = 9; }
+    else               { pose.fase = 'recupera'; empuje = 9 * (1 - (p - 0.7) / 0.3); }
+  }
+  pose.dx = Math.cos(a.ang) * empuje; pose.dy = Math.sin(a.ang) * empuje * 0.5;
+  pose.nombre = a.arma + pose.fase[0].toUpperCase() + pose.fase.slice(1);   // ej: 'espadaCorta' (para poses futuras)
+  return pose;
+}
+
+// Qué cuadro de la animación de espada corresponde (0 a 5) según el avance del ataque
+const CORTES_ESPADA = [0.1, 0.25, 0.45, 0.62, 0.8];     // cuándo empieza cada cuadro siguiente
+function cuadroEspada(p) { let i = 0; while (i < CORTES_ESPADA.length && p >= CORTES_ESPADA[i]) i++; return i; }
+
+// Cuadros del remate: preparar → espada en alto → corte → seguimiento → guardia
+function cuadroRemate(t) {
+  const L = LINEA_REMATE;
+  if (t < L.acerca) return null;                                   // corriendo: se usa la vista de perfil
+  if (t < L.prepara) return t < (L.acerca + L.prepara) / 2 ? 1 : 2;
+  if (t < L.golpe) return (t - L.prepara) / (L.golpe - L.prepara) < 0.7 ? 2 : 3;
+  if (t < L.golpe + 0.4) return 4;
+  return 5;
+}
+
+// Dibuja una imagen de Luna apoyada por los pies (sin estirarla)
+function dibujarImagenLuna(c, x, y, ruta, alto = ALTO_PERSONAJE, conSombra = true) {
+  const img = cargarImagen(ruta);
+  if (!img || !img.lista) return false;
+  if (conSombra) sombra(c, x, y, alto * 0.18, alto * 0.05);
+  const ancho = alto * (img.width / img.height);
+  c.imageSmoothingQuality = 'high';
+  c.drawImage(img, x - ancho / 2, y - alto, ancho, alto);
+  return true;
+}
+
+// Ángulo de la espada según la fase (perfil del lado derecho; se espeja para la izquierda)
+function anguloEspada(pose) {
+  if (pose.arma !== 'espada' || pose.fase === 'quieta') return 0.35;
+  const p = pose.p;
+  if (pose.fase === 'prepara') return mezclar(0.35, -1.5, suave(p / 0.3));
+  if (pose.fase === 'corta')   return mezclar(-1.5, 2.3, suave((p - 0.3) / 0.3));
+  return mezclar(2.3, 0.35, suave((p - 0.6) / 0.4));
+}
+
+function dibujarEspadaEn(c, ax, ay, ang, alto = 60, brillo = 0, conEstela = false) {
+  const img = cargarImagen(ARMAS.espada.imagen); if (!img || !img.lista) return;
+  const ancho = alto * (img.width / img.height);
+  c.save(); c.translate(ax, ay); c.rotate(ang);
+  if (brillo > 0) { c.shadowColor = 'rgba(230,210,255,0.95)'; c.shadowBlur = 22 * brillo; }
+  c.drawImage(img, -ancho / 2, -alto * 0.82, ancho, alto);
+  c.restore();
+  if (conEstela) registrarEstela(ax + Math.sin(ang) * alto * 0.7, ay - Math.cos(ang) * alto * 0.7);
+}
+
+// Datos de la pistola: dónde está la mano, hacia dónde apunta y dónde está la boca
+function datosPistola(x, y, pose, mano = 30) {
+  const img = cargarImagen(ARMAS.pistola.imagen);
+  const ancho = 46, alto = img && img.lista ? ancho * img.height / img.width : 24;
+  const derecha = pose.fase !== 'quieta' || pose.quietaLado ? Math.cos(pose.ang) >= 0 : false;
+  const ax = x + (derecha ? mano : -mano), ay = y - 50;
+  let phi;
+  if (pose.fase === 'quieta') phi = derecha ? 0.6 : Math.PI - 0.6;      // en reposo, apuntando al piso
+  else {
+    const reposo = derecha ? 0.6 : Math.PI - 0.6;
+    if (pose.fase === 'apunta') phi = mezclar(reposo, pose.ang, suave(pose.p / 0.35));
+    else if (pose.fase === 'retroceso') phi = pose.ang - (derecha ? 1 : -1) * 0.45 * (1 - (pose.p - 0.35) / 0.3);  // retroceso hacia arriba
+    else phi = mezclar(pose.ang, reposo, suave((pose.p - 0.65) / 0.35));
+  }
+  return { ax, ay, phi, derecha, ancho, alto, img, bocaX: ax + Math.cos(phi) * ancho * 0.8, bocaY: ay + Math.sin(phi) * ancho * 0.8 };
+}
+
+// Dibuja el arma que Luna tiene en la mano, según su pose
+function dibujarArmaEnMano(c, x, y, pose, dir = 'abajo', numConjunto = jugador.conjunto) {
+  pose = pose || { arma: jugador.arma, fase: 'quieta', p: 0, ang: 0 };
+  if (pose.arma === 'espada' && CONJUNTOS[numConjunto] && CONJUNTOS[numConjunto].armaPropia) return;   // ya tiene su arma dibujada
+  const mano = separacionMano(dir);
+  if (pose.fase === 'quieta' && dir !== 'abajo' && dir !== 'arriba') pose = { ...pose, ang: dir === 'derecha' ? 0 : Math.PI, quietaLado: true };
+  const A = ARMAS[pose.arma], img = cargarImagen(A.imagen);
+  if (!img || !img.lista) return;
+  if (pose.arma === 'espada') {
+    const lado = pose.fase === 'quieta' && !pose.quietaLado ? 1 : (Math.cos(pose.ang) >= 0 ? 1 : -1);
+    dibujarEspadaEn(c, x + lado * mano, y - 48, anguloEspada(pose) * lado, 60, 0, pose.fase === 'corta');
+  } else if (pose.arma === 'pistola') {
+    const d = datosPistola(x, y, pose, mano);
+    c.save(); c.translate(d.ax, d.ay);
+    if (d.derecha) { c.rotate(d.phi); c.scale(-1, 1); } else c.rotate(d.phi - Math.PI);
+    c.drawImage(img, -d.ancho * 0.8, -d.alto * 0.35, d.ancho, d.alto);
+    c.restore();
+  } else {
+    const t = 26, prop = img.width / img.height;
+    const ladoS = dir === 'izquierda' ? -1 : 1;
+    let hx = x + ladoS * (mano + 4), hy = y - 50, visible = true;
+    if (pose.fase === 'prepara') { hx -= Math.cos(pose.ang) * 14 * suave(pose.p / 0.45); hy -= 10 * suave(pose.p / 0.45); }
+    if (pose.fase === 'lanza' || (pose.fase === 'recupera' && pose.p < 0.85)) visible = false;   // ya salió volando
+    if (!visible) return;
+    c.save(); c.translate(hx, hy); c.rotate(tiempo * (pose.fase === 'prepara' ? 14 : 2));
+    c.drawImage(img, -t / 2, -t / prop / 2, t, t / prop); c.restore();
+  }
+}
+
+// El momento exacto del golpe o del disparo (una sola vez por ataque)
+function momentoActivo(a) {
+  const A = ARMAS[a.arma];
+  if (escena !== 'bosque' || combate.estado !== 'peleando' || remate.activo) return;
+  if (a.arma === 'espada') {
+    sonido.tocar('espada');
+    efectos.push({ tipo: 'corte', x: jugador.x, y: jugador.y - ALTO_PERSONAJE * 0.45, ang: a.ang, t: 0, dur: 0.22 });
+    const d = distancia(jugador.x, jugador.y, zarzor.x, zarzor.y);
+    if (zarzor.vivo && d <= A.alcance) danarAZarzor(A.danio, 'espada');
+    else efectos.push({ tipo: 'texto', x: jugador.x, y: jugador.y - ALTO_PERSONAJE - 30, texto: '¡Más cerca!', color: '#ffffff', t: 0, dur: 0.7 });
+    return;
+  }
+  if (A.usaBalas) {
+    if (jugador.balas <= 0) return;
+    jugador.balas -= 1; actualizarArmasHud();               // cada disparo usa 1 bala
+  }
+  let sx, sy, sh;
+  if (a.arma === 'pistola') {
+    const d = datosPistola(jugador.x, jugador.y, { arma: 'pistola', fase: 'apunta', p: 0.35, ang: a.ang }, separacionMano(direccionDeAngulo(a.ang)));
+    sx = d.bocaX; sy = jugador.y; sh = jugador.y - d.bocaY;
+    efectos.push({ tipo: 'fogonazo', x: d.bocaX, y: d.bocaY, ang: a.ang, t: 0, dur: 0.09 });
+    sonido.tocar('disparo'); sacudir(0.12); destello(0.08);
+  } else {
+    sx = jugador.x + Math.cos(a.ang) * 30; sy = jugador.y; sh = 50;
+    sonido.tocar('shuriken');
+  }
+  proyectiles.push({ arma: a.arma, x: sx, y: sy, h: sh, vx: Math.cos(a.ang) * A.velocidad, vy: Math.sin(a.ang) * A.velocidad,
+                     recorrido: 0, rastro: [] });
+}
+
+// ---------- REACCIÓN de Zarzor al golpe ----------
+function reaccionarZarzor(dirX, dirY, fuerza) {
+  zarzor.reaccion = { t: 0, dirX, dirY, fuerza };
+  zarzor.destello = 0.12;
+}
+
+// ---------- MODO PRUEBA: remate con pistola ----------
+// Solo existe para ver la secuencia de muerte. En el juego normal la regla sigue igual:
+// solo la espada puede vencer a Zarzor.
+const PRUEBA = { disparosParaVencer: 5, balasMinimas: 5 };
+const modoPrueba = { activo: false, impactos: 0 };
+
+function iniciarPrueba() {
+  if (escena !== 'bosque') entrarAlBosque(); else reiniciarCombate();
+  modoPrueba.activo = true; modoPrueba.tipo = 'pistola'; modoPrueba.impactos = 0;
+  zarzor.vidaMax = PRUEBA.disparosParaVencer * ARMAS.pistola.danio;    // 5 disparos exactos
+  zarzor.vida = zarzor.vidaMax;
+  jugador.balas = Math.max(jugador.balas, PRUEBA.balasMinimas);
+  jugador.x = BOSQUE.x; jugador.y = 640; mascota.x = jugador.x - 34; mascota.y = jugador.y + 10;
+  equiparArma('pistola');
+  actualizarBarras(); actualizarArmasHud();
+  document.body.classList.add('enPrueba');
+  mostrarAviso('🧪 Modo prueba: disparale 5 veces con Espacio');
+}
+function iniciarPruebaEspada() {
+  if (escena !== 'bosque') entrarAlBosque(); else reiniciarCombate();
+  modoPrueba.activo = true; modoPrueba.tipo = 'espada'; modoPrueba.impactos = 0;
+  const elegido = document.getElementById('opcCaida').value;       // auto, frente, izquierda, derecha
+  zarzor.x = BOSQUE.x; zarzor.y = 430; zarzor.vida = 1;             // listo para caer con este golpe
+  zarzor.mira = elegido === 'auto' ? 'frente' : elegido; zarzor.miraFija = true;
+  zarzor.estado = 'descansa'; zarzor.timer = 99;
+  // Si mira a un costado, Luna queda detrás para que el cuerpo no le caiga encima
+  const ladoLuna = zarzor.mira === 'izquierda' ? 1 : -1;            // 1 = Luna a la derecha de Zarzor
+  jugador.x = zarzor.x + ladoLuna * REMATE_ESPADA.distancia; jugador.y = zarzor.y + 12;
+  mascota.x = jugador.x + ladoLuna * 45; mascota.y = jugador.y + 18;
+  equiparArma('espada'); jugador.mirando = 'lado'; jugador.lado = -ladoLuna;
+  actualizarBarras();
+  document.body.classList.add('enPrueba');
+  camaraCine.iniciada = false;
+  iniciarRemate('espadaCaida');                                      // la secuencia arranca sola
+}
+function salirDePrueba() {
+  modoPrueba.activo = false; modoPrueba.impactos = 0;
+  zarzor.vidaMax = COMBATE.zarzor.vidaMax;
+  document.body.classList.remove('enPrueba');
+}
+
+// ---------- VISTAS Y MUERTE DE ZARZOR ----------
+function vistaZarzor() { return ZARZOR_SPRITES.vistas[zarzor.mira || 'frente'] || ZARZOR_SPRITES.vistas.frente; }
+const suaveS = (k) => { k = Math.min(1, Math.max(0, k)); return k * k * (3 - 2 * k); };
+
+// En qué pose está la caída, dónde va el cuerpo y cuánto se inclina (todo interpolado, sin saltos)
+function estadoCaida() {
+  const C = zarzor.caida, s = C.dir === 'derecha' ? 1 : C.dir === 'izquierda' ? -1 : 0;   // de frente: sin inclinarse
+  const lista = ZARZOR_SPRITES.caida[C.dir], cambios = MUERTE.cambios[C.dir], t = C.t;
+  const k = lista[0].escala || ZARZOR_SPRITES.escala;
+  let f = 0; while (f + 1 < cambios.length && t >= cambios[f + 1]) f++;
+  const avance = f + 1 < cambios.length
+    ? mezclar(lista[f].dx, lista[f + 1].dx, suaveS((t - cambios[f]) / (cambios[f + 1] - cambios[f]))) : lista[f].dx;
+  const M = MUERTE.movimiento, u = t / MUERTE.suelo[C.dir];
+  let i = 0; while (i + 1 < M.length && u >= M[i + 1][0]) i++;
+  let mdx = M[i][1], mrot = M[i][2];
+  if (i + 1 < M.length) { const q = suaveS((u - M[i][0]) / (M[i + 1][0] - M[i][0])); mdx = mezclar(M[i][1], M[i + 1][1], q); mrot = mezclar(M[i][2], M[i + 1][2], q); }
+  return { sp: lista[f], f, x: zarzor.x + avance * k + s * mdx, rot: s * mrot,
+           apagado: suaveS((t - 0.25) / 1.3), s };   // el brillo de ojos y luna se apaga de a poco
+}
+
+function dibujarZarzorCaida(c) {
+  const e = estadoCaida(), k = e.sp.escala || ZARZOR_SPRITES.escala;
+  const img = cargarImagen(e.sp.img), capa = cargarImagen(e.sp.apagado);
+  if (!img || !img.lista) return;
+  const alfa = zarzor.vivo ? 1 : 1 - zarzor.desaparecer;
+  c.save(); c.globalAlpha = alfa;
+  sombra(c, e.x, zarzor.y, img.width * k * 0.42, 11);
+  c.translate(e.x, zarzor.y); c.rotate(e.rot);                  // gira sobre su punto de apoyo
+  c.imageSmoothingQuality = 'high';
+  const ox0 = -e.sp.cx * k, oy0 = -e.sp.suelo * k;
+  c.drawImage(img, ox0, oy0, img.width * k, img.height * k);
+  if (capa && capa.lista && e.apagado > 0) {                    // tapa el brillo con corteza oscura (misma pose)
+    c.globalAlpha = alfa * e.apagado; c.drawImage(capa, ox0, oy0, img.width * k, img.height * k);
+  }
+  c.restore();
+}
+
+function actualizarCaida(dtReal, dt) {
+  const r = remate, C = zarzor.caida, tSuelo = MUERTE.suelo[C.dir];
+  C.t += dt;                                                    // dt ya viene en cámara lenta
+  escalaTiempo = C.t < tSuelo + 0.15 ? MUERTE.camaraLenta : 1;
+  const e = estadoCaida(), Cm = camaraCine;
+  // cámara: acercamiento suave al impacto, sigue la caída y vuelve de a poco
+  if (!r.ganado) { Cm.objX = e.x; Cm.objY = zarzor.y - (C.t < tSuelo ? 70 : 45); Cm.objZoom = C.t < tSuelo ? 1.6 : 1.4; }
+  else { Cm.objX = null; Cm.objY = null; Cm.objZoom = 1; }
+  efectosDeCaida(C, e);
+  // cuerpo en el suelo durante MUERTE.sostener segundos, después la victoria
+  if (!r.ganado && C.t >= tSuelo + 0.35 + MUERTE.sostener) {
+    r.ganado = true; ganar(); zarzor.desaparecer = 0; sonido.tocar('victoria'); C.victoria = relojReal;
+  }
+  if (r.ganado && relojReal - C.victoria > 0.9) terminarRemate();
+}
+
+// Hojas mientras cae; polvo, astillas y una sacudida suave al tocar el suelo
+function efectosDeCaida(C, e) {
+  const tSuelo = MUERTE.suelo[C.dir];
+  if (C.t < tSuelo && C.t - C.ultimaHoja > 0.09) {
+    C.ultimaHoja = C.t;
+    emitirParticulas(e.x + (Math.random() - 0.5) * 100, zarzor.y, 40 + Math.random() * 90, Math.random() < 0.7 ? 'hoja' : 'astilla', 1, 0.4);
+  }
+  // toca el suelo: sacudida breve y suave, polvo, astillas y hojas
+  if (!C.tocoSuelo && C.t >= tSuelo) {
+    C.tocoSuelo = true;
+    sacudir(0.3); sonido.tocar('golpeSuelo');
+    for (let j = 0; j < 5; j++) emitirParticulas(e.x + (j - 2) * 30, zarzor.y + 6, 2, 'polvo', 2, 0.5);
+    emitirParticulas(e.x, zarzor.y, 10, 'astilla', 8, 0.7);
+    emitirParticulas(e.x, zarzor.y, 14, 'hoja', 8, 0.6);
+  }
+}
+
+// ---------- REMATE CON ESPADA + CAÍDA (una sola escena) ----------
+function velocidadRemate(tl) {
+  const V = REMATE_ESPADA.velocidad;
+  if (tl >= V[V.length - 1][0]) return V[V.length - 1][1];
+  let i = 0; while (tl >= V[i + 1][0]) i++;
+  return mezclar(V[i][1], V[i + 1][1], (tl - V[i][0]) / (V[i + 1][0] - V[i][0]));
+}
+function poseRemateEspada(tl) { const P = REMATE_ESPADA.poses; let f = 0; while (f + 1 < P.length && tl >= P[f + 1]) f++; return f; }
+function tipoRemateEspada() { return CONJUNTOS[jugador.conjunto].animEspada ? 'espadaCaida' : 'espada'; }
+
+function actualizarRemateEspada(dtReal, dt) {
+  const r = remate, R = REMATE_ESPADA, Cm = camaraCine;
+  r.tl += dt;                                    // la escena avanza con su velocidad (y se frena en la pausa de impacto)
+  escalaTiempo = velocidadRemate(r.tl);
+  // Luna se acomoda a la distancia justa mientras se prepara, avanza al cortar y retrocede un poco al recuperarse
+  const kPos = suave(r.tl / 0.4);
+  const avance = r.tl < R.poses[2] ? 0
+    : r.tl < R.impacto ? R.impulso * suave((r.tl - R.poses[2]) / (R.impacto - R.poses[2]))
+    : r.tl < R.poses[5] ? R.impulso : R.impulso * (1 - 0.6 * suave((r.tl - R.poses[5]) / 0.4));
+  jugador.x = mezclar(r.desdeX, r.hastaX, kPos) + r.lado * avance;
+  jugador.y = mezclar(r.desdeY, r.hastaY, kPos);
+  if (r.tl >= R.poses[2] && !r.sonoCorte) { r.sonoCorte = true; sonido.tocar('espada'); }
+  const pecho = lunaDelPecho();
+  // 4ª POSE = IMPACTO: el daño, el destello, el sonido y la reacción de Zarzor pasan en el mismo instante
+  if (r.tl >= R.impacto && !r.aplicado) {
+    r.aplicado = true;
+    zarzor.vida = 0; actualizarBarras();                          // daño una sola vez
+    zarzor.caida = { dir: r.dirCaida, t: 0, tocoSuelo: false, ultimaHoja: 0, victoria: 0 };
+    zarzor.estado = 'muriendo';
+    const ix = zarzor.x - r.lado * 30;
+    congelarImpacto(0.08); destello(0.45); sacudir(0.35);
+    sonido.tocar('madera'); sonido.tocar('remate');
+    particulasDeZarzor(ix, zarzor.y + 2, zarzor.y - pecho.y, 1.4);
+    emitirParticulas(ix, zarzor.y + 2, zarzor.y - pecho.y, 'chispa', 14, 1.3);
+    efectos.push({ tipo: 'titulo', texto: '¡Corte Lunar!', t: 0, dur: 1.1 });
+  }
+  if (zarzor.caida) {
+    const C = zarzor.caida, tS = MUERTE.suelo[C.dir];
+    C.t = Math.max(0, r.tl - R.impacto);                          // la caída comparte el mismo reloj que Luna
+    const e = estadoCaida();
+    efectosDeCaida(C, e);
+    if (!r.ganado) { Cm.objX = mezclar(jugador.x, e.x, 0.6); Cm.objY = zarzor.y - (C.t < tS ? 70 : 50); Cm.objZoom = C.t < 0.35 ? 1.9 : C.t < tS ? 1.65 : 1.45; }
+    if (!r.ganado && C.t >= tS + 0.25 + MUERTE.sostener) {      // 2 segundos en el suelo y después la victoria
+      r.ganado = true; ganar(); zarzor.desaparecer = 0; sonido.tocar('victoria'); C.victoria = relojReal;
+    }
+    if (r.ganado) { Cm.objX = null; Cm.objY = null; Cm.objZoom = 1; if (relojReal - C.victoria > 0.9) terminarRemate(); }
+  } else {
+    // acercamiento suave, con Luna y Zarzor a la vista
+    Cm.objX = (jugador.x + zarzor.x) / 2; Cm.objY = zarzor.y - 60; Cm.objZoom = mezclar(1, 1.6, suave(r.tl / R.impacto));
+  }
+}
+
+// ---------- REMATE CINEMATOGRÁFICO ----------
+// Línea de tiempo (en segundos reales). Total: unos 3 segundos.
+const LINEA_REMATE = { acerca: 0.55, prepara: 0.95, golpe: 1.55, pausa: 1.75, derrota: 2.45, fin: 3.0 };
+const remate = { activo: false, t: 0, aplicado: false, ganado: false, lado: 1, desdeX: 0, desdeY: 0, hastaX: 0, hastaY: 0,
+                 fantasmas: [], ultimoFantasma: 0, sonoCarga: false, sonoCorte: false, acumHojas: 0 };
+
+function iniciarRemate(tipo = 'espada') {
+  if (remate.activo || !zarzor.vivo || combate.estado !== 'peleando') return;   // nunca dos remates a la vez
+  let lado = jugador.x <= zarzor.x ? 1 : -1;
+  if (tipo === 'espadaCaida') {
+    const R = REMATE_ESPADA;
+    let hx = zarzor.x - lado * R.distancia;
+    if (!dentroDelClaro(hx, zarzor.y + 12, 20)) { lado = -lado; hx = zarzor.x - lado * R.distancia; }
+    Object.assign(remate, { activo: true, tipo, t: 0, tl: 0, aplicado: false, ganado: false, lado,
+                            desdeX: jugador.x, desdeY: jugador.y, hastaX: hx, hastaY: zarzor.y + 12,
+                            dirCaida: zarzor.mira || 'frente',
+                            fantasmas: [], ultimoFantasma: 0, sonoCarga: true, sonoCorte: false, acumHojas: 0 });
+    jugador.anim = null; proyectiles = [];
+    zarzor.estado = 'descansa'; zarzor.timer = 99;                 // los enemigos quedan en pausa
+    teclas.clear(); joystick.x = 0; joystick.y = 0; joystick.dedo = null; palanca.style.transform = '';
+    cerrarPaneles();
+    document.body.classList.add('cinematica');
+    return;
+  }
+  if (tipo === 'caida') {
+    // Cae hacia donde mira; si mira de frente, hacia el lado de Luna
+    const dir = zarzor.mira || 'frente';                       // cae hacia donde mira (o de frente)
+    Object.assign(remate, { activo: true, tipo, t: 0, aplicado: true, ganado: false, lado,
+                            desdeX: jugador.x, desdeY: jugador.y, hastaX: jugador.x, hastaY: jugador.y,
+                            fantasmas: [], ultimoFantasma: 0, sonoCarga: true, sonoCorte: true, acumHojas: 0 });
+    zarzor.caida = { dir, t: 0, tocoSuelo: false, ultimaHoja: 0, victoria: 0 };
+    zarzor.vida = 0; zarzor.estado = 'muriendo'; actualizarBarras();     // ya no ataca ni recibe golpes
+    jugador.anim = null; proyectiles = [];
+    teclas.clear(); joystick.x = 0; joystick.y = 0; joystick.dedo = null; palanca.style.transform = '';
+    cerrarPaneles();
+    document.body.classList.add('cinematica');
+    // impacto: pausa breve, destello suave, astillas y hojas desde el pecho
+    const pecho = lunaDelPecho();
+    congelarImpacto(0.1); destello(0.25); sonido.tocar('madera'); sonido.tocar('remate');
+    particulasDeZarzor(pecho.x, zarzor.y + 2, zarzor.y - pecho.y, 1.3);
+    efectos.push({ tipo: 'titulo', texto: '¡Disparo Lunar!', t: 0, dur: 1.1 });
+    return;
+  }
+  if (tipo === 'pistola') {
+    // Luna da un salto hacia atrás para tomar distancia, apunta a la luna del pecho y dispara de perfil
+    const pecho = lunaDelPecho();
+    let ladoP = jugador.x <= zarzor.x ? 1 : -1;
+    let hx = zarzor.x - ladoP * 210, hy = zarzor.y + 30;
+    if (!dentroDelClaro(hx, hy, 30)) { ladoP = -ladoP; hx = zarzor.x - ladoP * 210; }
+    if (!dentroDelClaro(hx, hy, 30)) { hx = zarzor.x - ladoP * 140; hy = zarzor.y + 60; }
+    const ang = Math.atan2(zarzor.y - hy, zarzor.x - hx);
+    const dir = ladoP > 0 ? 'derecha' : 'izquierda';
+    const boca = datosPistola(hx, hy, { arma: 'pistola', fase: 'apunta', p: 0.35, ang }, separacionMano(dir));
+    Object.assign(remate, { activo: true, tipo, t: 0, aplicado: false, ganado: false, lado: ladoP, ang,
+                            desdeX: jugador.x, desdeY: jugador.y, hastaX: hx, hastaY: hy,
+                            bocaX: boca.bocaX, bocaY: boca.bocaY, pechoX: pecho.x, pechoY: pecho.y,
+                            fantasmas: [], ultimoFantasma: 0, sonoCarga: false, sonoCorte: false, acumHojas: 0 });
+    jugador.anim = null; proyectiles = [];
+    zarzor.estado = 'descansa'; zarzor.timer = 99;
+    teclas.clear(); joystick.x = 0; joystick.y = 0; joystick.dedo = null; palanca.style.transform = '';
+    cerrarPaneles();
+    document.body.classList.add('cinematica');
+    return;
+  }
+  let hx = zarzor.x - lado * 78, hy = zarzor.y + 22;
+  if (!dentroDelClaro(hx + lado * 22, hy, 20)) { lado = -lado; hx = zarzor.x - lado * 78; }
+  if (!dentroDelClaro(hx + lado * 22, hy, 20)) { hx = zarzor.x - lado * 22; hy = zarzor.y + 70; }
+  Object.assign(remate, { activo: true, tipo, t: 0, aplicado: false, ganado: false, lado, desdeX: jugador.x, desdeY: jugador.y,
+                          hastaX: hx, hastaY: hy, fantasmas: [], ultimoFantasma: 0, sonoCarga: false, sonoCorte: false, acumHojas: 0 });
+  jugador.anim = null; proyectiles = [];
+  zarzor.estado = 'descansa'; zarzor.timer = 99;                // el combate queda en pausa
+  teclas.clear(); joystick.x = 0; joystick.y = 0; joystick.dedo = null; palanca.style.transform = '';
+  cerrarPaneles();
+  document.body.classList.add('cinematica');
+}
+
+function lunaDelPecho() {
+  const v = vistaZarzor(), iv = cargarImagen(v.img), k = ZARZOR_SPRITES.escala;
+  if (iv && iv.lista) return { x: zarzor.x + (v.luna[0] - v.cx) * k, y: zarzor.y + (v.luna[1] - v.suelo) * k };
+  const Z = COMBATE.zarzor, img = cargarImagen(Z.imagen);
+  const prop = img && img.lista ? img.width / img.height : 1, ancho = Z.alto * prop;
+  return { x: zarzor.x - ancho / 2 + ancho * Z.lunaPecho.x, y: zarzor.y - Z.alto + Z.alto * Z.lunaPecho.y };
+}
+
+// Dónde está Luna y cómo tiene la espada en cada momento del remate
+function estadoLunaRemate(t) {
+  const r = remate, L = LINEA_REMATE, s = r.lado;
+  const e = { x: r.hastaX, y: r.hastaY, z: 0, perfil: 0.35, brillo: 0, nombre: 'remateFinal' };
+  if (r.tipo === 'pistola') {
+    if (t < L.acerca) {                                             // salto hacia atrás
+      const k = suave(t / L.acerca);
+      e.x = mezclar(r.desdeX, r.hastaX, k); e.y = mezclar(r.desdeY, r.hastaY, k); e.z = Math.sin(k * Math.PI) * 26;
+    }
+    // la "punta" es la bala: sale de la boca y viaja hasta la luna del pecho
+    const k = Math.min(1, Math.max(0, (t - L.prepara) / (L.golpe - L.prepara)));
+    e.puntaX = mezclar(r.bocaX, r.pechoX, k); e.puntaY = mezclar(r.bocaY, r.pechoY, k);
+    e.ax = e.x; e.ay = e.y - 48; e.ang = r.ang;
+    return e;
+  }
+  if (t < L.acerca) {
+    const k = suave(t / L.acerca);
+    e.x = mezclar(r.desdeX, r.hastaX, k); e.y = mezclar(r.desdeY, r.hastaY, k); e.perfil = 0.9; e.nombre = 'remateCorrer';
+  } else if (t < L.prepara) {
+    const k = suave((t - L.acerca) / (L.prepara - L.acerca));
+    e.perfil = mezclar(0.9, -2.5, k); e.brillo = k; e.nombre = 'rematePreparar';
+  } else if (t < L.golpe) {
+    const k = (t - L.prepara) / (L.golpe - L.prepara);
+    e.z = Math.sin(k * Math.PI) * 50; e.x += s * 22 * suave(k); e.perfil = mezclar(-2.5, 2.4, k * k); e.brillo = 1; e.nombre = 'remateCorte';
+  } else {
+    const k = Math.min(1, (t - L.golpe) / (L.derrota - L.golpe));
+    e.x += s * 22; e.perfil = mezclar(2.4, 0.35, suave(k)); e.brillo = 1 - k;
+  }
+  e.ang = e.perfil * s; e.ax = e.x + s * 12; e.ay = e.y - e.z - 48;
+  e.puntaX = e.ax + Math.sin(e.ang) * 42; e.puntaY = e.ay - Math.cos(e.ang) * 42;
+  return e;
+}
+
+function actualizarRemate(dtReal, dt = dtReal) {
+  if (!remate.activo) return;
+  const r = remate, L = LINEA_REMATE;
+  r.t += dtReal;
+  if (r.tipo === 'caida') { actualizarCaida(dtReal, dt); return; }
+  if (r.tipo === 'espadaCaida') { actualizarRemateEspada(dtReal, dt); return; }
+  const e = estadoLunaRemate(r.t), pecho = lunaDelPecho();
+  jugador.x = e.x; jugador.y = e.y;
+  if (r.tipo === 'espada' && r.t < L.acerca && r.t - r.ultimoFantasma > 0.045) { r.ultimoFantasma = r.t; r.fantasmas.push({ x: e.x, y: e.y, t: relojReal }); }
+
+  // 2) CÁMARA: encuadra a los dos, sigue la espada, primer plano del impacto y vuelve
+  const C = camaraCine;
+  if (r.tipo === 'pistola' && r.t < L.prepara) {
+    // encuadra a las dos y después se acerca a la pistola que apunta
+    if (r.t < L.acerca) { C.objX = (e.x + pecho.x) / 2; C.objY = (e.y - 60 + pecho.y) / 2; C.objZoom = 1.5; }
+    else { C.objX = mezclar(r.bocaX, pecho.x, 0.25); C.objY = mezclar(r.bocaY, pecho.y, 0.25); C.objZoom = 1.9; }
+  }
+  else if (r.t < L.acerca)        { C.objX = (e.x + pecho.x) / 2; C.objY = (e.y - 60 + pecho.y) / 2; C.objZoom = 1.5; }
+  else if (r.t < L.prepara)  { C.objX = mezclar((e.x + pecho.x) / 2, pecho.x, 0.35); C.objY = mezclar((e.y - 60 + pecho.y) / 2, pecho.y, 0.35); C.objZoom = 1.75; }
+  else if (r.t < L.golpe)    { C.objX = mezclar(e.puntaX, pecho.x, 0.45); C.objY = mezclar(e.puntaY, pecho.y, 0.45); C.objZoom = 2.1; }
+  else if (r.t < L.derrota - 0.35) { C.objX = pecho.x; C.objY = pecho.y; C.objZoom = 2.5; }
+  else if (r.t < L.derrota)  { C.objX = zarzor.x; C.objY = zarzor.y - 70; C.objZoom = 1.7; }
+  else                       { C.objX = null; C.objY = null; C.objZoom = 1; }
+
+  // 4) CÁMARA LENTA durante el corte y la reacción
+  escalaTiempo = r.t >= L.prepara && r.t < L.golpe ? 0.3 : r.t >= L.golpe && r.t < L.derrota ? 0.6 : 1;
+
+  // 3) PREPARACIÓN: la espada junta luz
+  if (r.t >= L.acerca && !r.sonoCarga) { r.sonoCarga = true; sonido.tocar('carga'); }
+  if (r.tipo === 'pistola' && r.t >= L.acerca && r.t < L.prepara && Math.random() < 0.3)      // la boca junta luz
+    particulas.push({ tipo: 'chispa', x: r.bocaX + (Math.random() - 0.5) * 26, y: e.y, z: e.y - r.bocaY + (Math.random() - 0.5) * 26,
+                      vx: 0, vy: 0, vz: 0, rot: 0, vrot: 0, t: 0, dur: 0.35, tam: 2 + Math.random() * 2, color: '#f3e8ff', sinGravedad: true });
+  if (r.tipo === 'espada' && r.t >= L.acerca && r.t < L.golpe && Math.random() < 0.22)
+    particulas.push({ tipo: 'chispa', x: e.puntaX + (Math.random() - 0.5) * 30, y: e.y, z: e.y - e.puntaY + (Math.random() - 0.5) * 30,
+                      vx: 0, vy: 0, vz: 0, rot: 0, vrot: 0, t: 0, dur: 0.35, tam: 2 + Math.random() * 2, color: '#f3e8ff', sinGravedad: true });
+  if (r.t >= L.prepara && !r.sonoCorte) {
+    r.sonoCorte = true;
+    if (r.tipo === 'pistola') {                                    // el disparo final
+      sonido.tocar('disparo'); sacudir(0.3); destello(0.15);
+      efectos.push({ tipo: 'fogonazo', x: r.bocaX, y: r.bocaY, ang: r.ang, t: 0, dur: 0.25 });
+    } else sonido.tocar('espada');
+  }
+
+  // 6) IMPACTO sobre la luna del pecho (el daño se aplica una sola vez)
+  if (r.t >= L.golpe && !r.aplicado) {
+    r.aplicado = true;
+    zarzor.vida = 0; actualizarBarras();
+    sonido.tocar('remate'); destello(0.75); sacudir(0.9);
+    reaccionarZarzor(r.lado, 0, 2.2);
+    const alturaPecho = zarzor.y - pecho.y;
+    emitirParticulas(pecho.x, zarzor.y + 2, alturaPecho, 'astilla', 22, 1.5);
+    emitirParticulas(pecho.x, zarzor.y + 2, alturaPecho, 'hoja', 18, 1.2);
+    emitirParticulas(pecho.x, zarzor.y + 2, alturaPecho, 'corteza', 12, 1.4);
+    emitirParticulas(pecho.x, zarzor.y + 2, alturaPecho, 'chispa', 22, 1.6);
+    efectos.push({ tipo: 'lineas', x: pecho.x, y: pecho.y, t: 0, dur: 0.45 });
+    efectos.push({ tipo: 'titulo', texto: r.tipo === 'pistola' ? '¡Disparo Lunar!' : '¡Corte Lunar!', t: 0, dur: 1.1 });
+  }
+  // 7) DERROTA: Zarzor se desarma en hojas y corteza
+  if (r.t >= L.pausa && r.t < L.derrota) {
+    r.acumHojas += dtReal * 40;
+    while (r.acumHojas > 1) {
+      r.acumHojas -= 1;
+      emitirParticulas(zarzor.x + (Math.random() - 0.5) * 110, zarzor.y, 20 + Math.random() * 110, Math.random() < 0.6 ? 'hoja' : 'corteza', 1, 0.5);
+    }
+  }
+  if (r.t >= L.derrota && !r.ganado) { r.ganado = true; ganar(); zarzor.desaparecer = 1; sonido.tocar('victoria'); }
+  if (r.t >= L.fin) terminarRemate();
+}
+
+function terminarRemate() {
+  if (remate.activo) { jugador.mirando = 'lado'; jugador.lado = remate.lado; }
+  remate.activo = false;
+  escalaTiempo = 1; pausaImpacto = 0;
+  camaraCine.objX = null; camaraCine.objY = null; camaraCine.objZoom = 1;
+  document.body.classList.remove('cinematica');
+}
+
+// Saltar la secuencia: el resultado es el mismo (victoria con espada) y todo vuelve a la normalidad
+function saltarRemate() {
+  if (!remate.activo) return;
+  if (remate.tipo === 'espadaCaida') {
+    if (!remate.aplicado) {
+      remate.aplicado = true; zarzor.vida = 0; actualizarBarras();
+      zarzor.caida = { dir: remate.dirCaida, t: 0, tocoSuelo: true, ultimaHoja: 0, victoria: 0 };
+    }
+    zarzor.caida.t = MUERTE.suelo[zarzor.caida.dir] + 0.4 + MUERTE.sostener; zarzor.caida.tocoSuelo = true;
+    remate.tl = REMATE_ESPADA.poses[5] + 1;
+    jugador.x = remate.hastaX + remate.lado * REMATE_ESPADA.impulso * 0.4; jugador.y = remate.hastaY;
+    if (!remate.ganado) { remate.ganado = true; ganar(); zarzor.desaparecer = 0; }
+    terminarRemate();
+    camaraCine.iniciada = false; camaraCine.temblor = 0; destelloPantalla = 0;
+    return;
+  }
+  if (remate.tipo === 'caida') {
+    const C = zarzor.caida;
+    C.t = MUERTE.suelo[C.dir] + 0.4 + MUERTE.sostener; C.tocoSuelo = true;     // queda en la pose final
+    if (!remate.ganado) { remate.ganado = true; ganar(); zarzor.desaparecer = 0; }
+    terminarRemate();
+    camaraCine.iniciada = false; camaraCine.temblor = 0; destelloPantalla = 0;
+    return;
+  }
+  if (!remate.aplicado) { remate.aplicado = true; zarzor.vida = 0; actualizarBarras(); }
+  const final = estadoLunaRemate(LINEA_REMATE.fin); jugador.x = final.x; jugador.y = final.y;
+  if (!remate.ganado) { remate.ganado = true; ganar(); zarzor.desaparecer = 1; }
+  terminarRemate();
+  camaraCine.iniciada = false; camaraCine.temblor = 0; destelloPantalla = 0;
+}
+
+function reiniciarCine() {
+  if (remate.activo) terminarRemate();
+  remate.activo = false; escalaTiempo = 1; pausaImpacto = 0;
+  particulas = []; estela = []; jugador.anim = null;
+  camaraCine.iniciada = false; camaraCine.temblor = 0; camaraCine.objX = null; camaraCine.objY = null; camaraCine.objZoom = 1;
+  destelloPantalla = 0;
+  zarzor.reaccion = { t: 9, dirX: 0, dirY: 0, fuerza: 0 }; zarzor.destello = 0;
+}
+
+function posePistolaRemate(t) {
+  const L = LINEA_REMATE, pose = { arma: 'pistola', ang: remate.ang, fase: 'apunta', p: 0.35 };
+  if (t < L.acerca) pose.p = 0.35 * suave(t / L.acerca);                                   // levanta el arma
+  else if (t < L.prepara) pose.p = 0.35;                                                   // apunta
+  else if (t < L.prepara + 0.3) { pose.fase = 'retroceso'; pose.p = 0.35 + 0.3 * (t - L.prepara) / 0.3; }   // dispara
+  else { pose.fase = 'recupera'; pose.p = 0.65 + 0.35 * Math.min(1, (t - L.prepara - 0.3) / 0.5); }
+  return pose;
+}
+
+// Dibujos propios del remate (Luna en el aire, estela, rayos de luz)
+function dibujarLunaRemate(c) {
+  const r = remate, e = estadoLunaRemate(r.t);
+  if (r.tipo === 'espadaCaida') {
+    const dir = r.lado > 0 ? 'derecha' : 'izquierda', animE = CONJUNTOS[jugador.conjunto].animEspada;
+    const f = poseRemateEspada(r.tl);
+    if (animE && animE[dir] && dibujarImagenLuna(c, jugador.x, jugador.y, animE[dir][f])) return;   // sin espada extra
+    const fases = ['prepara', 'prepara', 'prepara', 'corta', 'recupera', 'recupera'];
+    dibujarPersonaje(c, jugador.x, jugador.y, jugador.conjunto, ALTO_PERSONAJE, true, null, dir);
+    dibujarArmaEnMano(c, jugador.x, jugador.y, { arma: 'espada', fase: fases[f], p: [0.1, 0.2, 0.28, 0.45, 0.7, 0.95][f], ang: r.lado > 0 ? 0 : Math.PI }, dir);
+    return;
+  }
+  if (r.tipo === 'caida') {
+    const dir = direccionLuna();
+    if (dir === 'arriba') dibujarArmaEnMano(c, jugador.x, jugador.y, null, dir);
+    dibujarPersonaje(c, jugador.x, jugador.y, jugador.conjunto, ALTO_PERSONAJE, true, null, dir);
+    if (dir !== 'arriba') dibujarArmaEnMano(c, jugador.x, jugador.y, null, dir);
+    return;
+  }
+  if (r.tipo === 'pistola') {
+    const dir = r.lado > 0 ? 'derecha' : 'izquierda';
+    sombra(c, e.x, e.y, ALTO_PERSONAJE * 0.16, ALTO_PERSONAJE * 0.05);
+    dibujarPersonaje(c, e.x, e.y - e.z, jugador.conjunto, ALTO_PERSONAJE, false, null, dir);
+    c.save();
+    if (r.t >= LINEA_REMATE.acerca && r.t < LINEA_REMATE.prepara && !opciones.efectosSuaves) { c.shadowColor = 'rgba(230,210,255,0.95)'; c.shadowBlur = 14; }
+    dibujarArmaEnMano(c, e.x, e.y - e.z, posePistolaRemate(r.t), dir);
+    c.restore();
+    return;
+  }
+  for (const f of r.fantasmas) {                                   // imágenes "fantasma" del envión
+    const k = 1 - (relojReal - f.t) / 0.35; if (k <= 0) continue;
+    c.globalAlpha = 0.28 * k; dibujarPersonaje(c, f.x, f.y, jugador.conjunto, ALTO_PERSONAJE, false, null, r.lado > 0 ? 'derecha' : 'izquierda'); c.globalAlpha = 1;
+  }
+  const escalaSombra = 1 - Math.min(0.5, e.z / 100);
+  sombra(c, e.x, e.y, ALTO_PERSONAJE * 0.16 * escalaSombra, ALTO_PERSONAJE * 0.05 * escalaSombra);
+  const animE = CONJUNTOS[jugador.conjunto].animEspada;
+  const cuadro = cuadroRemate(r.t);
+  const listaRemate = animE && animE[r.lado > 0 ? 'derecha' : 'izquierda'];
+  if (listaRemate && cuadro !== null) {
+    c.save();
+    if (e.brillo > 0 && !opciones.efectosSuaves) { c.shadowColor = 'rgba(230,210,255,0.9)'; c.shadowBlur = 16 * e.brillo; }
+    const ok = dibujarImagenLuna(c, e.x, e.y - e.z, listaRemate[cuadro], ALTO_PERSONAJE, false);
+    c.restore();
+    if (ok) return;
+  }
+  const usoPose = dibujarPersonaje(c, e.x, e.y - e.z, jugador.conjunto, ALTO_PERSONAJE, false, e.nombre, r.lado > 0 ? 'derecha' : 'izquierda');
+  if (!usoPose) dibujarEspadaEn(c, e.ax, e.ay, e.ang, 64, e.brillo, r.t >= LINEA_REMATE.prepara && r.t < LINEA_REMATE.golpe + 0.05);
+}
+
+function dibujarBalaRemate(c) {
+  const r = remate, L = LINEA_REMATE;
+  if (!r.activo || r.tipo !== 'pistola' || r.t < L.prepara || r.t >= L.golpe) return;
+  const e = estadoLunaRemate(r.t);
+  const kAtras = Math.max(0, (r.t - L.prepara) / (L.golpe - L.prepara) - 0.18);
+  const sx = mezclar(r.bocaX, r.pechoX, kAtras), sy = mezclar(r.bocaY, r.pechoY, kAtras);
+  c.save(); c.globalCompositeOperation = 'lighter'; c.lineCap = 'round';
+  const g = c.createLinearGradient(sx, sy, e.puntaX, e.puntaY);
+  g.addColorStop(0, 'rgba(199,168,240,0)'); g.addColorStop(1, 'rgba(226,204,255,0.9)');
+  c.strokeStyle = g; c.lineWidth = 7; c.beginPath(); c.moveTo(sx, sy); c.lineTo(e.puntaX, e.puntaY); c.stroke();
+  const b = c.createRadialGradient(e.puntaX, e.puntaY, 0, e.puntaX, e.puntaY, 16);
+  b.addColorStop(0, 'rgba(255,255,255,1)'); b.addColorStop(0.45, 'rgba(210,180,255,0.9)'); b.addColorStop(1, 'rgba(199,168,240,0)');
+  c.fillStyle = b; circulo(c, e.puntaX, e.puntaY, 16); c.fill();
+  c.restore();
+}
+
+function dibujarRayosLuna(c) {
+  const r = remate, L = LINEA_REMATE;
+  if (!r.activo || r.tipo === 'caida' || r.tipo === 'espadaCaida' || r.t < L.golpe || r.t > L.derrota) return;
+  const p = lunaDelPecho(), k = 1 - (r.t - L.golpe) / (L.derrota - L.golpe);
+  c.save(); c.globalCompositeOperation = 'lighter'; c.translate(p.x, p.y); c.rotate(relojReal * 0.8);
+  const fuerza = (opciones.efectosSuaves ? 0.12 : 0.3) * k;
+  for (let i = 0; i < 8; i++) {
+    c.rotate(Math.PI / 4);
+    const g = c.createLinearGradient(0, 0, 0, -180);
+    g.addColorStop(0, `rgba(255,236,170,${fuerza})`); g.addColorStop(1, 'rgba(255,236,170,0)');
+    c.fillStyle = g; c.beginPath(); c.moveTo(-6, 0); c.lineTo(6, 0); c.lineTo(22, -180); c.lineTo(-22, -180); c.closePath(); c.fill();
+  }
+  c.restore();
+}
+
+// Capas de pantalla: franjas de cine, destello blanco y título del remate
+let franjasCine = 0;
+function dibujarCapasCine(c, dtReal) {
+  franjasCine += ((remate.activo ? 1 : 0) - franjasCine) * (1 - Math.exp(-dtReal * 8));
+  const W = innerWidth, H = innerHeight;
+  if (franjasCine > 0.01) {
+    const alto = H * 0.1 * franjasCine;
+    c.fillStyle = '#1e1530'; c.fillRect(0, 0, W, alto); c.fillRect(0, H - alto, W, alto);
+  }
+  if (destelloPantalla > 0.01) { c.fillStyle = `rgba(255,255,255,${destelloPantalla})`; c.fillRect(0, 0, W, H); }
+  const titulo = efectos.find(e => e.tipo === 'titulo');
+  if (titulo) {
+    const p = titulo.t / titulo.dur, esc = p < 0.15 ? 0.6 + p / 0.15 * 0.5 : 1.1 - Math.min(0.1, (p - 0.15));
+    c.save(); c.globalAlpha = p > 0.75 ? (1 - p) / 0.25 : 1; c.translate(W / 2, H * 0.22); c.scale(esc, esc);
+    c.font = `800 ${Math.min(54, W * 0.11)}px "Cinzel Decorative", Georgia, serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.lineWidth = 8; c.strokeStyle = '#4e3772'; c.strokeText(titulo.texto, 0, 0);
+    c.fillStyle = '#ffe7a3'; c.fillText(titulo.texto, 0, 0);
+    c.restore();
+  }
+}
+
+// Opciones y botón para saltar
+document.getElementById('btnSaltar').onclick = saltarRemate;
+document.getElementById('btnPrueba').onclick = () => { cerrarPaneles(); iniciarPrueba(); };
+document.getElementById('btnPruebaEspada').onclick = () => { cerrarPaneles(); iniciarPruebaEspada(); };
+const casillaSuaves = document.getElementById('opcSuaves'), casillaSonido = document.getElementById('opcSonido');
+casillaSuaves.checked = opciones.efectosSuaves; casillaSonido.checked = opciones.sonido;
+casillaSuaves.onchange = () => { opciones.efectosSuaves = casillaSuaves.checked; guardarOpciones(); };
+casillaSonido.onchange = () => { opciones.sonido = casillaSonido.checked; guardarOpciones(); if (opciones.sonido) sonido.iniciar(); };
+document.getElementById('btnOpciones').onclick = () => abrirPanel(document.getElementById('panelOpciones'), document.getElementById('btnOpciones'));
+
+
+/* =====================================================================
+   ARCHIVO FUTURO: js/multijugador.js
+   MULTIJUGADOR: salas de 2, posición de la otra jugadora y chat.
+   Solo funciona cuando el juego se abre desde el servidor (Render o tu compu
+   con "npm start"). Abierto como archivo suelto, el juego sigue siendo individual.
+   ===================================================================== */
+const red = {
+  socket: null, sala: null, yo: null, token: null,
+  otros: new Map(),            // id → otra jugadora REAL conectada a la sala
+  ultimoEnvio: 0, ultimoPaquete: '', noLeidos: 0, conectando: false,
+};
+try { red.token = sessionStorage.getItem('lunaria-token'); } catch (e) {}
+
+const redDisponible = () => typeof io === 'function';
+const enSala = () => !!red.sala;
+
+function miApariencia() { return { conjunto: jugador.conjunto, mascota: mascota.tipo, arma: jugador.arma }; }
+function miEstado() {
+  return { x: Math.round(jugador.x), y: Math.round(jugador.y), dir: direccionLuna(), caminando: jugador.caminando, escena };
+}
+
+// Conectarse y crear o unirse a una sala
+function conectarSala(accion, codigo, nombre, alTerminar) {
+  if (!redDisponible()) { alTerminar(false, 'El juego con amigas funciona en la versión publicada en el servidor.'); return; }
+  if (red.conectando) return;
+  red.conectando = true;
+  const socket = io({ reconnection: true, reconnectionDelay: 1000, reconnectionDelayMax: 5000, timeout: 15000 });
+  red.socket = socket;
+  let primeraVez = true;
+  const fallo = (msg) => { red.conectando = false; socket.disconnect(); red.socket = null; alTerminar(false, msg); };
+
+  socket.on('connect', () => {
+    if (primeraVez) {
+      primeraVez = false;
+      const datos = { nombre, codigo, token: red.token, apariencia: miApariencia(), estado: miEstado() };
+      socket.emit(accion === 'crear' ? 'crear-sala' : 'unirse-sala', datos, (r) => {
+        if (!r || !r.ok) return fallo(r ? r.error : 'No se pudo conectar.');
+        red.conectando = false;
+        aplicarSala(r);
+        alTerminar(true);
+      });
+    } else if (red.sala) {
+      // se había cortado: intenta volver a su lugar
+      socket.emit('volver-sala', { codigo: red.sala, token: red.token }, (r) => {
+        if (r && r.ok) { aplicarSala(r); estadoConexion('conectada'); mensajeSistema('Volviste a conectarte.'); }
+        else { estadoConexion('sin'); mensajeSistema(r ? r.error : 'No se pudo volver a la sala.'); salirDeLaSala(false); }
+      });
+    }
+  });
+  socket.on('connect_error', () => {
+    if (primeraVez) fallo('No se pudo conectar con el servidor. Si recién lo abriste, esperá unos segundos y probá de nuevo.');
+  });
+  socket.on('disconnect', (motivo) => {
+    if (!red.sala) return;
+    estadoConexion('reconectando');
+    mensajeSistema('Se cortó la conexión. Intentando reconectar…');
+  });
+
+  // Otras jugadoras
+  socket.on('jugador-entro', (j) => { agregarOtro(j); mensajeSistema(`${j.nombre} entró a la sala.`); mostrarAviso(`👋 ${j.nombre} se conectó`); });
+  socket.on('jugador-desconectado', (d) => {
+    const o = red.otros.get(d.id); if (o) o.conectado = false;
+    mensajeSistema(`${d.nombre} perdió la conexión. Intentando reconectar…`); actualizarSalaHud();
+  });
+  socket.on('jugador-volvio', (d) => {
+    const o = red.otros.get(d.id); if (o) o.conectado = true;
+    mensajeSistema(`${d.nombre} volvió a conectarse.`); mostrarAviso(`✨ ${d.nombre} volvió`); actualizarSalaHud();
+  });
+  socket.on('jugador-salio', (d) => {
+    red.otros.delete(d.id);
+    mensajeSistema(d.motivo === 'tiempo' ? `${d.nombre} no pudo reconectarse y salió de la sala.` : `${d.nombre} salió de la sala.`);
+    actualizarSalaHud();
+  });
+  socket.on('estado', (d) => {
+    const o = red.otros.get(d.id); if (!o) return;
+    Object.assign(o, { tx: d.estado.x, ty: d.estado.y, dir: d.estado.dir, caminando: d.estado.caminando, escena: d.estado.escena, apariencia: d.apariencia });
+    o.mascota.tipo = d.apariencia.mascota;
+  });
+  socket.on('chat', (m) => {
+    const esMio = m.id === red.yo;
+    agregarMensaje(m.nombre, m.texto, esMio);
+    const quien = esMio ? jugador : red.otros.get(m.id);
+    if (quien) quien.burbuja = { texto: m.texto, hasta: relojReal + 5 };
+    if (!esMio && !panelChat.classList.contains('abierto')) { red.noLeidos++; actualizarSalaHud(); }
+  });
+}
+
+function aplicarSala(r) {
+  red.sala = r.codigo; red.yo = r.yo; red.token = r.token;
+  try { sessionStorage.setItem('lunaria-token', r.token); } catch (e) {}
+  red.otros.clear();
+  for (const j of r.jugadores) agregarOtro(j);
+  document.body.classList.add('conSala');
+  estadoConexion('conectada');
+  actualizarSalaHud();
+  red.ultimoPaquete = '';                       // fuerza a mandar la posición enseguida
+}
+
+function agregarOtro(j) {
+  red.otros.set(j.id, {
+    id: j.id, nombre: j.nombre, conectado: j.conectado !== false,
+    x: j.estado.x, y: j.estado.y, tx: j.estado.x, ty: j.estado.y, dir: j.estado.dir, caminando: j.estado.caminando,
+    escena: j.estado.escena, apariencia: j.apariencia, burbuja: null,
+    mascota: { tipo: j.apariencia.mascota, x: j.estado.x - 34, y: j.estado.y + 8, lado: 1, caminando: false, paso: 0 },
+  });
+  actualizarSalaHud();
+}
+
+function salirDeLaSala(avisarServidor = true) {
+  if (red.socket) { if (avisarServidor) red.socket.emit('salir'); red.socket.disconnect(); }
+  red.socket = null; red.sala = null; red.yo = null; red.otros.clear(); red.noLeidos = 0;
+  document.body.classList.remove('conSala');
+  estadoConexion('sola');
+  actualizarSalaHud();
+}
+
+// Manda mi posición unas 10 veces por segundo, solo si cambió
+function enviarEstado() {
+  if (!red.socket || !red.socket.connected || !red.sala) return;
+  if (relojReal - red.ultimoEnvio < 0.1) return;
+  const paquete = { ...miEstado(), apariencia: miApariencia() };
+  const texto = JSON.stringify(paquete);
+  if (texto === red.ultimoPaquete && relojReal - red.ultimoEnvio < 2) return;
+  red.ultimoEnvio = relojReal; red.ultimoPaquete = texto;
+  red.socket.emit('estado', paquete);
+}
+
+// Mueve suavemente a las otras jugadoras hacia su última posición conocida
+function moverOtros(dt) {
+  for (const o of red.otros.values()) {
+    const k = Math.min(1, dt * 12);
+    o.x += (o.tx - o.x) * k; o.y += (o.ty - o.y) * k;
+    if (Math.hypot(o.tx - o.x, o.ty - o.y) > 300) { o.x = o.tx; o.y = o.ty; }
+    const m = o.mascota, dx = o.x - m.x, dy = o.y + 6 - m.y, d = Math.hypot(dx, dy);
+    if (d > 44) {
+      const vel = Math.min(220, (d - 44) * 6);
+      m.x += dx / d * vel * dt; m.y += dy / d * vel * dt; m.caminando = vel > 15; m.paso += dt * 13;
+      if (Math.abs(dx) > 3) m.lado = Math.sign(dx);
+    } else m.caminando = false;
+    if (d > 450) { m.x = o.x - 34; m.y = o.y + 6; }
+  }
+}
+
+function dibujarOtra(c, o) {
+  c.save();
+  if (!o.conectado) c.globalAlpha = 0.5;          // se está reconectando
+  const dir = o.dir;
+  if (dir === 'arriba') dibujarArmaEnMano(c, o.x, o.y, { arma: o.apariencia.arma, fase: 'quieta', p: 0, ang: 0 }, dir, o.apariencia.conjunto);
+  dibujarPersonaje(c, o.x, o.y, o.apariencia.conjunto, ALTO_PERSONAJE, true, null, dir);
+  if (dir !== 'arriba') dibujarArmaEnMano(c, o.x, o.y, { arma: o.apariencia.arma, fase: 'quieta', p: 0, ang: 0 }, dir, o.apariencia.conjunto);
+  c.restore();
+}
+
+// Globo de chat arriba del personaje (texto seguro: se dibuja como texto, nunca como HTML)
+function dibujarBurbuja(c, quien, x, y) {
+  if (!quien.burbuja || relojReal > quien.burbuja.hasta) return;
+  c.font = `700 12px ${LETRA}`;
+  const palabras = quien.burbuja.texto.split(' '), lineas = []; let linea = '';
+  for (const p of palabras) {
+    const prueba = linea ? linea + ' ' + p : p;
+    if (c.measureText(prueba).width > 170 && linea) { lineas.push(linea); linea = p; } else linea = prueba;
+    if (lineas.length === 3) break;
+  }
+  if (lineas.length < 3 && linea) lineas.push(linea);
+  if (lineas.length === 3 && palabras.join(' ').length > lineas.join(' ').length) lineas[2] = lineas[2].slice(0, 22) + '…';
+  const ancho = Math.min(190, Math.max(...lineas.map(l => c.measureText(l).width)) + 18), alto = lineas.length * 15 + 10;
+  const bx = x - ancho / 2, by = y - alto - 8;
+  const alfa = Math.min(1, (quien.burbuja.hasta - relojReal) / 0.4);
+  c.save(); c.globalAlpha = alfa;
+  c.fillStyle = 'rgba(255,255,255,0.95)'; rectRedondeado(c, bx, by, ancho, alto, 10); c.fill();
+  c.beginPath(); c.moveTo(x - 6, by + alto); c.lineTo(x + 6, by + alto); c.lineTo(x, by + alto + 7); c.closePath(); c.fill();
+  c.fillStyle = '#4e3772'; c.textAlign = 'center'; c.textBaseline = 'top';
+  lineas.forEach((l, i) => c.fillText(l, x, by + 6 + i * 15));
+  c.restore();
+}
+
+// ---------- Interfaz: estado de conexión, panel de sala y chat ----------
+const panelChat = document.getElementById('panelChat');
+const listaMensajes = document.getElementById('mensajes');
+function estadoConexion(estado) {
+  const chip = document.getElementById('chipConexion');
+  const textos = { sola: '', conectada: '🟢 Conectada', reconectando: '🟡 Reconectando…', sin: '🔴 Sin conexión' };
+  chip.textContent = textos[estado] || ''; chip.dataset.estado = estado;
+}
+function actualizarSalaHud() {
+  const sub = document.getElementById('hudModo');
+  const total = red.otros.size + (red.sala ? 1 : 0);
+  sub.textContent = red.sala ? `Sala ${red.sala} · ${total}/2` : 'Jugando sola';
+  document.getElementById('salaCodigo').textContent = red.sala || '—';
+  const lista = document.getElementById('salaJugadoras');
+  lista.textContent = '';
+  if (red.sala) {
+    const yoLi = document.createElement('li'); yoLi.textContent = `🟢 ${jugador.nombre} (vos)`; lista.appendChild(yoLi);
+    for (const o of red.otros.values()) {
+      const li = document.createElement('li');
+      li.textContent = `${o.conectado ? '🟢' : '🟡'} ${o.nombre}${o.conectado ? '' : ' (reconectando…)'}${o.escena === 'bosque' ? ' · en el bosque' : ''}`;
+      lista.appendChild(li);
+    }
+    if (red.otros.size === 0) { const li = document.createElement('li'); li.className = 'esperando'; li.textContent = 'Esperando a tu amiga… pasale el código o el link.'; lista.appendChild(li); }
+  }
+  const insignia = document.getElementById('noLeidos');
+  insignia.textContent = red.noLeidos > 9 ? '9+' : String(red.noLeidos);
+  insignia.style.display = red.noLeidos > 0 ? '' : 'none';
+}
+function agregarFila(clase, partes) {
+  const fila = document.createElement('div'); fila.className = 'mensaje ' + clase;
+  for (const [cl, texto] of partes) { const s = document.createElement('span'); s.className = cl; s.textContent = texto; fila.appendChild(s); }
+  listaMensajes.appendChild(fila);
+  while (listaMensajes.children.length > 80) listaMensajes.firstChild.remove();
+  listaMensajes.scrollTop = listaMensajes.scrollHeight;
+}
+function agregarMensaje(nombre, texto, esMio) { agregarFila(esMio ? 'mio' : 'otro', [['quien', nombre + ': '], ['texto', texto]]); }
+function mensajeSistema(texto) { agregarFila('sistema', [['texto', texto]]); }
+
+function linkDeSala() { return `${location.origin}/?sala=${red.sala}`; }
+document.getElementById('formChat').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const entrada = document.getElementById('textoChat');
+  const texto = entrada.value.trim();
+  if (!texto || !red.socket) return;
+  red.socket.emit('chat', { texto }, (r) => {
+    if (r && r.ok) entrada.value = '';
+    else mensajeSistema(r ? r.error : 'No se pudo enviar.');
+  });
+});
+document.getElementById('btnCopiarLink').onclick = async () => {
+  const link = linkDeSala();
+  try { await navigator.clipboard.writeText(link); mostrarAviso('🔗 Link copiado'); }
+  catch (e) { mostrarAviso('Copiá este link: ' + link); }
+};
+document.getElementById('btnSalirSala').onclick = () => { salirDeLaSala(true); cerrarPaneles(); mostrarAviso('Saliste de la sala. Seguís jugando sola.'); };
+
+// alternar: el botón "Chat" abre o cierra; Enter siempre abre y pone el cursor para escribir
+function abrirChat(enfocar = true, alternar = false) {
+  if (!enSala()) { mostrarAviso('Para chatear, creá una sala o unite desde el inicio'); return; }
+  if (alternar || !panelChat.classList.contains('abierto')) abrirPanel(panelChat, document.getElementById('btnAmigos'));
+  red.noLeidos = 0; actualizarSalaHud();
+  document.getElementById('salaLink').textContent = linkDeSala();
+  if (enfocar && panelChat.classList.contains('abierto')) setTimeout(() => document.getElementById('textoChat').focus(), 50);
+}
+document.getElementById('btnAmigos').onclick = () => abrirChat(true, true);
+
+// Botones de la pantalla de inicio
+function errorSala(texto) { document.getElementById('errorSala').textContent = texto; }
+function entrarConSala(accion) {
+  const nombre = document.getElementById('nombre').value.trim();
+  if (!nombre) { document.getElementById('error').textContent = 'Escribí un nombre para tu personaje 🌸'; return; }
+  const codigo = document.getElementById('codigoSala').value.trim().toUpperCase();
+  if (accion === 'unirse' && codigo.length !== 4) { errorSala('Escribí el código de 4 letras que te pasó tu amiga.'); return; }
+  errorSala('Conectando…');
+  jugador.nombre = nombre;
+  conectarSala(accion, codigo, nombre, (ok, msg) => {
+    if (!ok) { errorSala(msg); return; }
+    errorSala('');
+    empezarJuego();
+    mensajeSistema(accion === 'crear' ? `Creaste la sala ${red.sala}. Pasale el código o el link a tu amiga.` : `Entraste a la sala ${red.sala}.`);
+    if (accion === 'crear') setTimeout(() => abrirChat(false), 600);   // muestra el código, sin atrapar el teclado
+  });
+}
+document.getElementById('btnCrearSala').onclick = () => entrarConSala('crear');
+document.getElementById('btnUnirse').onclick = () => entrarConSala('unirse');
+document.getElementById('codigoSala').addEventListener('keydown', (e) => { if (e.key === 'Enter') entrarConSala('unirse'); });
+(function prepararInicio() {
+  const codigo = new URLSearchParams(location.search).get('sala');
+  if (codigo) { document.getElementById('codigoSala').value = codigo.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); document.body.classList.add('invitada'); }
+  if (!redDisponible()) document.body.classList.add('sinServidor');
+})();
+estadoConexion('sola');
+
+
+/* =====================================================================
+   ARCHIVO FUTURO: js/main.js
+   EL BUCLE DEL JUEGO: unas 60 veces por segundo mueve todo y lo dibuja.
+   ===================================================================== */
+const canvas = document.getElementById('juego');
+const ctx = canvas.getContext('2d');
+let dpr = 1, zoom = 1;
+const camara = { x: 0, y: 0 };
+
+function ajustarTamano() {
+  dpr = Math.min(2, devicePixelRatio || 1);
+  canvas.width = innerWidth * dpr;
+  canvas.height = innerHeight * dpr;
+  canvas.style.width = innerWidth + 'px';
+  canvas.style.height = innerHeight + 'px';
+  zoom = Math.min(innerWidth, innerHeight) < 600 ? 1.0 : 1.3;   // más grande = más cerca
+}
+addEventListener('resize', ajustarTamano);
+ajustarTamano();
+prepararSuelo();
+prepararSueloBosque();
+
+// La cámara sigue al personaje sin mostrar lo que hay fuera del mapa.
+function posicionCamara(centro, vista, total) {
+  if (vista >= total) return (total - vista) / 2;
+  return Math.max(0, Math.min(centro - vista / 2, total - vista));
+}
+
+// Pétalos que caen (adorno de la pantalla)
+const petalos = Array.from({ length: 22 }, (_, i) => ({
+  x: Math.random() * innerWidth, y: Math.random() * innerHeight,
+  vx: 12 + Math.random() * 18, vy: 16 + Math.random() * 20, fase: Math.random() * 6,
+  color: ['#e2c6f5', '#f7c9dc', '#d4bff5'][i % 3],
+}));
+function moverYDibujarPetalos(c, dt) {
+  for (const p of petalos) {
+    p.x += (p.vx + Math.sin(tiempo + p.fase) * 12) * dt;
+    p.y += p.vy * dt;
+    if (p.y > innerHeight + 10 || p.x > innerWidth + 10) { p.x = Math.random() * innerWidth - 40; p.y = -10; }
+    c.save(); c.translate(p.x, p.y); c.rotate(tiempo * 1.5 + p.fase);
+    c.fillStyle = p.color; elipse(c, 0, 0, 4.5, 2.6); c.fill();
+    c.restore();
+  }
+}
+
+// Glicinas colgando arriba de la pantalla y bordes con luz suave (como el boceto)
+function dibujarMarco(c) {
+  const W = innerWidth, H = innerHeight;
+  const v = c.createRadialGradient(W / 2, H * 0.55, Math.min(W, H) * 0.35, W / 2, H * 0.55, Math.max(W, H) * 0.75);
+  v.addColorStop(0, 'rgba(255,240,250,0)'); v.addColorStop(1, 'rgba(236,220,250,0.55)');
+  c.fillStyle = v; c.fillRect(0, 0, W, H);
+  const az = crearAzar(5);
+  for (let x = -10; x < W + 20; x += 26) {
+    const cerca = Math.min(x, W - x) < W * 0.22 ? 1 : 0.45;   // más largas en las esquinas
+    const largo = (30 + az() * 60) * cerca;
+    const meneo = Math.sin(tiempo * 1.2 + x * 0.05) * 2;
+    c.fillStyle = '#7fb47f'; elipse(c, x, 2, 16, 9); c.fill();
+    const g = c.createLinearGradient(0, 0, 0, largo);
+    g.addColorStop(0, '#e4d2f8'); g.addColorStop(1, '#9b7fd6');
+    c.fillStyle = g;
+    c.beginPath(); c.moveTo(x - 8, 4); c.quadraticCurveTo(x + meneo, largo * 1.3, x + 8, 4); c.fill();
+    c.fillStyle = 'rgba(255,255,255,0.45)';
+    for (let k = 10; k < largo - 6; k += 9) { circulo(c, x - 2 + meneo * (k / largo), k, 1.6); c.fill(); }
+  }
+}
+
+function dibujar(dt, dtReal) {
+  if (escena === 'bosque') { dibujarEscenaBosque(dt, dtReal); return; }
+  const vistaAncho = innerWidth / zoom, vistaAlto = innerHeight / zoom;
+  camara.x = posicionCamara(jugador.x, vistaAncho, MUNDO.ancho);
+  camara.y = posicionCamara(jugador.y - 40, vistaAlto, MUNDO.alto);
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#c7e6bd';
+  ctx.fillRect(0, 0, innerWidth, innerHeight);
+  ctx.setTransform(dpr * zoom, 0, 0, dpr * zoom, -camara.x * dpr * zoom, -camara.y * dpr * zoom);
+
+  ctx.drawImage(sueloGuardado, 0, 0, MUNDO.ancho, MUNDO.alto);
+
+  // Lo que está más abajo en la pantalla se dibuja último (queda "adelante").
+  const cosas = [];
+  cosas.push({ y: arco.y - 1, dibujar: () => dibujarSeto(ctx) });
+  cosas.push({ y: arco.y, dibujar: () => dibujarArco(ctx) });
+  cosas.push({ y: fuente.y + 10, dibujar: () => dibujarFuente(ctx) });
+  cosas.push({ y: puesto.y, dibujar: () => dibujarPuesto(ctx) });
+  cosas.push({ y: cartelBosque.y, dibujar: () => dibujarCartelBosque(ctx) });
+  for (const e of edificios)   cosas.push({ y: e.y + e.alto, dibujar: () => dibujarEdificio(ctx, e) });
+  for (const a of arboles)     cosas.push({ y: a.y, dibujar: () => dibujarArbol(ctx, a) });
+  for (const f of faroles)     cosas.push({ y: f.y, dibujar: () => dibujarFarol(ctx, f) });
+  for (const b of bancos)      cosas.push({ y: b.y, dibujar: () => dibujarBanco(ctx, b) });
+  for (const s of estandartes) cosas.push({ y: s.y, dibujar: () => dibujarEstandarte(ctx, s) });
+  for (const a of arbustos)    cosas.push({ y: a.y, dibujar: () => dibujarArbusto(ctx, a) });
+  if (juegoIniciado) {
+    cosas.push({ y: mascota.y, dibujar: () => dibujarMascota(ctx, mascota) });
+    cosas.push({ y: jugador.y, dibujar: () => { const dir = direccionLuna();
+      if (dir === 'arriba') dibujarArmaEnMano(ctx, jugador.x, jugador.y, null, dir);
+      dibujarPersonaje(ctx, jugador.x, jugador.y, jugador.conjunto, ALTO_PERSONAJE, true, null, dir);
+      if (dir !== 'arriba') dibujarArmaEnMano(ctx, jugador.x, jugador.y, null, dir); } });
+    for (const paquete of paquetesMunicion) if (paquete.escena === 'plaza' && !paquete.recogido)
+      cosas.push({ y: paquete.y, dibujar: () => dibujarPaquete(ctx, paquete) });
+    for (const o of red.otros.values()) if (o.escena === 'plaza') {          // otras jugadoras REALES de la sala
+      cosas.push({ y: o.mascota.y, dibujar: () => dibujarMascota(ctx, o.mascota) });
+      cosas.push({ y: o.y, dibujar: () => dibujarOtra(ctx, o) });
+    }
+  }
+  cosas.sort((a, b) => a.y - b.y);
+  for (const cosa of cosas) cosa.dibujar();
+
+  dibujarBanderines(ctx);
+  dibujarLuciernagas(ctx);
+  if (juegoIniciado) {
+    dibujarNombre(ctx, jugador.nombre, jugador.x, jugador.y - ALTO_PERSONAJE - 14);
+    dibujarBurbuja(ctx, jugador, jugador.x, jugador.y - ALTO_PERSONAJE - 28);
+    for (const o of red.otros.values()) if (o.escena === 'plaza') {
+      dibujarNombre(ctx, o.nombre + (o.conectado ? '' : ' ⚠'), o.x, o.y - ALTO_PERSONAJE - 14);
+      dibujarBurbuja(ctx, o, o.x, o.y - ALTO_PERSONAJE - 28);
+    }
+  }
+
+  // marco de la pantalla: luz suave, glicinas arriba y pétalos
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  dibujarMarco(ctx);
+  moverYDibujarPetalos(ctx, dt);
+}
+
+let ultimo = performance.now();
+function bucle(ahora) {
+  const dtReal = Math.min(0.05, (ahora - ultimo) / 1000);  // segundos reales desde el cuadro anterior
+  ultimo = ahora;
+  relojReal += dtReal;
+  let dt = dtReal * escalaTiempo;                          // cámara lenta
+  if (pausaImpacto > 0) { pausaImpacto = Math.max(0, pausaImpacto - dtReal); dt = 0; }   // pausa de impacto
+  tiempo += dt;
+  if (juegoIniciado) {
+    if (!remate.activo) {
+      moverJugador(dt);
+      moverMascota(dt);
+      revisarMunicion();
+    }
+    if (escena === 'bosque') { actualizarRemate(dtReal, dt); actualizarCombate(dt); }
+    moverOtros(dtReal);
+    enviarEstado();
+  }
+  dibujar(dt, dtReal);
+  if (panelEstilo.classList.contains('abierto')) dibujarVistaPrevia();
+  requestAnimationFrame(bucle);
+}
+requestAnimationFrame(bucle);
+</script>
+</body>
+</html>
