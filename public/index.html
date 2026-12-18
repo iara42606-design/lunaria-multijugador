@@ -418,7 +418,7 @@
   <button class="secundario" id="btnSalirSala">Salir de la sala</button>
 </div>
 
-<div id="ayuda">WASD: caminar · 1, 2, 3: ropa · Q: cambiar arma</div>
+<div id="ayuda">WASD: caminar · 1 a 6: ropa · Q: cambiar arma</div>
 <div id="aviso"></div>
 <div id="joystick"><div id="palanca"></div></div>
 
@@ -453,6 +453,23 @@ const CONJUNTOS = [
     } },
   { nombre: 'Guardabosque', imagen: 'assets/personajes/luna-guardabosque.png', cara: { x: 222, y: 225, tamano: 330 } },
   { nombre: 'Aventurera',   imagen: 'assets/personajes/luna-aventurera.png',   cara: { x: 290, y: 232, tamano: 330 } },
+  // PERSONAJES CON ARMA PROPIA: llevan su arma dibujada, así que no se les agrega la espada en la mano.
+  // Al atacar con la espada (y en el remate cinematográfico) usan sus 6 poses de pelea.
+  { nombre: 'Caballero Estelar', imagen: 'assets/personajes/pj-martillo.png', cara: { x: 268, y: 200, tamano: 270 }, armaPropia: true,
+    animEspada: {
+      derecha:   [1, 2, 3, 4, 5, 6].map(n => `assets/poses/pj-martillo-${n}.png`),
+      izquierda: [1, 2, 3, 4, 5, 6].map(n => `assets/poses/pj-martillo-izq-${n}.png`),
+    } },
+  { nombre: 'Lancera Rosa', imagen: 'assets/personajes/pj-lanza.png', cara: { x: 226, y: 205, tamano: 270 }, armaPropia: true,
+    animEspada: {
+      derecha:   [1, 2, 3, 4, 5, 6].map(n => `assets/poses/pj-lanza-${n}.png`),
+      izquierda: [1, 2, 3, 4, 5, 6].map(n => `assets/poses/pj-lanza-izq-${n}.png`),
+    } },
+  { nombre: 'Arquero del Bosque', imagen: 'assets/personajes/pj-arco.png', cara: { x: 236, y: 180, tamano: 270 }, armaPropia: true,
+    animEspada: {
+      derecha:   [1, 2, 3, 4, 5, 6].map(n => `assets/poses/pj-arco-${n}.png`),
+      izquierda: [1, 2, 3, 4, 5, 6].map(n => `assets/poses/pj-arco-izq-${n}.png`),
+    } },
 ];
 
 // Tamaño del personaje en la plaza (alto en píxeles del mapa). El ancho se calcula
@@ -1538,7 +1555,7 @@ function volverALaPlaza() {
   combate.estado = 'fuera';
   ocultarResultado();
   document.body.classList.remove('enBosque');
-  document.getElementById('ayuda').textContent = 'WASD: caminar · 1, 2, 3: ropa · Q: cambiar arma';
+  document.getElementById('ayuda').textContent = 'WASD: caminar · 1 a 6: ropa · Q: cambiar arma';
   jugador.x = arco.x; jugador.y = arco.y + 60; jugador.congelado = false;
   jugador.vida = COMBATE.luna.vidaMax;
   mascota.x = jugador.x - 34; mascota.y = jugador.y + 10;
@@ -1952,8 +1969,10 @@ function dibujarEscenaBosque(dt, dtReal) {
     ctx.globalAlpha = protegida && Math.floor(tiempo * 12) % 2 ? 0.35 : 1;   // titila mientras está protegida
     const dir = direccionLuna(), lx = jugador.x + pose.dx, ly = jugador.y + pose.dy;
     const animE = CONJUNTOS[jugador.conjunto].animEspada;
-    if (jugador.anim && jugador.anim.arma === 'espada' && animE && animE[dir]) {
-      if (dibujarImagenLuna(ctx, lx, ly, animE[dir][cuadroEspada(pose.p)])) { ctx.globalAlpha = 1; return; }
+    if (jugador.anim && jugador.anim.arma === 'espada' && animE) {
+      // si ataca hacia arriba o abajo, se usa la pelea de perfil del lado hacia donde apunta
+      const dirAnim = animE[dir] ? dir : (Math.cos(jugador.anim.ang) >= 0 ? 'derecha' : 'izquierda');
+      if (animE[dirAnim] && dibujarImagenLuna(ctx, lx, ly, animE[dirAnim][cuadroEspada(pose.p)])) { ctx.globalAlpha = 1; return; }
     }
     const tienePose = !!(pose.nombre && CONJUNTOS[jugador.conjunto].poses && CONJUNTOS[jugador.conjunto].poses[pose.nombre]);
     if (dir === 'arriba' && !tienePose) dibujarArmaEnMano(ctx, lx, ly, pose, dir);      // de espaldas: el arma queda detrás
@@ -2343,8 +2362,9 @@ function datosPistola(x, y, pose, mano = 30) {
 }
 
 // Dibuja el arma que Luna tiene en la mano, según su pose
-function dibujarArmaEnMano(c, x, y, pose, dir = 'abajo') {
+function dibujarArmaEnMano(c, x, y, pose, dir = 'abajo', numConjunto = jugador.conjunto) {
   pose = pose || { arma: jugador.arma, fase: 'quieta', p: 0, ang: 0 };
+  if (pose.arma === 'espada' && CONJUNTOS[numConjunto] && CONJUNTOS[numConjunto].armaPropia) return;   // ya tiene su arma dibujada
   const mano = separacionMano(dir);
   if (pose.fase === 'quieta' && dir !== 'abajo' && dir !== 'arriba') pose = { ...pose, ang: dir === 'derecha' ? 0 : Math.PI, quietaLado: true };
   const A = ARMAS[pose.arma], img = cargarImagen(A.imagen);
@@ -3071,9 +3091,9 @@ function dibujarOtra(c, o) {
   c.save();
   if (!o.conectado) c.globalAlpha = 0.5;          // se está reconectando
   const dir = o.dir;
-  if (dir === 'arriba') dibujarArmaEnMano(c, o.x, o.y, { arma: o.apariencia.arma, fase: 'quieta', p: 0, ang: 0 }, dir);
+  if (dir === 'arriba') dibujarArmaEnMano(c, o.x, o.y, { arma: o.apariencia.arma, fase: 'quieta', p: 0, ang: 0 }, dir, o.apariencia.conjunto);
   dibujarPersonaje(c, o.x, o.y, o.apariencia.conjunto, ALTO_PERSONAJE, true, null, dir);
-  if (dir !== 'arriba') dibujarArmaEnMano(c, o.x, o.y, { arma: o.apariencia.arma, fase: 'quieta', p: 0, ang: 0 }, dir);
+  if (dir !== 'arriba') dibujarArmaEnMano(c, o.x, o.y, { arma: o.apariencia.arma, fase: 'quieta', p: 0, ang: 0 }, dir, o.apariencia.conjunto);
   c.restore();
 }
 
