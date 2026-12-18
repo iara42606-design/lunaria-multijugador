@@ -198,6 +198,65 @@
     background: var(--lila-suave); border: 2px solid #ddd0ee; border-radius: 14px; padding: 9px; cursor: pointer;
   }
   body.enBosque #ayuda { bottom: 78px; right: 130px; }
+
+  /* ---------- Posada Lunar ---------- */
+  body.enPosada #btnVolver { display: block; right: 112px; }
+  body.enPosada #barraArmas, body.enPosada #btnAtacar, body.enPosada #mensajeEspada { display: none !important; }
+  #panelMapa .destino { margin-top: 10px; }
+  .dialogoPosada {
+    display: none; position: fixed; left: 50%; transform: translateX(-50%); bottom: 82px; z-index: 9;
+    width: min(560px, calc(100% - 20px)); padding: 12px 14px;
+    background: linear-gradient(#fbf6ef, #f4ebdf); border-color: var(--dorado);
+  }
+  .dialogoPosada.abierto { display: flex; }
+  #dialogoCelia { gap: 12px; align-items: flex-end; }
+  #caraCelia { width: 108px; height: 137px; object-fit: contain; object-position: bottom; flex: none;
+    background: radial-gradient(circle at 50% 70%, #f3e3ff, #e2cdf5); border-radius: 18px; border: 2px solid var(--dorado); }
+  #dialogoCelia .cuerpo { flex: 1; min-width: 0; }
+  #dialogoCelia .quien { font-family: "Cinzel Decorative", Georgia, serif; color: #6c4fb3; font-size: 17px; }
+  #textoCelia { margin: 4px 0 8px; font-size: 15.5px; line-height: 1.4; font-weight: 700; min-height: 44px; }
+  .botones { display: flex; flex-wrap: wrap; gap: 6px; }
+  .botones button, #accionesPosada button, .bebida button {
+    font: inherit; font-weight: 800; font-size: 14px; border-radius: 14px; padding: 8px 14px; cursor: pointer;
+    color: #fff7e6; background: linear-gradient(#8d6fd6, #6c4fb3); border: 2px solid var(--dorado); box-shadow: 0 3px 0 #523a92;
+  }
+  .botones button.suave, #accionesPosada button.suave { color: var(--violeta-oscuro); background: var(--lila-suave); border-color: #ddd0ee; box-shadow: 0 3px 0 #d3c3ea; }
+  .botones button:active, #accionesPosada button:active, .bebida button:active { transform: translateY(2px); box-shadow: none; }
+  #accionesPosada button:disabled { opacity: .5; cursor: default; }
+  #accionesPosada button.prendido { background: linear-gradient(#e9c97f, #c99a45); color: #4e3772; }
+  #menuBebidas { flex-direction: column; align-items: center; text-align: center; max-height: calc(100% - 170px); overflow-y: auto; }
+  #menuBebidas .cerrar { position: absolute; top: 8px; right: 10px; width: 30px; height: 30px; border-radius: 50%; border: none;
+    background: var(--lila-suave); color: var(--violeta-oscuro); font-size: 16px; font-weight: 800; cursor: pointer; }
+  #listaBebidas { width: 100%; margin-top: 8px; }
+  .bebida { display: flex; align-items: center; gap: 12px; padding: 6px 8px; border-bottom: 1px dashed #e0cfb5; text-align: left; }
+  .bebida img { width: 58px; height: 58px; object-fit: contain; flex: none; }
+  .bebida .info { flex: 1; }
+  .bebida b { display: block; font-family: "Cinzel Decorative", Georgia, serif; font-size: 16px; color: #4e3772; }
+  .bebida small { color: #8a76a8; font-weight: 800; }
+  .bebida.pedida { background: #efe4fb; border-radius: 12px; }
+  #accionesPosada { display: none; position: fixed; left: 50%; transform: translateX(-50%); bottom: 82px; z-index: 7;
+    gap: 6px; flex-wrap: wrap; justify-content: center; width: min(560px, calc(100% - 20px)); }
+  #accionesPosada.visible { display: flex; }
+  #accionesPosada .titulo { width: 100%; text-align: center; font-weight: 800; font-size: 13px; color: #fff7e6;
+    text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+  #chipPedido { display: none; position: fixed; top: 92px; left: 10px; z-index: 6; align-items: center; gap: 6px;
+    padding: 4px 12px 4px 6px; border-radius: 999px; background: rgba(251,246,239,.94); border: 2px solid var(--dorado);
+    font-weight: 800; font-size: 13px; }
+  #chipPedido img { width: 30px; height: 30px; object-fit: contain; }
+  body.enPosada #chipPedido.visible { display: flex; }
+  @media (max-width: 600px) {
+    .dialogoPosada, #accionesPosada { bottom: 76px; }
+    #caraCelia { width: 84px; height: 107px; }
+    #textoCelia { font-size: 14px; }
+    .botones button, #accionesPosada button { padding: 7px 11px; font-size: 13px; }
+    body.enPosada #btnVolver { top: 132px; bottom: auto; right: 12px; }
+  }
+  body.enPosada.sentada #joystick { display: none !important; }   /* sentada no se camina */
+  @media (max-width: 699px) {
+    /* en el celular, dentro de la posada los paneles (chat, ropa, mapa) van abajo y la cámara encuadra arriba */
+    body.enPosada .panel { top: auto; bottom: 76px; left: 8px; right: 8px; width: auto; max-height: 46vh; overflow-y: auto; }
+    body.enPosada.conPanel #accionesPosada { display: none !important; }
+  }
   #btnAtacar .nucleo img { height: 40px; max-width: 56px; object-fit: contain; filter: drop-shadow(0 1px 2px rgba(0,0,0,.3)); }
   #barraArmas { display: none; position: fixed; right: 128px; bottom: 132px; gap: 6px; z-index: 6; }
   body.jugando #barraArmas { display: flex; }
@@ -234,7 +293,7 @@
     position: fixed; top: 14px; right: 12px; z-index: 8; width: 42px; height: 42px; border-radius: 50%;
     border: 2px solid var(--borde); background: var(--crema); font-size: 20px; cursor: pointer;
   }
-  body.enBosque #btnVolver { right: 62px; }
+  body.enBosque #btnVolver { right: 112px; }   /* deja lugar a los botones 🎵 y ⚙️ */
   .opcion-fila { display: flex; gap: 10px; align-items: center; text-align: left; margin: 14px 4px 0; font-weight: 800; font-size: 14px; cursor: pointer; }
   .opcion-fila input { width: 20px; height: 20px; accent-color: var(--violeta); }
   .opcion-fila select { font: inherit; font-size: 14px; padding: 4px 8px; border-radius: 10px; border: 2px solid #ddd0ee; color: var(--violeta-oscuro); }
@@ -358,7 +417,7 @@
   <button id="btnAmigos">
     <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="8" r="3.2"/><circle cx="16.5" cy="9" r="2.6"/><path d="M2.5 20c0-4 3-6.5 6.5-6.5s6.5 2.5 6.5 6.5z"/><path d="M14.5 20c.2-2.6-.6-4.3-1.6-5.4 1-.6 2.2-.9 3.6-.9 3 0 5 2.2 5 6.3z"/></svg>Chat<span class="pronto" id="noLeidos" style="display:none">0</span></button>
   <button id="btnMapa">
-    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a6.5 6.5 0 0 0-6.5 6.5C5.5 14 12 22 12 22s6.5-8 6.5-13.5A6.5 6.5 0 0 0 12 2zm0 9a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>Mapa<span class="pronto">pronto</span></button>
+    <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a6.5 6.5 0 0 0-6.5 6.5C5.5 14 12 22 12 22s6.5-8 6.5-13.5A6.5 6.5 0 0 0 12 2zm0 9a2.5 2.5 0 1 1 0-5 2.5 2.5 0 0 1 0 5z"/></svg>Mapa</button>
 </nav>
 
 <!-- Panel "Tu estilo" -->
@@ -427,6 +486,34 @@
   </form>
   <button class="secundario" id="btnSalirSala">Salir de la sala</button>
 </div>
+
+<!-- Panel del mapa -->
+<div class="panel tarjeta" id="panelMapa">
+  <button class="cerrar" data-cerrar>✕</button>
+  <div class="cinta">Mapa de Lunaria</div>
+  <button class="grande destino" data-destino="plaza">🏡 La plaza</button>
+  <button class="grande destino" data-destino="posada">🌙 Posada Lunar</button>
+  <button class="grande destino" data-destino="bosque">🌲 El bosque de Zarzor</button>
+  <p>Podés volver a la plaza cuando quieras.</p>
+</div>
+
+<!-- POSADA LUNAR: diálogo con Celia, menú de bebidas y acciones de la mesa -->
+<div id="dialogoCelia" class="tarjeta dialogoPosada" role="dialog" aria-label="Celia">
+  <img id="caraCelia" alt="Celia">
+  <div class="cuerpo">
+    <b class="quien">Celia</b>
+    <p id="textoCelia"></p>
+    <div class="botones" id="botonesCelia"></div>
+  </div>
+</div>
+<div id="menuBebidas" class="tarjeta dialogoPosada" role="dialog" aria-label="Menú de la posada">
+  <button class="cerrar" id="cerrarMenuBebidas" aria-label="Cerrar menú">✕</button>
+  <div class="cinta">Menú · Todo gratis</div>
+  <div id="listaBebidas"></div>
+  <p class="nota">Las bebidas son objetos del juego y son gratis: no se descuentan monedas.</p>
+</div>
+<div id="accionesPosada"></div>
+<div id="chipPedido"></div>
 
 <div id="ayuda">WASD: caminar · 1 a 6: ropa · Q: cambiar arma</div>
 <div id="aviso"></div>
@@ -1094,13 +1181,25 @@ function moverJugador(dt) {
   const largo = Math.hypot(vx, vy);
   if (largo > 1) { vx /= largo; vy /= largo; } // en diagonal no corre más rápido
   jugador.caminando = largo > 0.15;
+  if (escena === 'posada' && posada.silla) {
+    if (posada.fase !== 'acercando') { jugador.caminando = false; return; }     // sentada: no camina
+    if (largo > 0.15) { levantarse(true, true); return; }                      // tomó el control: cancela
+    const s = sillaPorId(posada.silla);                                        // camina sola hasta la silla
+    const ruta = posada.ruta && posada.ruta.length ? posada.ruta : [s.parado];
+    let obj = ruta[0], dx = obj.x - jugador.x, dy = obj.y - jugador.y, d = Math.hypot(dx, dy);
+    if (d < 6 && ruta.length > 1) { ruta.shift(); obj = ruta[0]; dx = obj.x - jugador.x; dy = obj.y - jugador.y; d = Math.hypot(dx, dy); }
+    if (d < 6) { llegarASilla(); return; }
+    vx = dx / d; vy = dy / d; jugador.caminando = true;
+  }
   if (!jugador.caminando || jugador.congelado) { jugador.caminando = false; return; }
 
   // Probamos moverse en X y en Y por separado: así "resbala" por las paredes.
-  const choca = escena === 'bosque' ? chocaEnBosque : chocaConAlgo;
+  const choca = escena === 'bosque' ? chocaEnBosque : escena === 'posada' ? chocaEnPosada : chocaConAlgo;
   tocoElBosque = false; saliDelBosque = false;
-  const nuevoX = jugador.x + vx * jugador.velocidad * dt;
-  const nuevoY = jugador.y + vy * jugador.velocidad * dt;
+  // en la posada los personajes se ven más grandes: caminan proporcionalmente más rápido
+  const vel = jugador.velocidad * (escena === 'posada' ? altoEnPosada(jugador.y) / ALTO_PERSONAJE : 1);
+  const nuevoX = jugador.x + vx * vel * dt;
+  const nuevoY = jugador.y + vy * vel * dt;
   if (!choca(nuevoX, jugador.y)) jugador.x = nuevoX;
   if (!choca(jugador.x, nuevoY)) jugador.y = nuevoY;
   if (tocoElBosque) { entrarAlBosque(); return; }      // cruzó el arco
@@ -1181,10 +1280,14 @@ function dibujarNombre(c, nombre, x, y) {
    LA MASCOTA: sigue al personaje y se dibuja (gatito o zorrito).
    ===================================================================== */
 function moverMascota(dt) {
-  const dx = jugador.x - mascota.x;
-  const dy = (jugador.y + 6) - mascota.y;
+  // en la posada, con la dueña en la silla, se queda del lado de afuera (no se sube a la silla)
+  let ox = jugador.x, oy = jugador.y;
+  const sillaM = escena === 'posada' && posada.silla && posada.fase !== 'acercando' ? sillaPorId(posada.silla) : null;
+  if (sillaM) { ox = sillaM.parado.x + (sillaM.mira === 'derecha' ? -40 : 40); oy = sillaM.parado.y + 10; }
+  const dx = ox - mascota.x;
+  const dy = (oy + 6) - mascota.y;
   const d = Math.hypot(dx, dy);
-  const distanciaComoda = 44;   // a esta distancia se queda tranquila
+  const distanciaComoda = sillaM ? 4 : 44;   // a esta distancia se queda tranquila
 
   if (d > distanciaComoda) {
     // cuanto más lejos está, más rápido camina (con un máximo)
@@ -1236,6 +1339,7 @@ addEventListener('keydown', (e) => {
   }
   if (k === 'escape') cerrarPaneles();
   if (k === 'q' && !e.repeat) { siguienteArma(); return; }
+  if (k === 'e' && !e.repeat && escena === 'posada') { interactuarEnPosada(); return; }
   if (k === ' ') {
     if (document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.blur();
     if (!e.repeat) atacar();
@@ -1397,15 +1501,27 @@ function abrirPanel(panel, boton) {
   const yaAbierto = panel.classList.contains('abierto');
   cerrarPaneles();
   if (!yaAbierto) { panel.classList.add('abierto'); boton.classList.add('activo'); }
+  document.body.classList.toggle('conPanel', !!document.querySelector('.panel.abierto'));
 }
 function cerrarPaneles() {
   document.querySelectorAll('.panel').forEach(p => p.classList.remove('abierto'));
   document.querySelectorAll('#menu button').forEach(b => b.classList.remove('activo'));
+  document.body.classList.remove('conPanel');
 }
 const btnRopa = document.getElementById('btnRopa'), btnMascota = document.getElementById('btnMascota');
 btnRopa.onclick = () => abrirPanel(panelEstilo, btnRopa);
 btnMascota.onclick = () => abrirPanel(panelMascota, btnMascota);
-document.getElementById('btnMapa').onclick = () => mostrarAviso('🗺️ El mapa llega junto con el bosque');
+const btnMapa = document.getElementById('btnMapa');
+btnMapa.onclick = () => abrirPanel(document.getElementById('panelMapa'), btnMapa);
+document.querySelectorAll('#panelMapa .destino').forEach(b => b.onclick = () => {
+  cerrarPaneles();
+  if (remate.activo) return;
+  const d = b.dataset.destino;
+  if (d === escena) { mostrarAviso('Ya estás acá ✨'); return; }
+  if (d === 'plaza') volverALaPlaza();
+  else if (d === 'bosque') entrarAlBosque();
+  else if (d === 'posada') entrarAPosada();
+});
 document.querySelectorAll('[data-cerrar]').forEach(b => b.onclick = cerrarPaneles);
 
 let temporizadorAviso;
@@ -1550,6 +1666,7 @@ let escena = 'plaza';
 
 function entrarAlBosque() {
   sonido.iniciar();
+  salirDePosada();
   salirDePrueba();
   escena = 'bosque';
   cerrarPaneles();
@@ -1560,6 +1677,7 @@ function entrarAlBosque() {
 }
 
 function volverALaPlaza() {
+  salirDePosada();
   reiniciarCine();
   salirDePrueba();
   escena = 'plaza';
@@ -1593,6 +1711,7 @@ function reiniciarCombate() {
 // Acá solo se EMPIEZA la animación. El daño y la bala se aplican en momentoActivo() (cine.js).
 let ultimoAvisoBalas = -10;
 function atacar() {
+  if (escena === 'posada') return;           // en la posada no se pelea
   if (escena !== 'bosque' || combate.estado !== 'peleando' || remate.activo) return;
   const A = ARMAS[jugador.arma];
   if (jugador.anim) return;                                       // un ataque por vez
@@ -3258,6 +3377,747 @@ document.getElementById('btnOpciones').onclick = () => abrirPanel(document.getEl
 
 
 /* =====================================================================
+   ARCHIVO FUTURO: js/posada.js
+   LA POSADA LUNAR: fondo ilustrado, Celia, menú de bebidas y mesas.
+   Todas las medidas están en píxeles del fondo (1270 × 850).
+   ===================================================================== */
+const POSADA = {
+  fondo: 'assets/posada/posada-fondo.jpg', ancho: 1270, alto: 850,
+  entrada: { x: 960, y: 775 },
+  // Piso por donde se puede caminar (polígono) y lo que no se puede atravesar (mesas con sillas)
+  piso: [[165, 525], [240, 470], [460, 446], [640, 424], [1030, 424], [1050, 472], [1262, 482], [1262, 690],
+         [1196, 700], [1180, 848], [250, 848], [190, 760], [160, 700]],
+  obstaculos: [
+    // (zonas del PISO que ocupan patas y pies de mesa: así no se camina "a través" de los muebles)
+    { x: 590, y: 520, rx: 135, ry: 50 },    // mesa del medio con sus dos sillas
+    { x: 475, y: 630, rx: 55, ry: 38 },     // silla suelta adelante de la mesa del medio
+    { x: 1085, y: 590, rx: 160, ry: 45 },   // mesa de la derecha con sus sillas
+    { x: 575, y: 790, rx: 255, ry: 75 },    // mesa de adelante con sus sillas
+  ],
+  // Celia: su dibujo original, recortado a la altura de la barra (tapa a la camarera pintada)
+  celia: { imagen: 'assets/posada/celia.png', centroX: 922, arriba: 182, escala: 0.58, barraY: 318,
+           toque: { x0: 830, y0: 175, x1: 1010, y1: 330 } },
+};
+// Alto de un personaje parado según qué tan "adelante" está (perspectiva del dibujo)
+function altoEnPosada(y) { return Math.max(105, 165 + (y - 620) * 0.29); }
+
+const BEBIDAS = {
+  cerveza:     { nombre: 'Cerveza',         imagen: 'assets/posada/bebida-cerveza.png' },
+  jugo:        { nombre: 'Jugo de naranja', imagen: 'assets/posada/bebida-jugo.png' },
+  chocolatada: { nombre: 'Chocolatada',     imagen: 'assets/posada/bebida-chocolatada.png' },
+  limonada:    { nombre: 'Limonada',        imagen: 'assets/posada/bebida-limonada.png' },
+  te:          { nombre: 'Té',              imagen: 'assets/posada/bebida-te.png' },
+};
+
+// SILLAS: cada una coincide con una silla o banqueta DIBUJADA en el fondo (medidas en píxeles del fondo).
+//   x, y   = centro del almohadón / de la banqueta: ahí se apoya la cadera
+//   piso   = donde apoyan las patas (ordena quién tapa a quién y da la escala)
+//   parado = lugar libre al costado: se llega caminando y desde ahí se sienta (y ahí queda al levantarse)
+//   mira   = hacia dónde está orientada la silla: 'derecha', 'izquierda' o 'frente' (banquetas sin respaldo)
+//   toque  = rectángulo que cubre la silla dibujada
+// Las dos sillas de la mesa de adelante (abajo de todo) NO se usan: quedan pegadas al borde inferior y
+// el menú las taparía. Ver SILLAS_DECORADAS.
+const SILLAS = [
+  { id: 'medio-izq',   x: 508,  y: 489, piso: 550, mira: 'derecha',   parado: { x: 430, y: 515 },  toque: { x0: 458, y0: 405, x1: 552, y1: 552 } },
+  { id: 'suelta',      x: 476,  y: 577, piso: 660, mira: 'derecha',   parado: { x: 395, y: 618 },  toque: { x0: 403, y0: 490, x1: 528, y1: 662 } },
+  { id: 'medio-der',   x: 668,  y: 497, piso: 565, mira: 'izquierda', parado: { x: 748, y: 520 },  toque: { x0: 628, y0: 410, x1: 724, y1: 566 } },
+  { id: 'der-izq',     x: 997,  y: 537, piso: 612, mira: 'derecha',   parado: { x: 915, y: 575 },  toque: { x0: 930, y0: 440, x1: 1046, y1: 614 } },
+  { id: 'der-der',     x: 1175, y: 550, piso: 620, mira: 'izquierda', parado: { x: 1255, y: 600 }, toque: { x0: 1128, y0: 462, x1: 1244, y1: 622 } },
+  { id: 'borde-izq',   x: 88,   y: 628, piso: 710, mira: 'izquierda', parado: { x: 190, y: 665 },  toque: { x0: 30, y0: 528, x1: 152, y1: 712 } },
+  { id: 'banqueta-1',  x: 686,  y: 347, piso: 422, mira: 'frente',    parado: { x: 686, y: 452 },  toque: { x0: 660, y0: 336, x1: 712, y1: 424 } },
+  { id: 'banqueta-2',  x: 757,  y: 347, piso: 425, mira: 'frente',    parado: { x: 757, y: 452 },  toque: { x0: 730, y0: 336, x1: 784, y1: 426 } },
+  { id: 'banqueta-3',  x: 1002, y: 355, piso: 435, mira: 'frente',    parado: { x: 1002, y: 462 }, toque: { x0: 975, y0: 344, x1: 1030, y1: 436 } },
+];
+const sillaPorId = (id) => SILLAS.find(s => s.id === id);
+// Sillas pintadas que no se usan (al tocarlas se explica por qué)
+const SILLAS_DECORADAS = [{ x0: 318, y0: 615, x1: 485, y1: 850 }, { x0: 668, y0: 615, x1: 835, y1: 850 }];
+
+// POSES SENTADAS, una por personaje (número de CONJUNTOS). Cada hoja: 6 cuadros alineados por las piernas.
+//   vista      = hacia dónde está dibujado: 'derecha' (3/4 a la derecha) o 'frente'. NO se espejan.
+//   asiento    = punto de la imagen que va sobre el almohadón (debajo de la cadera): fijo en todos los cuadros
+//   alto       = tamaño de la imagen respecto del personaje parado (calculado para que la cabeza mida igual)
+//   recipiente = bebida que ya está dibujada en sus manos (la taza violeta de la luna = chocolatada)
+// Cuadros: 1 reposo · 2 levanta · 3 acerca a la boca · 4 sorbo · 5 baja · 6 vuelve a reposo
+const cuadrosDe = (nombre) => [1, 2, 3, 4, 5, 6].map(n => `assets/posada/${nombre}-${n}.png`);
+const POSES_SENTADA = {
+  0: { quien: 'Luna', sentadx: 'sentada', recipiente: 'chocolatada', vistas: {
+    derecha:   { cuadros: cuadrosDe('luna-sentada'),     asiento: { x: 160, y: 372 }, alto: 0.97 },
+    izquierda: { cuadros: cuadrosDe('luna-izq-sentada'), asiento: { x: 135, y: 374 }, alto: 0.965 } } },
+  3: { quien: 'Teo',  sentadx: 'sentado', recipiente: 'chocolatada', vistas: {
+    frente:    { cuadros: cuadrosDe('teo-sentado'),      asiento: { x: 85,  y: 366 }, alto: 0.93 },
+    izquierda: { cuadros: cuadrosDe('teo-izq-sentado'),  asiento: { x: 150, y: 369 }, alto: 0.93 } } },
+  4: { quien: 'Alba', sentadx: 'sentada', recipiente: 'chocolatada', vistas: {
+    frente:    { cuadros: cuadrosDe('alba-sentado'),     asiento: { x: 170, y: 388 }, alto: 0.875 } } },
+  5: { quien: 'Milo', sentadx: 'sentado', recipiente: 'chocolatada', vistas: {
+    derecha:   { cuadros: cuadrosDe('milo-sentado'),     asiento: { x: 150, y: 366 }, alto: 0.87 } } },
+  1: { quien: 'Guardabosque', sentadx: 'sentada', recipiente: 'chocolatada', vistas: {
+    izquierda: { cuadros: cuadrosDe('luna-izq-guardabosque-sentada'), asiento: { x: 138, y: 380 }, alto: 0.941 } } },
+  2: { quien: 'Aventurera',   sentadx: 'sentada', recipiente: 'chocolatada', vistas: {
+    izquierda: { cuadros: cuadrosDe('luna-izq-aventurera-sentada'),   asiento: { x: 156, y: 382 }, alto: 0.915 } } },
+  // Faltan: Guardabosque y Aventurera mirando a la derecha; Milo mirando a la izquierda; otros recipientes.
+};
+// ¿Hay dibujo para que este personaje se siente en esta silla con esta bebida? Devuelve la vista a usar (o null).
+// Primero la vista que coincide con la silla; si no hay, la de frente. En las banquetas sirve cualquiera.
+function poseSentadaDe(conjunto, silla, bebida) {
+  const p = POSES_SENTADA[conjunto];
+  if (!p || !silla || bebida !== p.recipiente) return null;
+  const orden = silla.mira === 'frente' ? ['frente', 'derecha', 'izquierda'] : [silla.mira, 'frente'];
+  for (const k of orden) if (p.vistas[k]) return p.vistas[k];
+  return null;
+}// Explica por qué no puede sentarse ahí (o null si puede)
+function motivoParaNoSentarse(conjunto, silla, bebida) {
+  const p = POSES_SENTADA[conjunto];
+  const nombre = CONJUNTOS[conjunto] ? CONJUNTOS[conjunto].nombre : 'Este personaje';
+  if (!p) return `Todavía falta el dibujo de ${nombre} sentado y tomando`;
+  if (!bebida) return 'Primero pedile algo a Celia (en la barra) ☕';
+  if (bebida !== p.recipiente) return `Falta el dibujo de ${p.quien} ${p.sentadx} con ${BEBIDAS[bebida].nombre.toLowerCase()}: por ahora se puede con chocolatada`;
+  if (!poseSentadaDe(conjunto, silla, bebida)) return `Esa silla mira para el otro lado y falta el dibujo de ${p.quien} ${p.sentadx} hacia allá`;
+  return null;
+}
+// Duración de cada cuadro del sorbo (segundos)
+const TIEMPOS_SORBO = [0.25, 0.4, 0.45, 1.0, 0.45, 0.55];
+
+// Lo que dice Celia (sus gestos: 1 sonríe · 2 habla · 3 sorpresa · 4 alegre · 5 se ríe · 6 brazos cruzados · 7 saluda · 8 muestra el menú)
+const CELIA_GESTOS = [1, 2, 3, 4, 5, 6, 7, 8].map(n => `assets/posada/celia-gesto-${n}.png`);
+const CELIA_CHARLA = [
+  ['Dicen que las luciérnagas del bosque brillan más fuerte cuando alguien se ríe cerca.', 5],
+  ['La chimenea nunca se apaga. La encendimos la primera noche de luna llena y desde entonces sigue ahí.', 2],
+  ['¿Viste las torres por la ventana? De noche parecen hechas de estrellas.', 3],
+  ['Si buscás un lugar tranquilo, la mesa de adelante tiene la mejor vista de la posada.', 4],
+  ['Yo me encargo de que nadie se vaya de acá con sed… ni con frío.', 6],
+  ['La chocolatada lleva un secreto de la casa. No te lo puedo contar, ¡pero se nota!', 5],
+];
+
+const posada = {
+  pedido: null,          // bebida elegida (una sola: cambiarla reemplaza la anterior)
+  silla: null,           // id de la silla reservada (desde que voy caminando hacia ella)
+  fase: null,            // null · 'acercando' · 'sentandose' · 'sentada' · 'levantandose'
+  faseT: 0,              // segundos en la fase actual
+  acercandoT: 0, ultimaDist: 0,
+  auto: false,           // sorbos automáticos
+  proximoSorbo: 0,
+  conversando: false,
+  anim: null,            // ciclo de sorbo en curso: { t }
+  charla: { t: 0, cuadro: 0, cambio: 0, gesto: 0 },
+  sillaElegida: null,    // silla tocada, esperando "Sentarse"
+  celiaHablando: 0,      // segundos en que la boca de Celia se mueve
+  gestoCelia: 1,
+  charlaCelia: 0,
+  semilla: Math.random() * 10,
+};
+try { const p = localStorage.getItem('lunaria-pedido'); if (BEBIDAS[p]) posada.pedido = p; } catch (e) {}
+
+const camaraPosada = { x: 0, y: 0, escala: 1, z: 1, fx: 0, fy: 0, zx: 0, zy: 0, lista: false };
+const asientosLocales = () => (enSala() ? red.asientos : (posada.silla ? { [posada.silla]: 'yo' } : {}));
+function sillaLibre(id) { const o = asientosLocales()[id]; return !o || o === red.yo || o === 'yo'; }
+
+function dentroDelPoligono(x, y, p) {
+  let dentro = false;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+    const [xi, yi] = p[i], [xj, yj] = p[j];
+    if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) dentro = !dentro;
+  }
+  return dentro;
+}
+function chocaEnPosada(x, y) {
+  if (!dentroDelPoligono(x, y, POSADA.piso)) return true;
+  for (const o of POSADA.obstaculos) if (((x - o.x) / o.rx) ** 2 + ((y - o.y) / o.ry) ** 2 < 1) return true;
+  return false;
+}
+// Busca el lugar libre más cercano (para pararse al dejar la silla)
+function lugarLibreCerca(x, y) {
+  for (let r = 0; r < 300; r += 12)
+    for (let a = 0; a < Math.PI * 2; a += Math.PI / 8) {
+      const px = x + Math.cos(a) * r, py = y + Math.sin(a) * r * 0.6 + r * 0.4;
+      if (!chocaEnPosada(px, py)) return { x: px, y: py };
+    }
+  return { ...POSADA.entrada };
+}
+
+// ---------- Entrar y salir ----------
+function entrarAPosada() {
+  if (remate.activo) return;
+  sonido.iniciar();
+  reiniciarCine(); salirDePrueba(); ocultarResultado();
+  combate.estado = 'fuera';
+  document.body.classList.remove('enBosque');
+  document.body.classList.add('enPosada');
+  escena = 'posada';
+  cerrarPaneles(); cerrarDialogosPosada();
+  jugador.x = POSADA.entrada.x; jugador.y = POSADA.entrada.y; jugador.congelado = false;
+  camaraPosada.lista = false;                    // la cámara arranca encuadrada, sin deslizarse
+  jugador.mirando = 'arriba'; jugador.anim = null;
+  jugador.vida = COMBATE.luna.vidaMax;
+  mascota.x = jugador.x - 50; mascota.y = jugador.y + 4;
+  document.getElementById('ayuda').textContent = 'WASD: caminar · E o tocá: hablar con Celia o sentarte';
+  actualizarPedidoHud(); actualizarAccionesPosada();
+  mostrarAviso('🌙 Bienvenida a la Posada Lunar');
+}
+// Se llama al ir a otro lugar: se levanta y cierra los diálogos
+function salirDePosada() {
+  if (escena !== 'posada') return;
+  if (posada.silla) levantarse(false, true);
+  cerrarDialogosPosada();
+  posada.sillaElegida = null;
+  document.body.classList.remove('enPosada');
+  actualizarAccionesPosada();
+}
+
+// ---------- Celia y el menú ----------
+const dialogoCelia = document.getElementById('dialogoCelia'), menuBebidas = document.getElementById('menuBebidas');
+function cerrarDialogosPosada() { dialogoCelia.classList.remove('abierto'); menuBebidas.classList.remove('abierto'); actualizarAccionesPosada(); }
+function celiaDice(texto, gesto, botones) {
+  menuBebidas.classList.remove('abierto');
+  document.getElementById('textoCelia').textContent = texto;
+  posada.gestoCelia = gesto; posada.celiaHablando = Math.min(2.2, 0.6 + texto.length * 0.025);
+  document.getElementById('caraCelia').src = CELIA_GESTOS[gesto - 1];
+  const caja = document.getElementById('botonesCelia'); caja.textContent = '';
+  for (const [texto2, accion, suave] of botones) {
+    const b = document.createElement('button'); b.textContent = texto2; if (suave) b.className = 'suave';
+    b.onclick = accion; caja.appendChild(b);
+  }
+  dialogoCelia.classList.add('abierto');
+  actualizarAccionesPosada();
+}
+const OPCIONES_CELIA = () => [['📜 Ver menú', verMenuBebidas], ['💬 Charlar', charlarConCelia, true], ['👋 Despedirme', despedirseDeCelia, true]];
+function hablarConCelia() {
+  if (escena !== 'posada') return;
+  celiaDice('¡Bienvenidos a la Posada Lunar! ¿Qué van a tomar hoy?', 4, OPCIONES_CELIA());
+}
+function charlarConCelia() {
+  const [texto, gesto] = CELIA_CHARLA[posada.charlaCelia++ % CELIA_CHARLA.length];
+  celiaDice(texto, gesto, OPCIONES_CELIA());
+}
+function despedirseDeCelia() {
+  celiaDice('¡Gracias por pasar! Acá vas a estar siempre bienvenida.', 7, []);
+  setTimeout(() => { if (escena === 'posada') { dialogoCelia.classList.remove('abierto'); actualizarAccionesPosada(); } }, 1600);
+}
+function verMenuBebidas() {
+  dialogoCelia.classList.remove('abierto');
+  posada.gestoCelia = 8;
+  const lista = document.getElementById('listaBebidas'); lista.textContent = '';
+  for (const [id, b] of Object.entries(BEBIDAS)) {
+    const fila = document.createElement('div'); fila.className = 'bebida' + (posada.pedido === id ? ' pedida' : '');
+    const img = document.createElement('img'); img.src = b.imagen; img.alt = '';
+    const info = document.createElement('div'); info.className = 'info';
+    const nombre = document.createElement('b'); nombre.textContent = b.nombre;
+    const precio = document.createElement('small'); precio.textContent = posada.pedido === id ? '✓ Tu pedido · gratis' : '🪙 0 monedas · gratis';
+    info.append(nombre, precio);
+    const boton = document.createElement('button'); boton.textContent = 'Pedir'; boton.onclick = () => pedirBebida(id);
+    fila.append(img, info, boton); lista.appendChild(fila);
+  }
+  menuBebidas.classList.add('abierto');
+  actualizarAccionesPosada();
+}
+document.getElementById('cerrarMenuBebidas').onclick = () => { menuBebidas.classList.remove('abierto'); actualizarAccionesPosada(); };
+
+function pedirBebida(id) {
+  if (!BEBIDAS[id]) return;
+  posada.pedido = id;                         // reemplaza el anterior: nunca se acumulan pedidos
+  posada.anim = null;
+  // si está sentada y para la nueva bebida no hay dibujo con ese vaso, se levanta (nunca se muestra otro recipiente)
+  const sillaActual = sillaPorId(posada.silla);
+  if (sillaActual && !poseSentadaDe(jugador.conjunto, sillaActual, id)) {
+    levantarse(true);
+    setTimeout(() => mostrarAviso(motivoParaNoSentarse(jugador.conjunto, sillaActual, id)), 1700);
+  }
+  try { localStorage.setItem('lunaria-pedido', id); } catch (e) {}
+  actualizarPedidoHud();
+  celiaDice('¡Acá está tu pedido! Que lo disfrutes', 4, [
+    ['🪑 Llevarla a una mesa', llevarAMesa],
+    ['🔄 Cambiar de bebida', verMenuBebidas, true],
+    ['✓ Listo', () => { dialogoCelia.classList.remove('abierto'); actualizarAccionesPosada(); }, true],
+  ]);
+  red.ultimoPaquete = '';
+}
+function llevarAMesa() {
+  dialogoCelia.classList.remove('abierto');
+  if (posada.silla) { actualizarAccionesPosada(); return; }
+  const libre = SILLAS.filter(s => sillaLibre(s.id) && !motivoParaNoSentarse(jugador.conjunto, s, posada.pedido))
+    .sort((a, b) => distancia(a.x, a.piso, jugador.x, jugador.y) - distancia(b.x, b.piso, jugador.x, jugador.y))[0];
+  if (!libre) {
+    const motivo = SILLAS.map(s => motivoParaNoSentarse(jugador.conjunto, s, posada.pedido)).find(m => m);
+    mostrarAviso(motivo && SILLAS.some(s => sillaLibre(s.id)) ? motivo : 'Asiento ocupado: no quedan sillas libres');
+    actualizarAccionesPosada(); return;
+  }
+  posada.sillaElegida = libre.id;
+  mostrarAviso('✨ Las sillas libres brillan: tocá una para sentarte');
+  actualizarAccionesPosada();
+}
+function actualizarPedidoHud() {
+  const chip = document.getElementById('chipPedido');
+  chip.textContent = '';
+  if (!posada.pedido) { chip.classList.remove('visible'); return; }
+  const img = document.createElement('img'); img.src = BEBIDAS[posada.pedido].imagen; img.alt = '';
+  const t = document.createElement('span'); t.textContent = 'Tu pedido: ' + BEBIDAS[posada.pedido].nombre;
+  chip.append(img, t); chip.classList.add('visible');
+}
+
+// ---------- Sillas ----------
+// Tocar una silla libre: camina hasta su costado y se sienta. Ocupada: "Asiento ocupado".
+function elegirSilla(s) {
+  if (posada.silla) return;
+  if (!sillaLibre(s.id)) { mostrarAviso('Asiento ocupado'); return; }
+  const motivo = motivoParaNoSentarse(jugador.conjunto, s, posada.pedido);
+  if (motivo) { mostrarAviso(motivo); return; }
+  posada.sillaElegida = null;
+  sentarse(s.id);
+}
+// CAMINO: para llegar a la silla rodeando mesas. Grilla de puntos libres + búsqueda A*.
+function tramoLibre(a, b) {
+  const d = distancia(a.x, a.y, b.x, b.y), pasos = Math.max(1, Math.ceil(d / 8));
+  for (let i = 1; i <= pasos; i++) {
+    const t = i / pasos;
+    if (chocaEnPosada(a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t)) return false;
+  }
+  return true;
+}
+let grillaPosada = null;
+function rutaEnPosada(desde, hasta) {
+  if (tramoLibre(desde, hasta)) return [hasta];
+  const P = 30;
+  if (!grillaPosada) {
+    grillaPosada = [];
+    for (let y = P / 2; y < POSADA.alto; y += P) for (let x = P / 2; x < POSADA.ancho; x += P)
+      if (!chocaEnPosada(x, y) && !chocaEnPosada(x + 8, y) && !chocaEnPosada(x - 8, y) && !chocaEnPosada(x, y + 6) && !chocaEnPosada(x, y - 6))
+        grillaPosada.push({ x, y });
+  }
+  const nodos = grillaPosada, n = nodos.length;
+  const cercanos = (p) => nodos.map((q, i) => [i, distancia(p.x, p.y, q.x, q.y)]).filter(([i, d]) => d < 90 && tramoLibre(p, nodos[i]));
+  const ini = cercanos(desde), fin = new Map(cercanos(hasta));
+  if (!ini.length || !fin.size) return [hasta];
+  const g = new Float64Array(n).fill(Infinity), de = new Int32Array(n).fill(-1), cerrado = new Uint8Array(n);
+  const abiertos = [];
+  for (const [i, d] of ini) { g[i] = d; abiertos.push(i); }
+  const h = (i) => distancia(nodos[i].x, nodos[i].y, hasta.x, hasta.y);
+  let meta = -1;
+  while (abiertos.length) {
+    let mejor = 0;
+    for (let k = 1; k < abiertos.length; k++) if (g[abiertos[k]] + h(abiertos[k]) < g[abiertos[mejor]] + h(abiertos[mejor])) mejor = k;
+    const i = abiertos.splice(mejor, 1)[0];
+    if (cerrado[i]) continue; cerrado[i] = 1;
+    if (fin.has(i)) { meta = i; break; }
+    for (let j = 0; j < n; j++) {
+      if (cerrado[j]) continue;
+      const d = distancia(nodos[i].x, nodos[i].y, nodos[j].x, nodos[j].y);
+      if (d > P * 1.5) continue;                                   // vecinos (8 direcciones)
+      if (g[i] + d < g[j] && tramoLibre(nodos[i], nodos[j])) { g[j] = g[i] + d; de[j] = i; abiertos.push(j); }
+    }
+  }
+  if (meta < 0) return [hasta];
+  const ruta = [hasta];
+  for (let i = meta; i >= 0; i = de[i]) ruta.unshift(nodos[i]);
+  // atajos: saltea puntos cuando se ve directo el siguiente
+  const lisa = []; let actual = desde, k = 0;
+  while (k < ruta.length) {
+    let lejos = k;
+    for (let m = ruta.length - 1; m > k; m--) if (tramoLibre(actual, ruta[m])) { lejos = m; break; }
+    lisa.push(ruta[lejos]); actual = ruta[lejos]; k = lejos + 1;
+  }
+  return lisa;
+}
+
+// SECUENCIA: elegir silla → (se reserva) → acercarse caminando → sentarse → reposo / tomar / conversar
+//            → levantarse → queda parada al costado de la silla, libre para caminar.
+const DURACION_SENTARSE = 0.7, DURACION_LEVANTARSE = 0.55;
+function sentarse(id) {
+  const s = sillaPorId(id); if (!s || posada.silla) return;
+  if (!sillaLibre(id)) { mostrarAviso('Asiento ocupado'); return; }
+  const motivo = motivoParaNoSentarse(jugador.conjunto, s, posada.pedido);
+  if (motivo) { mostrarAviso(motivo); return; }
+  const reservar = () => {
+    posada.silla = id; posada.sillaElegida = null; posada.anim = null; posada.conversando = false;
+    posada.fase = 'acercando'; posada.faseT = 0; posada.quieta = 0; posada.recalculo = false;
+    posada.ruta = rutaEnPosada({ x: jugador.x, y: jugador.y }, s.parado);
+    red.ultimoPaquete = ''; actualizarAccionesPosada();
+  };
+  if (enSala()) {
+    red.socket.emit('sentarse', { silla: id }, (r) => {
+      if (r && r.ok) { red.asientos[id] = red.yo; reservar(); }
+      else mostrarAviso(r && /ocupad/i.test(r.error || '') ? 'Asiento ocupado' : (r ? r.error : 'No se pudo reservar la silla'));
+    });
+  } else reservar();
+}
+// Llegó al costado de la silla: se da vuelta hacia la mesa y empieza a sentarse
+function llegarASilla() {
+  const s = sillaPorId(posada.silla); if (!s) return;
+  jugador.x = s.parado.x; jugador.y = s.parado.y; jugador.caminando = false;
+  jugador.mirando = 'lado'; jugador.lado = s.mira === 'derecha' ? 1 : -1;
+  posada.fase = 'sentandose'; posada.faseT = 0;
+  posada.proximoSorbo = tiempo + 4;
+  if (!poseSentadaDe(jugador.conjunto, s, posada.pedido))
+    mostrarAviso('🪑 Pose provisional: falta el dibujo sentado de este personaje con esta bebida');
+  red.ultimoPaquete = ''; actualizarAccionesPosada();
+}
+// inmediato = sin animación (al cancelar, al irse de la posada o si se perdió la silla)
+function levantarse(mostrar = true, inmediato = false) {
+  const s = sillaPorId(posada.silla); if (!s) return;
+  posada.anim = null; posada.conversando = false; posada.auto = false;
+  if (!inmediato && (posada.fase === 'sentada' || posada.fase === 'sentandose')) {
+    posada.fase = 'levantandose'; posada.faseT = 0;
+    red.ultimoPaquete = ''; if (mostrar) actualizarAccionesPosada();
+    return;                                   // termina en actualizarPosada()
+  }
+  liberarSilla(s);
+  if (mostrar) actualizarAccionesPosada();
+}
+function liberarSilla(s) {
+  posada.silla = null; posada.fase = null; posada.anim = null;
+  if (enSala() && red.socket) { red.socket.emit('levantarse'); if (red.asientos[s.id] === red.yo) delete red.asientos[s.id]; }
+  if (chocaEnPosada(jugador.x, jugador.y)) { const l = lugarLibreCerca(jugador.x, jugador.y); jugador.x = l.x; jugador.y = l.y; }
+  red.ultimoPaquete = '';
+}
+function tomarSorbo() {
+  if (!posada.silla || posada.fase !== 'sentada' || !posada.pedido || posada.anim) return;
+  posada.anim = { t: 0 };
+  posada.conversando = false;
+  if (enSala() && red.socket) red.socket.emit('accion', { tipo: 'tomar' });
+}
+
+// Botones de abajo según lo que está pasando
+function actualizarAccionesPosada() {
+  const caja = document.getElementById('accionesPosada'); caja.textContent = '';
+  document.body.classList.toggle('sentada', escena === 'posada' && !!posada.silla && posada.fase !== 'acercando');
+  const abiertos = dialogoCelia.classList.contains('abierto') || menuBebidas.classList.contains('abierto');
+  if (escena !== 'posada' || abiertos) { caja.classList.remove('visible'); return; }
+  const boton = (texto, accion, clase = '', deshabilitado = false) => {
+    const b = document.createElement('button'); b.textContent = texto; b.className = clase; b.disabled = deshabilitado;
+    b.onclick = () => { accion(); b.blur(); }; caja.appendChild(b);
+  };
+  if (posada.silla && posada.fase === 'acercando') {
+    const t = document.createElement('div'); t.className = 'titulo'; t.textContent = 'Yendo a la silla…'; caja.appendChild(t);
+    boton('Cancelar', () => levantarse(true, true), 'suave');
+  } else if (posada.silla && posada.fase !== 'sentada') {
+    caja.classList.remove('visible'); return;            // sentándose o levantándose: un instante sin botones
+  } else if (posada.silla) {
+    boton(posada.pedido ? '🥤 Tomar' : '🥤 Tomar (pedile algo a Celia)', tomarSorbo, '', !posada.pedido);
+    boton(posada.auto ? '⏱️ Sorbos automáticos: sí' : '⏱️ Sorbos automáticos: no',
+      () => { posada.auto = !posada.auto; posada.proximoSorbo = tiempo + 2; actualizarAccionesPosada(); },
+      posada.auto ? 'prendido' : 'suave', !posada.pedido);
+    boton(posada.conversando ? '💬 Dejar de conversar' : '💬 Conversar', () => {
+      posada.conversando = !posada.conversando; posada.anim = null;
+      if (posada.conversando && enSala()) abrirChat(false);
+      red.ultimoPaquete = ''; actualizarAccionesPosada();
+    }, posada.conversando ? 'prendido' : 'suave');
+    boton('🚶 Levantarse', () => levantarse(true), 'suave');
+  } else if (posada.sillaElegida) {
+    boton('🪑 Sentarse', () => sentarse(posada.sillaElegida));
+    boton('Cancelar', () => { posada.sillaElegida = null; actualizarAccionesPosada(); }, 'suave');
+  } else { caja.classList.remove('visible'); return; }
+  caja.classList.add('visible');
+}
+
+// ---------- Animación sentada (cada personaje con su propio reloj) ----------
+// actor: { anim, conversando, charla, semilla } · devuelve { cuadro (0-5), inclina, sube }
+function estadoSentado(actor, dt) {
+  const r = calcularCuadro(actor, dt);
+  // fundido corto entre un cuadro y el siguiente (mismo punto de cadera: no hay saltos)
+  const v = actor.vista || (actor.vista = { cuadro: r.cuadro, antes: r.cuadro, t: 1 });
+  if (v.cuadro !== r.cuadro) { v.antes = v.cuadro; v.cuadro = r.cuadro; v.t = 0; }
+  v.t += dt;
+  r.antes = v.antes; r.mezcla = Math.min(1, v.t / 0.14);
+  return r;
+}
+function calcularCuadro(actor, dt) {
+  const r = { cuadro: 0, inclina: 0, sube: Math.sin((tiempo + actor.semilla) * 1.7) * 0.6 };   // respira
+  if (actor.anim) {
+    actor.anim.t += dt;
+    let t = actor.anim.t, i = 0;
+    while (i < TIEMPOS_SORBO.length && t >= TIEMPOS_SORBO[i]) { t -= TIEMPOS_SORBO[i]; i++; }
+    if (i >= TIEMPOS_SORBO.length) actor.anim = null; else r.cuadro = i;
+    return r;
+  }
+  if (actor.conversando) {
+    const c = actor.charla;
+    c.t += dt;
+    if (c.t >= c.cambio) {                    // cambia de gesto cada tanto, con tiempos distintos
+      c.t = 0; c.cambio = 0.45 + Math.random() * 0.7;
+      const gestos = [0, 4, 5, 4, 0, 5];
+      c.cuadro = gestos[Math.floor(Math.random() * gestos.length)];
+    }
+    r.cuadro = c.cuadro;
+    r.inclina = Math.sin((tiempo + actor.semilla) * 2.4) * 0.025;   // pequeño movimiento de cabeza (inclina toda la figura)
+    r.sube += Math.abs(Math.sin((tiempo + actor.semilla) * 4.8)) * 1.2;
+  }
+  return r;
+}
+
+
+const curvaSuave = (t) => t * t * (3 - 2 * t);
+// Dibuja a alguien en su silla.
+//   u: 0 = parado al costado de la silla · 1 = sentado (los valores intermedios son la transición)
+//   (px, py): dónde está parado ahora (al costado de la silla)
+// Si existe la pose sentada de ese personaje + lado + recipiente, se usa; si no, el modo provisional.
+function dibujarEnSilla(c, actor, silla, conjunto, bebida, est, u, px, py) {
+  const p = poseSentadaDe(conjunto, silla, bebida);
+  const cuadro = p && cargarImagen(p.cuadros[est.cuadro]);
+  if (cuadro && cuadro.lista) {
+    const alto = altoEnPosada(silla.piso);
+    const k = (alto * p.alto) / cuadro.height;
+    // 1) se acerca a la silla y se da vuelta (todavía parada)
+    const mover = curvaSuave(Math.min(1, u / 0.7)), fundido = curvaSuave(Math.max(0, (u - 0.7) / 0.3));
+    const xParada = px + (silla.x - px) * mover, yParada = py + (silla.piso - 6 - py) * mover;
+    const parada = () => {
+      c.save(); c.globalAlpha *= 1 - fundido;
+      dibujarPersonaje(c, xParada, yParada, conjunto, altoEnPosada(yParada), true, null, silla.mira);
+      c.restore();
+    };
+    if (fundido <= 0) { parada(); return { cabeza: yParada - altoEnPosada(yParada), x: xParada }; }
+    // 2) sentada: la cadera queda fija sobre el almohadón; al sentarse baja apenas y se acomoda.
+    //    Durante el cambio, la pose sentada va opaca DEBAJO y la parada se desvanece ENCIMA (sin verse "fantasma").
+    const asentar = (1 - fundido) * 10;
+    const opaca = Math.min(1, fundido * 3);
+    const dibujarCuadro = (img, alfa) => {
+      if (!img || !img.lista || alfa <= 0) return;
+      c.save(); c.globalAlpha *= alfa;
+      c.translate(silla.x, silla.y - est.sube - asentar);
+      c.rotate(est.inclina);
+      c.imageSmoothingQuality = 'high';
+      c.drawImage(img, -p.asiento.x * k, -p.asiento.y * k, img.width * k, img.height * k);
+      c.restore();
+    };
+    if (est.mezcla < 1) dibujarCuadro(cargarImagen(p.cuadros[est.antes]), opaca);
+    dibujarCuadro(cuadro, opaca * (est.mezcla < 1 ? est.mezcla : 1));
+    if (fundido < 1) parada();
+    return { cabeza: silla.y - p.asiento.y * k, x: silla.x };
+  }
+  // ---- PROVISIONAL: falta el dibujo sentado de este personaje / lado / recipiente ----
+  // No se lo pone parado arriba de la silla ni se recorta: queda de pie al costado, mirando a la mesa,
+  // y la bebida está APOYADA en la mesa (no flota ni se pega a la mano).
+  const alto = altoEnPosada(py);
+  dibujarPersonaje(c, px, py, conjunto, alto, true, null, silla.mira);
+  if (u > 0) {
+    if (est.cuadro >= 2 && est.cuadro <= 4) {         // mientras "toma": un globito, sin mover nada del cuerpo
+      c.save(); c.font = `800 13px ${LETRA}`; c.textAlign = 'center';
+      const gx = px + (silla.mira === 'derecha' ? 1 : -1) * alto * 0.32, gy = py - alto * 0.78;   // al costado de la cara
+      c.fillStyle = 'rgba(255,248,236,.92)'; rectRedondeado(c, gx - 30, gy - 10, 60, 20, 10); c.fill();
+      c.fillStyle = '#6c4fb3'; c.fillText('glup ♪', gx, gy + 4); c.restore();
+    }
+    c.save(); c.font = `800 10px ${LETRA}`; c.textAlign = 'center';
+    const ey = py - alto * 0.2;
+    c.fillStyle = 'rgba(78,55,114,.85)'; rectRedondeado(c, px - 60, ey, 120, 17, 8); c.fill();
+    c.fillStyle = '#fff3dc'; c.fillText('provisional · sin pose sentada', px, ey + 12); c.restore();
+  }
+  return { cabeza: py - alto, x: px };
+}
+// Bebida apoyada en la mesa (solo en el modo provisional; la de Luna ya está dibujada en sus manos)
+function dibujarBebidaEnMesa(c, silla, conjunto, bebida, est) {
+  if (!bebida || !silla.mesa || poseSentadaDe(conjunto, silla, bebida)) return;
+  const ib = cargarImagen(BEBIDAS[bebida].imagen); if (!ib || !ib.lista) return;
+  const tam = altoEnPosada(silla.piso) * 0.15, alto = tam * ib.height / ib.width;
+  sombra(c, silla.mesa.x, silla.mesa.y, tam * 0.4, tam * 0.1);
+  c.drawImage(ib, silla.mesa.x - tam / 2, silla.mesa.y - alto, tam, alto);
+  if (est && est.cuadro >= 2 && est.cuadro <= 4) {     // brillito mientras "toma"
+    c.save(); c.globalAlpha = 0.5 + Math.sin(tiempo * 9) * 0.3; c.fillStyle = '#fff3c4';
+    circulo(c, silla.mesa.x + tam * 0.4, silla.mesa.y - alto - 4, 3); c.fill(); c.restore();
+  }
+}
+
+// ---------- Actualizar y dibujar la escena ----------
+function actualizarPosada(dt) {
+  if (posada.silla) {
+    posada.faseT += dt;
+    if (posada.fase === 'acercando') {
+      // si algo le corta el camino (una mesa), no se queda trabada: llega igual
+      const s = sillaPorId(posada.silla);
+      if (posada.ultimaPos && distancia(posada.ultimaPos.x, posada.ultimaPos.y, jugador.x, jugador.y) < 0.3) posada.quieta += dt;
+      else posada.quieta = 0;
+      posada.ultimaPos = { x: jugador.x, y: jugador.y };
+      if (posada.quieta > 0.6 || posada.faseT > 8) {           // trabada: recalcula el camino una vez
+        if (!posada.recalculo) { posada.recalculo = true; posada.quieta = 0; posada.ruta = rutaEnPosada({ x: jugador.x, y: jugador.y }, s.parado); }
+        else llegarASilla();
+      }
+      return;
+    }
+    if (posada.fase === 'sentandose' && posada.faseT >= DURACION_SENTARSE) {
+      posada.fase = 'sentada'; posada.faseT = 0; actualizarAccionesPosada();
+    }
+    if (posada.fase === 'levantandose' && posada.faseT >= DURACION_LEVANTARSE) {
+      liberarSilla(sillaPorId(posada.silla)); actualizarAccionesPosada(); return;
+    }
+    jugador.caminando = false;
+    // cambió de ropa/personaje estando sentada y no hay dibujo para esa combinación: se levanta (nunca se inventa)
+    if (posada.fase === 'sentada' && !poseSentadaDe(jugador.conjunto, sillaPorId(posada.silla), posada.pedido)) {
+      const motivo = motivoParaNoSentarse(jugador.conjunto, sillaPorId(posada.silla), posada.pedido);
+      levantarse(true); if (motivo) mostrarAviso(motivo); return;
+    }
+    if (posada.fase === 'sentada' && posada.auto && posada.pedido && !posada.anim && tiempo > posada.proximoSorbo) {
+      tomarSorbo(); posada.proximoSorbo = tiempo + 6 + Math.random() * 9;    // pausas distintas entre sorbos
+    }
+  }
+  if (posada.celiaHablando > 0) posada.celiaHablando -= dt;
+  // boca de Celia en el diálogo: alterna su gesto con "hablando" mientras dice la frase
+  const cara = document.getElementById('caraCelia');
+  if (dialogoCelia.classList.contains('abierto')) {
+    const habla = posada.celiaHablando > 0 && Math.floor(tiempo * 6) % 2 === 0 && posada.gestoCelia !== 7;
+    const ruta = CELIA_GESTOS[(habla ? 2 : posada.gestoCelia) - 1];
+    if (!cara.src.endsWith(ruta)) cara.src = ruta;
+  }
+}
+
+function dibujarCelia(c) {
+  const C = POSADA.celia, img = cargarImagen(C.imagen);
+  if (!img || !img.lista) return;
+  const resp = Math.sin(tiempo * 1.6) * 0.8;          // respira
+  const anchoD = img.width * C.escala * 0.5, altoCorte = C.barraY - C.arriba;
+  const fuenteAlto = altoCorte / (C.escala * 0.5);
+  c.drawImage(img, 0, 0, img.width, fuenteAlto, C.centroX - anchoD / 2, C.arriba + resp, anchoD, altoCorte - resp);
+}
+
+// Espacio de la pantalla que no tapan el perfil, el menú, los botones de la mesa, los diálogos ni los paneles
+function zonaLibrePosada(W, H) {
+  const z = { izq: 0, der: W, arriba: 86, abajo: H };
+  const caja = (el) => { if (!el) return null; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 ? r : null; };
+  for (const id of ['menu', 'accionesPosada', 'dialogoCelia', 'menuBebidas', 'joystick']) {
+    const r = caja(document.getElementById(id));
+    if (r && r.top > H * 0.35 && (id !== 'joystick' || W < 700)) z.abajo = Math.min(z.abajo, r.top - 8);
+  }
+  const r = caja(document.querySelector('.panel.abierto'));
+  if (r) {
+    if (W >= 700) z.der = Math.min(z.der, r.left - 10);
+    else if (r.top > H * 0.3) z.abajo = Math.min(z.abajo, r.top - 8);
+    else z.arriba = Math.max(z.arriba, r.bottom + 8);
+  }
+  return z;
+}
+// Caja (en el fondo) del personaje sentado: de la cabeza a los pies. null si no está sentado.
+function marcoSentada() {
+  const s = sillaPorId(posada.silla);
+  if (!s || posada.fase === 'acercando') return null;
+  const p = poseSentadaDe(jugador.conjunto, s, posada.pedido);
+  if (!p) return null;
+  const img = cargarImagen(p.cuadros[0]), altoImg = img && img.lista ? img.height : 500;
+  const k = altoEnPosada(s.piso) * p.alto / altoImg;
+  return { x: s.x, arriba: s.y - p.asiento.y * k, abajo: s.y + (altoImg - p.asiento.y) * k };
+}
+
+function dibujarPosada(dt) {
+  const W = innerWidth, H = innerHeight, P = POSADA;
+  // CÁMARA: el fondo siempre cubre la pantalla sin deformarse (z0). Sentada, se acerca un poco y encuadra
+  // al personaje COMPLETO (cabeza, manos, taza y pies) en el espacio que no tapan el menú, los botones o el chat.
+  const z0 = Math.max(W / P.ancho, H / P.alto);
+  const zona = zonaLibrePosada(W, H), marco = marcoSentada();
+  let fx = jugador.x, fy = jugador.y - 120, zx = W / 2, zy = H / 2, zObj = 1;
+  if (marco) {
+    const altoZona = Math.max(120, zona.abajo - zona.arriba);
+    zObj = Math.max(1, Math.min(1.6, (altoZona * 0.72) / ((marco.abajo - marco.arriba + 50) * z0)));
+    fx = marco.x; fy = (marco.arriba - 34 + marco.abajo) / 2;         // incluye el nombre arriba de la cabeza
+    zx = (zona.izq + zona.der) / 2; zy = (zona.arriba + zona.abajo) / 2;
+  }
+  const cam = camaraPosada, k = cam.lista ? 1 - Math.exp(-dt * 6) : 1;
+  cam.z += (zObj - cam.z) * k; cam.fx += (fx - cam.fx) * k; cam.fy += (fy - cam.fy) * k;
+  cam.zx += (zx - cam.zx) * k; cam.zy += (zy - cam.zy) * k; cam.lista = true;
+  const s = z0 * cam.z;
+  camaraPosada.escala = s;
+  camaraPosada.x = Math.max(0, Math.min(P.ancho - W / s, cam.fx - cam.zx / s));
+  // sentada, el fondo puede subir por detrás de lo que tapa la parte de abajo (panel, botones), así el personaje queda a la vista
+  const bajoVisible = marco ? Math.min(H, zona.abajo + 40) : H;
+  camaraPosada.y = Math.max(0, Math.min(P.alto - bajoVisible / s, cam.fy - cam.zy / s));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#3a2850'; ctx.fillRect(0, 0, W, H);
+  ctx.setTransform(dpr * s, 0, 0, dpr * s, -camaraPosada.x * dpr * s, -camaraPosada.y * dpr * s);
+  const fondo = cargarImagen(P.fondo);
+  if (fondo && fondo.lista) ctx.drawImage(fondo, 0, 0, P.ancho, P.alto);
+  dibujarCelia(ctx);
+
+  // sillas libres brillando cuando hay que elegir una
+  if (!posada.silla && posada.sillaElegida) {
+    for (const silla of SILLAS) {
+      if (!sillaLibre(silla.id) || motivoParaNoSentarse(jugador.conjunto, silla, posada.pedido)) continue;
+      const elegida = posada.sillaElegida === silla.id;
+      const t = silla.toque, k = elegida ? 0.55 + Math.sin(tiempo * 4) * 0.2 : 0.22;
+      ctx.save(); ctx.globalAlpha = k; ctx.strokeStyle = '#ffe9a8'; ctx.lineWidth = elegida ? 5 : 3;
+      ctx.shadowColor = '#ffd36e'; ctx.shadowBlur = 14;
+      rectRedondeado(ctx, t.x0, t.y0, t.x1 - t.x0, t.y1 - t.y0, 18); ctx.stroke(); ctx.restore();
+    }
+  }
+
+  const cosas = [], etiquetas = [];
+  const kM = altoEnPosada(mascota.y) / ALTO_PERSONAJE;
+  cosas.push({ y: mascota.y, dibujar: () => dibujarMascota(ctx, mascota, ALTO_MASCOTA * kM) });
+  // cuánto estoy sentada (0 a 1) según la fase
+  const miSilla = sillaPorId(posada.silla);
+  const miU = !miSilla ? 0 : posada.fase === 'sentada' ? 1 : posada.fase === 'sentandose' ? Math.min(1, posada.faseT / DURACION_SENTARSE)
+    : posada.fase === 'levantandose' ? Math.max(0, 1 - posada.faseT / DURACION_LEVANTARSE) : 0;
+  const miEst = miSilla && posada.fase !== 'acercando' ? estadoSentado(posada, dt) : null;
+  if (miEst) dibujarBebidaEnMesa(ctx, miSilla, jugador.conjunto, posada.pedido, miEst);
+  cosas.push({ y: miSilla && miU > 0 ? miSilla.piso : jugador.y + 0.5, dibujar: () => {
+    if (miEst) {
+      const r = dibujarEnSilla(ctx, posada, miSilla, jugador.conjunto, posada.pedido, miEst, miU, jugador.x, jugador.y);
+      etiquetas.push([jugador, jugador.nombre, r.x, r.cabeza]);
+    } else {
+      const alto = altoEnPosada(jugador.y);
+      dibujarPersonaje(ctx, jugador.x, jugador.y, jugador.conjunto, alto, true, null, direccionLuna());
+      etiquetas.push([jugador, jugador.nombre, jugador.x, jugador.y - alto]);
+    }
+  } });
+  for (const o of red.otros.values()) if (o.escena === 'posada') {        // otras jugadoras REALES
+    // Se sienta cuando llegó al costado de su silla; la transición la anima cada pantalla con su propio reloj
+    if (o.silla) o.sillaVista = o.silla;
+    const silla = sillaPorId(o.sillaVista);
+    const enSuLugar = !!(o.silla && silla && distancia(o.x, o.y, silla.parado.x, silla.parado.y) < 10);
+    o.sentadaU = Math.max(0, Math.min(1, (o.sentadaU || 0) + (enSuLugar ? dt / DURACION_SENTARSE : -dt / DURACION_LEVANTARSE)));
+    if (!o.silla && o.sentadaU <= 0) o.sillaVista = null;
+    const kO = altoEnPosada(o.mascota.y) / ALTO_PERSONAJE;
+    cosas.push({ y: o.mascota.y, dibujar: () => dibujarMascota(ctx, o.mascota, ALTO_MASCOTA * kO) });
+    const estO = silla && (enSuLugar || o.sentadaU > 0) ? estadoSentado(o, dt) : null;
+    if (estO) dibujarBebidaEnMesa(ctx, silla, o.apariencia.conjunto, o.bebida, estO);
+    cosas.push({ y: estO && o.sentadaU > 0 ? silla.piso : o.y, dibujar: () => {
+      ctx.save(); if (!o.conectado) ctx.globalAlpha = 0.5;
+      const nombre = o.nombre + (o.conectado ? '' : ' ⚠');
+      if (estO) {
+        const r = dibujarEnSilla(ctx, o, silla, o.apariencia.conjunto, o.bebida, estO, o.sentadaU, o.x, o.y);
+        etiquetas.push([o, nombre, r.x, r.cabeza]);
+      } else {
+        const alto = altoEnPosada(o.y);
+        dibujarPersonaje(ctx, o.x, o.y, o.apariencia.conjunto, alto, true, null, o.dir);
+        etiquetas.push([o, nombre, o.x, o.y - alto]);
+      }
+      ctx.restore();
+    } });
+  }
+  cosas.sort((a, b) => a.y - b.y);
+  for (const cosa of cosas) cosa.dibujar();
+  for (const [quien, nombre, x, y] of etiquetas) { dibujarNombre(ctx, nombre, x, y - 14); dibujarBurbuja(ctx, quien, x, y - 28); }
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const v = ctx.createRadialGradient(W / 2, H * 0.5, Math.min(W, H) * 0.4, W / 2, H * 0.5, Math.max(W, H) * 0.8);
+  v.addColorStop(0, 'rgba(40,20,60,0)'); v.addColorStop(1, 'rgba(40,20,60,0.35)');
+  ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+}
+
+// ---------- Tocar el escenario (Celia o una silla) ----------
+function puntoEnPosada(cx, cy) { const s = camaraPosada.escala; return { x: camaraPosada.x + cx / s, y: camaraPosada.y + cy / s }; }
+const dentroDe = (p, r) => p.x >= r.x0 && p.x <= r.x1 && p.y >= r.y0 && p.y <= r.y1;
+const lienzoJuego = document.getElementById('juego');
+lienzoJuego.addEventListener('click', (e) => {
+  if (escena !== 'posada' || !juegoIniciado || remate.activo) return;
+  const p = puntoEnPosada(e.clientX, e.clientY);
+  if (dentroDe(p, POSADA.celia.toque)) { hablarConCelia(); return; }
+  if (posada.silla) return;
+  // si dos rectángulos se pisan, gana la silla cuyo asiento está más cerca del toque
+  const silla = SILLAS.filter(s => dentroDe(p, s.toque)).sort((a, b) => distancia(a.x, a.y, p.x, p.y) - distancia(b.x, b.y, p.x, p.y))[0];
+  if (silla) { elegirSilla(silla); return; }
+  if (SILLAS_DECORADAS.some(r => dentroDe(p, r)))
+    mostrarAviso('Esas sillas quedan pegadas al borde de abajo: elegí una de las otras mesas o una banqueta de la barra');
+});
+lienzoJuego.addEventListener('mousemove', (e) => {
+  if (escena !== 'posada') { lienzoJuego.style.cursor = ''; return; }
+  const p = puntoEnPosada(e.clientX, e.clientY);
+  const sobre = dentroDe(p, POSADA.celia.toque) || (!posada.silla && SILLAS.some(s => dentroDe(p, s.toque)));
+  lienzoJuego.style.cursor = sobre ? 'pointer' : '';
+});
+// Tecla E: habla con Celia o elige la silla más cercana
+function interactuarEnPosada() {
+  if (escena !== 'posada' || posada.silla) return;
+  if (jugador.y < 520 && jugador.x > 700 && jugador.x < 1120) { hablarConCelia(); return; }
+  const cerca = SILLAS.filter(s => sillaLibre(s.id) && !motivoParaNoSentarse(jugador.conjunto, s, posada.pedido)).map(s => [s, distancia(s.x, s.piso, jugador.x, jugador.y)])
+    .sort((a, b) => a[1] - b[1])[0];
+  if (cerca && cerca[1] < 200) elegirSilla(cerca[0]);
+  else mostrarAviso('Acercate a Celia (en la barra) o a una silla');
+}
+
+/* =====================================================================
    ARCHIVO FUTURO: js/multijugador.js
    MULTIJUGADOR: salas de 2, posición de la otra jugadora y chat.
    Solo funciona cuando el juego se abre desde el servidor (Render o tu compu
@@ -3266,6 +4126,7 @@ document.getElementById('btnOpciones').onclick = () => abrirPanel(document.getEl
 const red = {
   socket: null, sala: null, yo: null, token: null,
   otros: new Map(),            // id → otra jugadora REAL conectada a la sala
+  asientos: {},                // posada: silla → id de quien la ocupa (lo decide el servidor)
   ultimoEnvio: 0, ultimoPaquete: '', noLeidos: 0, conectando: false,
 };
 try { red.token = sessionStorage.getItem('lunaria-token'); } catch (e) {}
@@ -3275,7 +4136,9 @@ const enSala = () => !!red.sala;
 
 function miApariencia() { return { conjunto: jugador.conjunto, mascota: mascota.tipo, arma: jugador.arma }; }
 function miEstado() {
-  return { x: Math.round(jugador.x), y: Math.round(jugador.y), dir: direccionLuna(), caminando: jugador.caminando, escena };
+  const enPosada = escena === 'posada';
+  return { x: Math.round(jugador.x), y: Math.round(jugador.y), dir: direccionLuna(), caminando: jugador.caminando, escena,
+    silla: enPosada ? posada.silla : null, bebida: enPosada ? posada.pedido : null, conversando: enPosada && posada.conversando };
 }
 
 // Conectarse y crear o unirse a una sala
@@ -3301,7 +4164,14 @@ function conectarSala(accion, codigo, nombre, alTerminar) {
     } else if (red.sala) {
       // se había cortado: intenta volver a su lugar
       socket.emit('volver-sala', { codigo: red.sala, token: red.token }, (r) => {
-        if (r && r.ok) { aplicarSala(r); estadoConexion('conectada'); mensajeSistema('Volviste a conectarte.'); }
+        if (r && r.ok) {
+          aplicarSala(r); estadoConexion('conectada'); mensajeSistema('Volviste a conectarte.');
+          // la silla se liberó al cortarse: se pide de nuevo; si otra la tomó, se levanta
+          if (escena === 'posada' && posada.silla) socket.emit('sentarse', { silla: posada.silla }, (s) => {
+            if (s && s.ok) red.asientos[posada.silla] = red.yo;
+            else { mostrarAviso('Tu silla quedó ocupada mientras estabas desconectada'); levantarse(true, true); }
+          });
+        }
         else { estadoConexion('sin'); mensajeSistema(r ? r.error : 'No se pudo volver a la sala.'); salirDeLaSala(false); }
       });
     }
@@ -3332,8 +4202,21 @@ function conectarSala(accion, codigo, nombre, alTerminar) {
   });
   socket.on('estado', (d) => {
     const o = red.otros.get(d.id); if (!o) return;
-    Object.assign(o, { tx: d.estado.x, ty: d.estado.y, dir: d.estado.dir, caminando: d.estado.caminando, escena: d.estado.escena, apariencia: d.apariencia });
+    const escenaAntes = o.escena;
+    Object.assign(o, { tx: d.estado.x, ty: d.estado.y, dir: d.estado.dir, caminando: d.estado.caminando, escena: d.estado.escena, apariencia: d.apariencia,
+      silla: d.estado.silla || null, bebida: d.estado.bebida || null, conversando: !!d.estado.conversando });
+    if (!o.silla) o.anim = null;
     o.mascota.tipo = d.apariencia.mascota;
+    if (escenaAntes !== o.escena) actualizarSalaHud();
+  });
+  // POSADA: sillas ocupadas y sorbos de las demás (cada una con su propio tiempo de animación)
+  socket.on('asientos', (mapa) => {
+    red.asientos = mapa && typeof mapa === 'object' ? mapa : {};
+    if (posada.sillaElegida && !sillaLibre(posada.sillaElegida)) { posada.sillaElegida = null; actualizarAccionesPosada(); }
+  });
+  socket.on('accion', (d) => {
+    const o = red.otros.get(d.id);
+    if (o && d.tipo === 'tomar' && o.silla && !o.anim) o.anim = { t: 0 };
   });
   socket.on('chat', (m) => {
     const esMio = m.id === red.yo;
@@ -3346,6 +4229,7 @@ function conectarSala(accion, codigo, nombre, alTerminar) {
 
 function aplicarSala(r) {
   red.sala = r.codigo; red.yo = r.yo; red.token = r.token;
+  red.asientos = r.asientos || {};
   try { sessionStorage.setItem('lunaria-token', r.token); } catch (e) {}
   red.otros.clear();
   for (const j of r.jugadores) agregarOtro(j);
@@ -3361,13 +4245,16 @@ function agregarOtro(j) {
     x: j.estado.x, y: j.estado.y, tx: j.estado.x, ty: j.estado.y, dir: j.estado.dir, caminando: j.estado.caminando,
     escena: j.estado.escena, apariencia: j.apariencia, burbuja: null,
     mascota: { tipo: j.apariencia.mascota, x: j.estado.x - 34, y: j.estado.y + 8, lado: 1, caminando: false, paso: 0 },
+    // posada: silla, bebida y animación propia (con su reloj y gestos al azar, distinto al mío)
+    silla: j.estado.silla || null, bebida: j.estado.bebida || null, conversando: !!j.estado.conversando,
+    anim: null, charla: { t: 0, cuadro: 0, cambio: 0 }, semilla: Math.random() * 10,
   });
   actualizarSalaHud();
 }
 
 function salirDeLaSala(avisarServidor = true) {
   if (red.socket) { if (avisarServidor) red.socket.emit('salir'); red.socket.disconnect(); }
-  red.socket = null; red.sala = null; red.yo = null; red.otros.clear(); red.noLeidos = 0;
+  red.socket = null; red.sala = null; red.yo = null; red.otros.clear(); red.noLeidos = 0; red.asientos = {};
   document.body.classList.remove('conSala');
   estadoConexion('sola');
   actualizarSalaHud();
@@ -3452,7 +4339,7 @@ function actualizarSalaHud() {
     const yoLi = document.createElement('li'); yoLi.textContent = `🟢 ${jugador.nombre} (vos)`; lista.appendChild(yoLi);
     for (const o of red.otros.values()) {
       const li = document.createElement('li');
-      li.textContent = `${o.conectado ? '🟢' : '🟡'} ${o.nombre}${o.conectado ? '' : ' (reconectando…)'}${o.escena === 'bosque' ? ' · en el bosque' : ''}`;
+      li.textContent = `${o.conectado ? '🟢' : '🟡'} ${o.nombre}${o.conectado ? '' : ' (reconectando…)'}${o.escena === 'bosque' ? ' · en el bosque' : o.escena === 'posada' ? ' · en la posada' : ''}`;
       lista.appendChild(li);
     }
     if (red.otros.size === 0) { const li = document.createElement('li'); li.className = 'esperando'; li.textContent = 'Esperando a tu amiga… pasale el código o el link.'; lista.appendChild(li); }
@@ -3595,6 +4482,7 @@ function dibujarMarco(c) {
 
 function dibujar(dt, dtReal) {
   if (escena === 'bosque') { dibujarEscenaBosque(dt, dtReal); return; }
+  if (escena === 'posada') { dibujarPosada(dt); return; }
   const vistaAncho = innerWidth / zoom, vistaAlto = innerHeight / zoom;
   camara.x = posicionCamara(jugador.x, vistaAncho, MUNDO.ancho);
   camara.y = posicionCamara(jugador.y - 40, vistaAlto, MUNDO.alto);
@@ -3667,6 +4555,7 @@ function bucle(ahora) {
       revisarMunicion();
     }
     if (escena === 'bosque') { actualizarRemate(dtReal, dt); actualizarCombate(dt); }
+    if (escena === 'posada') actualizarPosada(dt);
     moverOtros(dtReal);
     enviarEstado();
   }
