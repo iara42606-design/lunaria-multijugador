@@ -222,8 +222,14 @@
   @keyframes latido { 50% { transform: translateX(-50%) scale(1.05); } }
 
   /* ---------- Cine ---------- */
-  #btnSaltar, #btnOpciones { display: none; }
-  body.jugando #btnOpciones { display: block; }
+  #btnSaltar, #btnOpciones, #btnMusica { display: none; }
+  body.jugando #btnOpciones, body.jugando #btnMusica { display: block; }
+  #btnMusica {
+    position: fixed; top: 14px; right: 62px; z-index: 8; width: 42px; height: 42px; border-radius: 50%;
+    border: 2px solid var(--borde); background: var(--crema); font-size: 18px; cursor: pointer;
+  }
+  #btnMusica.apagada { opacity: .55; text-decoration: line-through; }
+  body.cinematica #btnMusica { display: none !important; }
   #btnOpciones {
     position: fixed; top: 14px; right: 12px; z-index: 8; width: 42px; height: 42px; border-radius: 50%;
     border: 2px solid var(--borde); background: var(--crema); font-size: 20px; cursor: pointer;
@@ -390,11 +396,15 @@
 <button id="btnSaltar">Saltar ⏭</button>
 <div id="cartelPrueba"></div>
 <button id="btnOpciones" title="Opciones">⚙️</button>
+<button id="btnMusica" title="Silenciar o activar la música">🎵</button>
 <div class="panel tarjeta" id="panelOpciones">
   <button class="cerrar" data-cerrar>✕</button>
   <div class="cinta">Opciones</div>
   <label class="opcion-fila"><input type="checkbox" id="opcSuaves"> Reducir destellos y sacudidas de cámara</label>
-  <label class="opcion-fila"><input type="checkbox" id="opcSonido"> Sonido</label>
+  <label class="opcion-fila"><input type="checkbox" id="opcSonido"> Efectos de sonido</label>
+  <label class="opcion-fila"><input type="checkbox" id="opcMusica"> Música</label>
+  <label class="opcion-fila">Volumen de la música
+    <input type="range" id="opcVolMusica" min="0" max="100" step="1" style="flex:1; width:auto"></label>
   <button class="grande" id="btnPruebaEspada">🗡️ Probar remate con espada</button>
   <label class="opcion-fila">Caída de Zarzor:
     <select id="opcCaida"><option value="auto">Automática</option><option value="frente">De frente</option>
@@ -1417,6 +1427,7 @@ function empezarJuego() {
   document.getElementById('inicio').style.display = 'none';
   document.body.classList.add('jugando');
   juegoIniciado = true;
+  if (opciones.musica) musica.iniciar();   // la música empieza al tocar "Jugar" (nunca se duplica)
   mostrarAviso(`¡Hola, ${nombre}! Llevás la Espada Lunar 🗡️`);
 }
 document.getElementById('entrar').onclick = empezarJuego;
@@ -2112,7 +2123,7 @@ actualizarArmasHud();
    ===================================================================== */
 
 // ---------- OPCIONES (se recuerdan en este navegador) ----------
-const opciones = { efectosSuaves: false, sonido: true };
+const opciones = { efectosSuaves: false, sonido: true, musica: true, volMusica: 0.35 };
 try { Object.assign(opciones, JSON.parse(localStorage.getItem('lunaria-opciones') || '{}')); } catch (e) {}
 function guardarOpciones() { try { localStorage.setItem('lunaria-opciones', JSON.stringify(opciones)); } catch (e) {} }
 
@@ -2163,6 +2174,285 @@ const sonido = {
     }
   },
 };
+
+// ---------- MÚSICA DEL BOSQUE ----------
+// VERSIÓN PROVISIONAL sintetizada con el navegador (Web Audio API): melodía original
+// para flauta, arpa, cuerdas, campanitas, bajo y percusión suave, a 105 BPM en Fa mayor.
+// Intro de 2 compases (suena una sola vez) + bucle de 32 compases (≈ 73 segundos).
+//
+// PARA CAMBIARLA POR UNA GRABACIÓN REAL: guardá el archivo (ej. assets/musica/bosque.mp3,
+// grabado para que el final empalme con el principio) y escribí su ruta acá.
+// Mientras sea null, se usa la versión sintetizada.
+const MUSICA_ARCHIVO = null;   // ej: 'assets/musica/bosque.mp3'
+
+const MUSICA = {
+  bpm: 105,
+  volumenInicial: 0.35,     // 0 a 1 (empieza bajito)
+  volumenEnRemate: 0.25,    // cuánto queda durante un remate (25 % del volumen elegido)
+};
+
+// Acordes (uno por compás). bajo: nota grave · notas: acorde para arpa y cuerdas (números MIDI)
+const ACORDES = {
+  F:  { bajo: 41, notas: [53, 57, 60] },   // Fa
+  C:  { bajo: 48, notas: [55, 60, 64] },   // Do
+  Dm: { bajo: 50, notas: [53, 57, 62] },   // Re menor
+  Bb: { bajo: 46, notas: [50, 53, 58] },   // Si bemol
+  Gm: { bajo: 43, notas: [50, 55, 58] },   // Sol menor
+  Am: { bajo: 45, notas: [52, 57, 60] },   // La menor
+};
+// Melodía de la flauta: [nota MIDI o null = silencio, duración en corcheas]. Cada compás suma 8.
+const M_INICIO = [   // los 4 compases con los que arranca cada "A"
+  [[72, 2], [77, 1], [76, 1], [77, 2], [81, 2]],
+  [[79, 3], [77, 1], [76, 2], [72, 2]],
+  [[74, 2], [77, 1], [81, 1], [79, 2], [77, 2]],
+  [[77, 6], [null, 2]],
+];
+const PARTES = [
+  { nombre: 'A', acordes: ['F', 'C', 'Dm', 'Bb', 'F', 'Gm', 'C', 'C'], melodia: [...M_INICIO,
+    [[69, 1], [72, 1], [77, 2], [76, 1], [77, 1], [79, 2]],
+    [[81, 2], [79, 1], [77, 1], [74, 2], [70, 2]],
+    [[72, 2], [76, 2], [79, 2], [76, 1], [74, 1]],
+    [[76, 4], [null, 4]]] },
+  { nombre: "A'", acordes: ['F', 'C', 'Dm', 'Bb', 'Gm', 'C', 'F', 'F'], melodia: [...M_INICIO,
+    [[70, 1], [74, 1], [79, 2], [77, 1], [74, 1], [70, 2]],
+    [[72, 1], [76, 1], [79, 2], [81, 1], [79, 1], [76, 2]],
+    [[77, 3], [76, 1], [74, 1], [76, 1], [72, 2]],
+    [[77, 6], [null, 2]]] },
+  { nombre: 'B', acordes: ['Bb', 'C', 'Am', 'Dm', 'Gm', 'C', 'Bb', 'C'], suave: true, melodia: [
+    [[74, 4], [77, 2], [74, 2]],
+    [[76, 6], [79, 2]],
+    [[81, 2], [79, 2], [76, 2], [72, 2]],
+    [[74, 6], [null, 2]],
+    [[70, 2], [74, 2], [79, 2], [77, 1], [74, 1]],
+    [[76, 2], [79, 2], [81, 2], [79, 2]],
+    [[77, 2], [74, 2], [70, 2], [74, 2]],
+    [[72, 4], [76, 1], [77, 1], [79, 2]]] },
+  { nombre: "A''", acordes: ['F', 'C', 'Dm', 'Bb', 'F', 'Gm', 'C', 'C'], melodia: [...M_INICIO,
+    [[69, 1], [72, 1], [77, 2], [76, 1], [77, 1], [79, 2]],
+    [[81, 2], [79, 1], [77, 1], [74, 2], [70, 2]],
+    [[72, 2], [76, 2], [79, 2], [77, 1], [76, 1]],
+    [[74, 2], [76, 2], [72, 4]]] },
+];
+const INTRO = ['F', 'C'];
+
+const musica = {
+  ctx: null, salida: null, eco: null, sonando: false, pausada: false,
+  compas: 0, enIntro: true, tCompas: 0, reloj: null, audio: null, vueltas: 0,
+
+  // Empieza la música (una sola vez, aunque se llame muchas veces)
+  iniciar() {
+    sonido.iniciar();
+    const a = sonido.ctx; if (!a) return;
+    if (!this.ctx) this.prepararCadena(a);
+    this.aplicarVolumen(0.8);
+    if (this.sonando) return;                          // evita reproducciones duplicadas
+    this.sonando = true;
+    if (MUSICA_ARCHIVO) { this.iniciarArchivo(); return; }
+    this.enIntro = true; this.compas = 0; this.vueltas = 0;
+    this.tCompas = a.currentTime + 0.15;
+    this.reloj = setInterval(() => this.programar(), 200);
+    this.programar();
+  },
+
+  prepararCadena(a) {
+    this.ctx = a;
+    this.salida = a.createGain(); this.salida.gain.value = 0;
+    const comp = a.createDynamicsCompressor();       // evita que sature
+    comp.threshold.value = -18; comp.ratio.value = 3; comp.attack.value = 0.01; comp.release.value = 0.3;
+    this.mezcla = a.createGain(); this.mezcla.gain.value = 0.9;
+    this.mezcla.connect(comp); comp.connect(this.salida); this.salida.connect(a.destination);
+    // Reverberación suave (sala de bosque), fabricada con ruido que se apaga
+    const largo = Math.floor(a.sampleRate * 2.4), ir = a.createBuffer(2, largo, a.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const d = ir.getChannelData(ch);
+      for (let i = 0; i < largo; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / largo, 3.2);
+    }
+    this.eco = a.createConvolver(); this.eco.buffer = ir;
+    const vEco = a.createGain(); vEco.gain.value = 0.32;
+    this.eco.connect(vEco); vEco.connect(this.mezcla);
+    // Ruido para la percusión y el soplido de la flauta
+    this.ruido = a.createBuffer(1, a.sampleRate, a.sampleRate);
+    const r = this.ruido.getChannelData(0); for (let i = 0; i < r.length; i++) r[i] = Math.random() * 2 - 1;
+  },
+
+  // Volumen final = volumen elegido × (más bajo durante un remate) × (0 si está apagada o la pestaña oculta)
+  aplicarVolumen(segundos = 0.5) {
+    const encendida = opciones.musica && !this.pausada;
+    const base = encendida ? Math.pow(opciones.volMusica, 1.6) * 0.9 : 0;   // curva: los valores bajos se oyen bajitos
+    const obj = base * (remate.activo ? MUSICA.volumenEnRemate : 1);
+    if (this.audio) this.audio.volume = Math.min(1, obj);
+    if (!this.salida) return;
+    const g = this.salida.gain, t = this.ctx.currentTime;
+    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t);
+    g.linearRampToValueAtTime(obj, t + segundos);
+  },
+
+  // Programa los compases que faltan para el próximo segundo y medio
+  programar() {
+    const a = this.ctx; if (!a) return;
+    const enRemate = remate.activo;
+    if (enRemate !== this.ultimoRemate) {                   // baja suave al empezar un remate y vuelve después
+      this.ultimoRemate = enRemate; this.aplicarVolumen(enRemate ? 0.4 : 1.5);
+    }
+    if (!opciones.musica || this.pausada) return;           // apagada: no se gasta nada
+    const compasDur = 4 * 60 / MUSICA.bpm;
+    if (this.tCompas < a.currentTime) this.tCompas = a.currentTime + 0.1;   // volvió de una pausa
+    while (this.tCompas < a.currentTime + 1.5) {
+      if (this.enIntro) {
+        this.tocarCompas(this.tCompas, INTRO[this.compas], null, { intro: true, n: this.compas });
+        this.compas++;
+        if (this.compas >= INTRO.length) { this.enIntro = false; this.compas = 0; }
+      } else {
+        const parte = PARTES[Math.floor(this.compas / 8)], i = this.compas % 8;
+        this.tocarCompas(this.tCompas, parte.acordes[i], parte.melodia[i], { suave: parte.suave, n: i, nombre: parte.nombre });
+        this.compas = (this.compas + 1) % (PARTES.length * 8);
+        if (this.compas === 0) this.vueltas++;
+      }
+      this.tCompas += compasDur;
+    }
+  },
+
+  tocarCompas(t, nombreAcorde, melodia, info) {
+    const ac = ACORDES[nombreAcorde], c = 60 / MUSICA.bpm / 2;   // c = una corchea en segundos
+    const N = ac.notas;
+    // ARPA: arpegio en corcheas (en la intro sube y baja más lento)
+    const patron = info.intro ? [N[0], N[1], N[2], N[0] + 12, N[1] + 12, N[2] + 12, N[0] + 24, N[2] + 12]
+                              : [N[0], N[1], N[2], N[0] + 12, N[1] + 12, N[2], N[1], N[2]];
+    patron.forEach((n, i) => this.arpa(t + i * c, n + 12, info.suave ? 0.07 : 0.085));
+    // CUERDAS: acorde sostenido todo el compás
+    if (!info.intro || info.n > 0) this.cuerdas(t, 8 * c, N, info.intro ? 0.03 : 0.045);
+    // BAJO: tiempos 1 y 3
+    if (!info.intro) { this.bajo(t, 3.6 * c, ac.bajo); this.bajo(t + 4 * c, 3.6 * c, info.n % 2 ? ac.bajo + 7 : ac.bajo); }
+    // CAMPANITAS: al empezar cada frase, y un brillito extra en la intro
+    if (info.intro || info.n % 4 === 0) this.campana(t, N[2] + 24, 0.05);
+    if (info.n === 3 || info.n === 7) this.campana(t + 6 * c, N[1] + 36, 0.035);
+    // PERCUSIÓN liviana (en la parte B, más escasa para que respire)
+    if (!info.intro) for (let i = 0; i < 8; i++) {
+      if (i % 2 === 1) this.shaker(t + i * c, info.suave ? 0.018 : 0.03);
+      if (!info.suave && (i === 2 || i === 6)) this.pandero(t + i * c, 0.04);
+      if (i === 0 || (!info.suave && i === 4)) this.bombo(t + i * c, 0.11);
+    }
+    // FLAUTA
+    if (melodia) {
+      let p = 0;
+      for (const [nota, dur] of melodia) {
+        if (nota !== null) this.flauta(t + p * c, dur * c, nota, info.suave ? 0.13 : 0.15);
+        p += dur;
+      }
+    }
+  },
+
+  frec: (m) => 440 * Math.pow(2, (m - 69) / 12),
+
+  // Conecta un sonido a la mezcla (seco) y a la reverberación
+  conectar(nodo, eco = 0.5) {
+    nodo.connect(this.mezcla);
+    if (eco > 0) { const g = this.ctx.createGain(); g.gain.value = eco; nodo.connect(g); g.connect(this.eco); }
+  },
+
+  flauta(t, dur, nota, vol) {
+    const a = this.ctx, f = this.frec(nota), fin = t + Math.max(0.12, dur * 0.95);
+    const o = a.createOscillator(), o2 = a.createOscillator(), g = a.createGain(), filtro = a.createBiquadFilter();
+    o.type = 'sine'; o.frequency.value = f;
+    o2.type = 'triangle'; o2.frequency.value = f * 2; const g2 = a.createGain(); g2.gain.value = 0.12;
+    // vibrato que aparece de a poco en las notas largas
+    const lfo = a.createOscillator(), prof = a.createGain();
+    lfo.frequency.value = 5.2; prof.gain.setValueAtTime(0, t); prof.gain.linearRampToValueAtTime(f * 0.006, t + Math.min(0.5, dur));
+    lfo.connect(prof); prof.connect(o.frequency); prof.connect(o2.frequency);
+    filtro.type = 'lowpass'; filtro.frequency.value = 2600;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.05);
+    g.gain.setValueAtTime(vol, fin - 0.08); g.gain.linearRampToValueAtTime(0, fin + 0.12);
+    o.connect(g); o2.connect(g2); g2.connect(g); g.connect(filtro); this.conectar(filtro, 0.55);
+    // soplido suave al empezar la nota
+    const s = a.createBufferSource(), fs = a.createBiquadFilter(), gs = a.createGain();
+    s.buffer = this.ruido; fs.type = 'bandpass'; fs.frequency.value = f * 2; fs.Q.value = 2;
+    gs.gain.setValueAtTime(0, t); gs.gain.linearRampToValueAtTime(vol * 0.18, t + 0.02); gs.gain.linearRampToValueAtTime(0, t + 0.12);
+    s.connect(fs); fs.connect(gs); this.conectar(gs, 0.3);
+    for (const x of [o, o2, lfo]) { x.start(t); x.stop(fin + 0.15); }
+    s.start(t); s.stop(t + 0.15);
+  },
+
+  arpa(t, nota, vol) {
+    const a = this.ctx, f = this.frec(nota);
+    const o = a.createOscillator(), o2 = a.createOscillator(), g = a.createGain(), filtro = a.createBiquadFilter();
+    o.type = 'triangle'; o.frequency.value = f; o2.type = 'sine'; o2.frequency.value = f * 2;
+    const g2 = a.createGain(); g2.gain.value = 0.25;
+    filtro.type = 'lowpass'; filtro.frequency.setValueAtTime(f * 6, t); filtro.frequency.exponentialRampToValueAtTime(f * 1.5, t + 0.6);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.006);
+    g.gain.exponentialRampToValueAtTime(0.0008, t + 1.4);
+    o.connect(g); o2.connect(g2); g2.connect(g); g.connect(filtro); this.conectar(filtro, 0.6);
+    o.start(t); o2.start(t); o.stop(t + 1.45); o2.stop(t + 1.45);
+  },
+
+  cuerdas(t, dur, notas, vol) {
+    const a = this.ctx, g = a.createGain(), filtro = a.createBiquadFilter();
+    filtro.type = 'lowpass'; filtro.frequency.value = 1100; filtro.Q.value = 0.4;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.6);
+    g.gain.setValueAtTime(vol, t + dur - 0.3); g.gain.linearRampToValueAtTime(0, t + dur + 0.5);
+    for (const n of notas) for (const desafino of [-6, 5]) {
+      const o = a.createOscillator(); o.type = 'sawtooth'; o.frequency.value = this.frec(n); o.detune.value = desafino;
+      o.connect(g); o.start(t); o.stop(t + dur + 0.55);
+    }
+    g.connect(filtro); this.conectar(filtro, 0.7);
+  },
+
+  bajo(t, dur, nota) {
+    const a = this.ctx, o = a.createOscillator(), g = a.createGain(), filtro = a.createBiquadFilter();
+    o.type = 'triangle'; o.frequency.value = this.frec(nota);
+    filtro.type = 'lowpass'; filtro.frequency.value = 500;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.16, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.06, t + dur * 0.7); g.gain.linearRampToValueAtTime(0, t + dur);
+    o.connect(filtro); filtro.connect(g); this.conectar(g, 0.1);
+    o.start(t); o.stop(t + dur + 0.05);
+  },
+
+  campana(t, nota, vol) {
+    const a = this.ctx, f = this.frec(nota);
+    for (const [mult, v, dur] of [[1, 1, 2.2], [2.76, 0.35, 0.9], [5.4, 0.12, 0.4]]) {
+      const o = a.createOscillator(), g = a.createGain();
+      o.type = 'sine'; o.frequency.value = f * mult;
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol * v, t + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
+      o.connect(g); this.conectar(g, 0.8); o.start(t); o.stop(t + dur + 0.05);
+    }
+  },
+
+  golpeRuido(t, tipo, frec, dur, vol, q = 1) {
+    const a = this.ctx, s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain();
+    s.buffer = this.ruido; f.type = tipo; f.frequency.value = frec; f.Q.value = q;
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.004);
+    g.gain.exponentialRampToValueAtTime(0.0005, t + dur);
+    s.connect(f); f.connect(g); this.conectar(g, 0.15);
+    s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
+  },
+  shaker(t, vol) { this.golpeRuido(t, 'highpass', 7000, 0.06, vol); },
+  pandero(t, vol) { this.golpeRuido(t, 'bandpass', 5200, 0.14, vol, 3); },
+  bombo(t, vol) {
+    const a = this.ctx, o = a.createOscillator(), g = a.createGain();
+    o.type = 'sine'; o.frequency.setValueAtTime(110, t); o.frequency.exponentialRampToValueAtTime(48, t + 0.18);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0005, t + 0.3);
+    o.connect(g); this.conectar(g, 0); o.start(t); o.stop(t + 0.32);
+  },
+
+  // Versión con archivo de audio grabado (cuando MUSICA_ARCHIVO tiene una ruta)
+  iniciarArchivo() {
+    this.audio = new Audio(MUSICA_ARCHIVO);
+    this.audio.loop = true;
+    this.aplicarVolumen(0);
+    this.audio.play().catch(() => { this.sonando = false; });
+    this.reloj = setInterval(() => {
+      if (remate.activo !== this.ultimoRemate) { this.ultimoRemate = remate.activo; this.aplicarVolumen(); }
+    }, 200);
+  },
+};
+
+// Si la pestaña queda oculta, la música se apaga suave y vuelve al regresar
+document.addEventListener('visibilitychange', () => {
+  musica.pausada = document.hidden;
+  musica.aplicarVolumen(document.hidden ? 0.3 : 1.2);
+  if (musica.audio) { if (document.hidden) musica.audio.pause(); else if (opciones.musica) musica.audio.play().catch(() => {}); }
+});
 
 // ---------- TIEMPO: cámara lenta y pausa de impacto ----------
 let escalaTiempo = 1;     // 1 = normal, 0.3 = cámara lenta
@@ -2941,6 +3231,29 @@ const casillaSuaves = document.getElementById('opcSuaves'), casillaSonido = docu
 casillaSuaves.checked = opciones.efectosSuaves; casillaSonido.checked = opciones.sonido;
 casillaSuaves.onchange = () => { opciones.efectosSuaves = casillaSuaves.checked; guardarOpciones(); };
 casillaSonido.onchange = () => { opciones.sonido = casillaSonido.checked; guardarOpciones(); if (opciones.sonido) sonido.iniciar(); };
+
+// Controles de la música (cada jugador elige su volumen; se guarda en este navegador)
+const casillaMusica = document.getElementById('opcMusica'), barraVolMusica = document.getElementById('opcVolMusica');
+const btnMusica = document.getElementById('btnMusica');
+function mostrarEstadoMusica() {
+  casillaMusica.checked = opciones.musica;
+  barraVolMusica.value = Math.round(opciones.volMusica * 100);
+  btnMusica.classList.toggle('apagada', !opciones.musica);
+  btnMusica.title = opciones.musica ? 'Silenciar la música' : 'Activar la música';
+}
+function cambiarMusica(encendida) {
+  opciones.musica = encendida; guardarOpciones(); mostrarEstadoMusica();
+  if (encendida && juegoIniciado) musica.iniciar(); else musica.aplicarVolumen(0.4);
+}
+casillaMusica.onchange = () => cambiarMusica(casillaMusica.checked);
+btnMusica.onclick = () => { cambiarMusica(!opciones.musica); btnMusica.blur(); };
+barraVolMusica.oninput = () => {
+  opciones.volMusica = barraVolMusica.value / 100;
+  if (opciones.volMusica > 0 && !opciones.musica) { cambiarMusica(true); return; }
+  musica.aplicarVolumen(0.15);
+};
+barraVolMusica.onchange = () => guardarOpciones();
+mostrarEstadoMusica();
 document.getElementById('btnOpciones').onclick = () => abrirPanel(document.getElementById('panelOpciones'), document.getElementById('btnOpciones'));
 
 
