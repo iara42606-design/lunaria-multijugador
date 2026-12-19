@@ -20,6 +20,10 @@
            opacity: 0; transition: opacity .4s; max-width: 80vw; }
   #etiqueta { transform: translate(-50%, -100%); padding: 3px 10px; font-size: 12px; font-weight: 800; white-space: nowrap; }
   #etiqueta small { font-weight: 600; opacity: .75; }
+  .cartelHabitante { position: fixed; transform: translate(-50%, -100%); padding: 2px 9px; font-size: 11.5px; font-weight: 800;
+                     white-space: nowrap; pointer-events: none; display: none; background: rgba(255, 246, 228, .88); color: #4a3566;
+                     border-radius: 10px; border: 1px solid rgba(108, 79, 179, .35); font-family: system-ui, sans-serif; }
+  .cartelHabitante small { font-weight: 600; opacity: .7; }
   #joystick { position: fixed; left: 26px; bottom: 70px; width: 120px; height: 120px; border-radius: 50%;
               background: rgba(255,243,220,.14); border: 2px solid rgba(255,243,220,.35); display: none; touch-action: none; }
   #perilla { position: absolute; left: 35px; top: 35px; width: 50px; height: 50px; border-radius: 50%;
@@ -117,7 +121,7 @@
 </head>
 <body>
 <canvas id="lienzo" tabindex="0"></canvas>
-<div id="titulo" class="caja">☾ Lunaria 3D<small>Zona de prueba · modelos provisionales</small><small>Personaje provisional: KayKit Adventurers (CC0)</small></div>
+<div id="titulo" class="caja">☾ Lunaria 3D<small>Zona de prueba · modelos provisionales</small><small>Personajes 3D: KayKit de Kay Lousberg (CC0) · accesorios provisorios</small></div>
 <div id="botones">
   <button id="btnHora">🌙 Noche</button>
   <button id="btnCiclo">⏸ Pausar el reloj</button>
@@ -906,7 +910,7 @@ function crearPersonajeModelo(gltf, ficha) {
   for (const n of ficha.esconder || []) { const o = modelo.getObjectByName(n); if (o) o.visible = false; }
   const mezclador = new THREE.AnimationMixer(modelo);
   const acciones = {}, faltan = [];
-  for (const clave of Object.keys(PARECIDOS)) {
+  for (const clave of new Set([...Object.keys(PARECIDOS), ...Object.keys(ficha.animaciones || {})])) {
     const c = buscarClip(gltf, ficha, clave);
     if (!c) { faltan.push(clave); continue; }
     const a = mezclador.clipAction(c);
@@ -916,22 +920,27 @@ function crearPersonajeModelo(gltf, ficha) {
   }
   mezclador.update(0);
   modelo.updateMatrixWorld(true);
-  const caja = new THREE.Box3().setFromObject(modelo, true), alto = caja.max.y - caja.min.y;
+  const caja = new THREE.Box3();                  // se mide solo lo visible (las armas escondidas no cuentan)
+  modelo.traverseVisible(o => { if (o.isMesh) caja.expandByObject(o, true); });
+  const alto = caja.max.y - caja.min.y;
   const escala = ficha.alto / (alto || 1);
   modelo.scale.setScalar(escala); modelo.position.y = -caja.min.y * escala;
   pivote.rotation.y = ficha.giro || 0;
   pivote.add(modelo); raiz.add(pivote); escena.add(raiz);
   let pesoQ = 1, pesoC = 0, pesoR = 0, unica = null;      // unica: acción de una sola vez (saludar, hechizo…)
   return {
-    raiz, alto: ficha.alto, modelo: true, acciones, faltan, ficha,
+    raiz, alto: ficha.alto, modelo: true, acciones, faltan, ficha, escala, objeto: modelo,
     ocupado: () => !!unica,
-    hacer(clave) {                    // devuelve false si el modelo no tiene esa animación
+    haciendo: () => unica ? unica.clave : null,
+    hacer(clave, opciones = {}) {     // devuelve false si el modelo no tiene esa animación. bucle: repite durante "dur" segundos
       const a = acciones[clave]; if (!a || MOVIMIENTOS.includes(clave)) return false;
       if (unica) unica.accion.stop();
+      a.setLoop(opciones.bucle ? THREE.LoopRepeat : THREE.LoopOnce, Infinity);
       a.reset(); a.setEffectiveWeight(0); a.play();
-      unica = { accion: a, t: 0, dur: a.getClip().duration };
+      unica = { accion: a, t: 0, dur: opciones.dur || a.getClip().duration, clave };
       return true;
     },
+    parar() { if (unica) unica.dur = Math.min(unica.dur, unica.t + 0.25); },
     animar(dt, velocidad) {     // mezcla suave: quieta → caminar → correr según la velocidad real
       const k = clamp(velocidad / 2.2, 0, 1), c = clamp((velocidad - 3.4) / 2.2, 0, 1);
       const q = 1 - k, w = k * (1 - c), r = k * c, f = Math.min(1, dt * 10);
@@ -989,8 +998,9 @@ jugador.y = alturaTerreno(jugador.x, jugador.z);
 // =====================================================================
 const RADIO_JUGADOR = 0.32;
 function alturaSuelo(x, z) { const h = alturaTerreno(x, z); return enPuente(x, z) ? Math.max(h, alturaPuente(x)) : h; }
-function empujarFuera(p) {
+function empujarFuera(p, RADIO_JUGADOR = 0.32, ignorar = null) {     // también lo usan los habitantes (con su radio)
   for (let vuelta = 0; vuelta < 2; vuelta++) for (const c of colisiones) {
+    if (c === ignorar) continue;
     if (c.tipo === 'c') {
       const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz), min = c.r + RADIO_JUGADOR;
       if (d < min && d > 1e-5) { p.x = c.x + dx / d * min; p.z = c.z + dz / d * min; }
@@ -1053,6 +1063,386 @@ function moverJugador(dt, entrada) {
   personaje.raiz.position.set(jugador.x, jugador.y, jugador.z);
   personaje.raiz.rotation.y = jugador.angulo;
 }
+
+// =====================================================================
+//   HABITANTES DEL PUEBLO
+//   Modelos 3D con esqueleto y animaciones: KayKit Adventurers + KayKit Character Animations
+//   (Kay Lousberg, www.kaylousberg.com, licencia CC0). Cada archivo se carga UNA vez y se clona.
+//   · colores: se repintan casilleros de la textura del propio modelo (casillero "columna,fila", de 8×4)
+//   · accesorios: piezas 3D sencillas prendidas a un hueso (se mueven con el cuerpo). Son PROVISORIAS.
+//   · conducta: "puesto" (atiende en un lugar fijo) o "ronda" (va y vuelve por un trayecto corto)
+// =====================================================================
+const RUTA_3D = 'assets/modelos3d/';
+const PAQUETES_ANIM = ['animaciones/Rig_Medium_General.glb', 'animaciones/Rig_Medium_Simulation.glb', 'animaciones/Rig_Medium_Tools.glb'];
+const OBJETOS_KAYKIT = ['1H_Axe_Offhand', 'Barbarian_Round_Shield', '1H_Axe', '2H_Axe', 'Mug', '1H_Sword_Offhand', 'Badge_Shield', 'Rectangle_Shield',
+  'Round_Shield', 'Spike_Shield', '1H_Sword', '2H_Sword', 'Knife_Offhand', '1H_Crossbow', '2H_Crossbow', 'Knife', 'Throwable',
+  'Spellbook', 'Spellbook_open', '2H_Staff', '1H_Wand'];
+// animaciones que usan todos (las de "charla" son los gestos de conversación disponibles en el paquete)
+const ANIM_HABITANTE = { quieto: 'Idle', caminar: 'Walking_A', correr: 'Running_A', saludar: 'Waving', charla1: 'Interact', charla2: 'Idle_B' };
+const VEL_HABITANTE = 1.5;
+
+const HABITANTES = [
+  // casilleros de color de cada cuerpo (columna,fila):
+  //   Rogue / Rogue_Hooded: 0,1 túnica · 1,1 capa, capucha y hombros · 1,0 pelo · 3,2 botas · 5,2 guantes · 5,0 correas
+  //   Mage: 0,1 saco · 1,1 sombrero · 5,0 cinta del sombrero · 2,1 capa · 1,0 pelo · 3,2 botas
+  //   Knight: 3,0 armadura · 4,0 detalles · 0,1 capa · 7,0 tabardo · 1,0 pelo     Barbarian: 7,0 capa · 1,0 barba
+  { id: 'bruno', nombre: 'Bruno', rol: 'Herrero', archivo: 'Barbarian.glb', alto: 1.42, esconder: ['Barbarian_Hat', 'Barbarian_Cape'],
+    accesorios: ['delantalCuero', 'martillo', 'guantes'], animaciones: { trabajar: 'Hammering' },
+    conducta: { tipo: 'puesto', x: 8.0, z: -1.55, mira: Math.atan2(-0.62, -0.62), trabajo: 'trabajar' } },
+  { id: 'guardabosques', rol: 'Guardabosques', archivo: 'Rogue_Hooded.glb', alto: 1.38,
+    colores: { '1,1': '#3d6b33', '0,1': '#7a6a3e', '3,2': '#5a3b22', '5,2': '#6b4a2c' },
+    conducta: { tipo: 'ronda', puntos: [[21.3, -1.4], [24, -3.8], [26, -6.6], [27.6, -9.9]] } },
+  { id: 'aventurera', rol: 'Aventurera', archivo: 'Rogue.glb', alto: 1.36, accesorios: ['trenzaLarga', 'bolsitas'], pelo: '#b4532a',
+    colores: { '1,0': '#b4532a', '0,1': '#3f7f99', '1,1': '#9c3b34' },
+    conducta: { tipo: 'ronda', puntos: [[-2.6, 17.2], [-6.5, 14.8], [-10.5, 11.2], [-13.6, 7.5]] } },
+  { id: 'celia', nombre: 'Celia', rol: 'Posadera', archivo: 'Rogue.glb', alto: 1.36, esconder: ['Rogue_Cape'], accesorios: ['delantalLuna', 'jarra'],
+    colores: { '1,0': '#4a2c1e', '0,1': '#6b4a9c', '1,1': '#8a6cc0', '3,2': '#4a3040' },
+    conducta: { tipo: 'puesto', x: 3.75, z: -2.9, mira: -0.35 } },
+  { id: 'mesera', rol: 'Mesera', archivo: 'Rogue.glb', alto: 1.34, esconder: ['Rogue_Cape'], accesorios: ['rodete', 'delantalCorto', 'jarra'], pelo: '#d9a64e',
+    colores: { '1,0': '#d9a64e', '0,1': '#b8475f', '1,1': '#f0e4cc', '3,2': '#5a3324' },
+    conducta: { tipo: 'ronda', puntos: [[0.6, -3.0], [-0.95, -1.35], [-1.15, 1.05]] } },
+  { id: 'mercader', rol: 'Mercader viajero', archivo: 'Knight.glb', alto: 1.42, esconder: ['Knight_Helmet'], accesorios: ['mochila', 'bolsitas'],
+    colores: { '3,0': '#8d6a44', '4,0': '#5b4130', '0,1': '#c4943a', '7,0': '#4f7a4a', '1,0': '#5a3a24' },
+    conducta: { tipo: 'puesto', x: 5.9, z: 11.15, mira: Math.atan2(-0.75, -0.8) } },
+  { id: 'brujita', rol: 'Brujita del bosque', archivo: 'Mage.glb', alto: 1.35, accesorios: ['bolsoPociones'],
+    colores: { '1,1': '#3e6a34', '5,0': '#c98a3a', '0,1': '#6b4a7a', '2,1': '#6b4a2a', '1,0': '#2f2a22' },
+    conducta: { tipo: 'ronda', puntos: [[-24.5, 1.5], [-27, -1.5], [-26, -5.5], [-28.5, -7.5]] } },
+  { id: 'mago', rol: 'Mago anciano', archivo: 'Mage.glb', alto: 1.35, mostrar: ['2H_Staff'], accesorios: ['barba'],
+    colores: { '1,1': '#34478a', '5,0': '#d4a650', '0,1': '#4f64a8', '2,1': '#2a3566', '1,0': '#e9e6df' },
+    animaciones: { trabajar: 'Spellcasting' },
+    conducta: { tipo: 'puesto', x: 28.6, z: -11.4, mira: Math.atan2(1.9, -2.6), trabajo: 'trabajar' } },
+];
+// puestos y objetos del escenario que acompañan a los habitantes
+function crearYunque(x, z, ang) {
+  const g = new THREE.Group(); g.position.set(x, alturaTerreno(x, z), z); g.rotation.y = ang; escena.add(g);
+  const tronco = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.3, 0.42, 12), M.madera); tronco.position.y = 0.21; g.add(tronco);
+  const hierro = mat('#55565c', { metalness: 0.6, roughness: 0.45 });
+  caja(g, 0.2, 0.12, 0.46, 0, 0.48, 0, hierro); caja(g, 0.3, 0.09, 0.56, 0, 0.58, 0, hierro);
+  const cuerno = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.26, 10).rotateX(Math.PI / 2), hierro); cuerno.position.set(0, 0.585, 0.4); g.add(cuerno);
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  sumarCirculo(x, z, 0.4);
+}
+crearYunque(7.38, -2.17, Math.PI / 4);     // la herrería al aire libre de Bruno, entre la posada y el puente
+const MAT_PUESTO = { tela: mat('#c9503f'), telaClara: mat('#f2e2c0'), madera: mat('#7a4e2d'), maderaClara: mat('#a9753f'),
+  vidrio: mat('#8fd0c8', { roughness: 0.3, emissive: '#2a6d66', emissiveIntensity: 0.3 }), manzana: mat('#c8352b', { roughness: 0.6 }),
+  jarra: mat('#b98a52'), espuma: mat('#fbf3df'), oro: mat('#d4a650', { metalness: 0.5, roughness: 0.4 }) };
+function crearMesita(x, z) {                // mesa redonda con dos banquitos afuera de la posada
+  const g = new THREE.Group(); g.position.set(x, alturaTerreno(x, z), z); escena.add(g);
+  g.add(malla(new THREE.CylinderGeometry(0.45, 0.45, 0.06, 18), MAT_PUESTO.maderaClara, 0, 0.66, 0));
+  g.add(malla(new THREE.CylinderGeometry(0.06, 0.09, 0.64, 8), MAT_PUESTO.madera, 0, 0.32, 0));
+  for (const a of [0.4, 0.4 + Math.PI]) g.add(malla(new THREE.CylinderGeometry(0.17, 0.15, 0.4, 12), MAT_PUESTO.madera, Math.cos(a) * 0.72, 0.2, Math.sin(a) * 0.72));
+  g.add(malla(new THREE.CylinderGeometry(0.05, 0.045, 0.12, 10), MAT_PUESTO.jarra, 0.15, 0.75, 0.05));
+  g.add(malla(new THREE.CylinderGeometry(0.052, 0.052, 0.02, 10), MAT_PUESTO.espuma, 0.15, 0.815, 0.05));
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  sumarCirculo(x, z, 0.5);
+}
+function crearPuesto(x, z, ang) {            // puesto del mercader: mostrador, toldo y mercadería
+  const g = new THREE.Group(); g.position.set(x, alturaTerreno(x, z), z); g.rotation.y = ang; escena.add(g);
+  g.add(malla(new THREE.BoxGeometry(1.5, 0.08, 0.62), MAT_PUESTO.maderaClara, 0, 0.74, 0));
+  g.add(malla(new THREE.BoxGeometry(1.44, 0.66, 0.04), MAT_PUESTO.madera, 0, 0.38, 0.28));
+  g.add(malla(new THREE.BoxGeometry(1.5, 0.16, 0.02), MAT_PUESTO.telaClara, 0, 0.62, 0.31));
+  for (const sx of [-0.7, 0.7]) for (const sz of [-0.27, 0.27]) g.add(malla(new THREE.BoxGeometry(0.06, sz < 0 ? 1.75 : 1.55, 0.06), MAT_PUESTO.madera, sx, sz < 0 ? 0.875 : 0.775, sz));
+  for (let i = 0; i < 6; i++) {               // toldo a rayas
+    const franja = malla(new THREE.BoxGeometry(0.27, 0.025, 0.86), i % 2 ? MAT_PUESTO.telaClara : MAT_PUESTO.tela, -0.675 + i * 0.27, 1.66, 0.02);
+    franja.rotation.x = -0.24; g.add(franja);
+  }
+  // mercadería: canasta de manzanas, frascos, rollos de tela y un cofrecito
+  g.add(malla(new THREE.CylinderGeometry(0.16, 0.12, 0.12, 12), MAT_PUESTO.madera, -0.48, 0.84, 0.02));
+  for (let i = 0; i < 6; i++) g.add(malla(new THREE.SphereGeometry(0.045, 8, 6), MAT_PUESTO.manzana, -0.48 + Math.cos(i) * 0.08, 0.92, 0.02 + Math.sin(i) * 0.08));
+  for (let i = 0; i < 3; i++) { g.add(malla(new THREE.CylinderGeometry(0.04, 0.045, 0.14, 10), MAT_PUESTO.vidrio, -0.12 + i * 0.11, 0.85, 0.08)); g.add(malla(new THREE.CylinderGeometry(0.02, 0.02, 0.04, 8), MAT_PUESTO.madera, -0.12 + i * 0.11, 0.94, 0.08)); }
+  for (let i = 0; i < 2; i++) { const r = malla(new THREE.CylinderGeometry(0.06, 0.06, 0.4, 12), i ? MAT_PUESTO.tela : mat('#4f6aa8'), 0.42, 0.84 + i * 0.1, -0.05 + i * 0.03); r.rotation.z = Math.PI / 2; g.add(r); }
+  g.add(malla(new THREE.BoxGeometry(0.2, 0.13, 0.14), MAT_PUESTO.madera, 0.25, 0.845, 0.16));
+  g.add(malla(new THREE.BoxGeometry(0.21, 0.03, 0.15), MAT_PUESTO.oro, 0.25, 0.92, 0.16));
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  sumarCaja(x, z, 0.78, 0.36, ang);
+}
+
+const cacheModelos = new Map();
+let cargadorGLB = null, clonarConEsqueleto = null;
+const cargarGLB = (archivo) => {
+  if (!cacheModelos.has(archivo)) cacheModelos.set(archivo, cargadorGLB.loadAsync(RUTA_3D + archivo));
+  return cacheModelos.get(archivo);
+};
+// repinta casilleros de la textura conservando su degradé (luces y sombras originales)
+function texturaRecoloreada(base, cambios) {
+  const img = base.image, ancho = img.width / 8, alto = img.height / 4, c = document.createElement('canvas');
+  c.width = img.width; c.height = img.height;
+  const x = c.getContext('2d'); x.drawImage(img, 0, 0);
+  for (const [celda, hex] of Object.entries(cambios)) {
+    const [cx, cy] = celda.split(',').map(Number), d = x.getImageData(cx * ancho, cy * alto, ancho, alto), p = d.data;
+    const r = parseInt(hex.slice(1, 3), 16), gg = parseInt(hex.slice(3, 5), 16), b = parseInt(hex.slice(5, 7), 16);
+    let suma = 0; for (let i = 0; i < p.length; i += 4) suma += p[i] * 0.3 + p[i + 1] * 0.59 + p[i + 2] * 0.11;
+    const media = suma / (p.length / 4) || 1;
+    for (let i = 0; i < p.length; i += 4) {
+      const l = (p[i] * 0.3 + p[i + 1] * 0.59 + p[i + 2] * 0.11) / media;
+      p[i] = Math.min(255, r * l); p[i + 1] = Math.min(255, gg * l); p[i + 2] = Math.min(255, b * l);
+    }
+    x.putImageData(d, cx * ancho, cy * alto);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.flipY = base.flipY; t.colorSpace = base.colorSpace; t.magFilter = base.magFilter; t.minFilter = base.minFilter; t.wrapS = base.wrapS; t.wrapT = base.wrapT;
+  return t;
+}
+// prende un objeto a un hueso. x, y, z: metros, medidos con los ejes del personaje (adelante = +z) en su pose quieta
+function prender(m, nombreHueso, obj, x = 0, y = 0, z = 0) {
+  const hueso = m.objeto.getObjectByName(nombreHueso.replace(/\./g, ''));
+  if (!hueso) { console.warn('No existe el hueso', nombreHueso); return null; }
+  m.raiz.updateMatrixWorld(true);
+  const p = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3();
+  hueso.matrixWorld.decompose(p, q, s);
+  const qLocal = q.clone().invert();
+  const g = new THREE.Group();
+  g.quaternion.copy(qLocal); g.scale.setScalar(1 / s.x);
+  g.position.set(x, y, z).applyQuaternion(qLocal).divideScalar(s.x);
+  obj.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
+  g.add(obj); hueso.add(g); return g;
+}
+const malla = (geo, material, x = 0, y = 0, z = 0) => { const o = new THREE.Mesh(geo, material); o.position.set(x, y, z); return o; };
+// arma un objeto en el mismo lugar y orientación que un objeto original del modelo (en sus unidades)
+function enLugarDe(m, nombre, armar) {
+  const orig = m.objeto.getObjectByName(nombre); if (!orig) { console.warn('No existe', nombre); return null; }
+  const g = new THREE.Group(); g.position.copy(orig.position); g.quaternion.copy(orig.quaternion); g.scale.copy(orig.scale);
+  armar(g);
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
+  orig.parent.add(g); return g;
+}
+const MAT_HAB = {
+  cuero: mat('#6b4428'), cueroOsc: mat('#4a2e1c'), hierro: mat('#5d5f66', { metalness: 0.6, roughness: 0.4 }),
+  madera: mat('#8a5a34'), lienzo: mat('#efe4cc'), oro: mat('#d4a650', { metalness: 0.5, roughness: 0.4 }),
+  violeta: mat('#6b4a9c'), blanco: mat('#fbf7ee'), bordo: mat('#8e3346'), lana: mat('#b7493a'), barba: mat('#eeeae2', { roughness: 0.95 }),
+  pocionVioleta: mat('#9b5fe0', { roughness: 0.25, emissive: '#5a2aa0', emissiveIntensity: 0.5 }),
+  pocionVerde: mat('#6fd18a', { roughness: 0.25, emissive: '#227a3a', emissiveIntensity: 0.5 }),
+  pocionRosa: mat('#f08ab8', { roughness: 0.25, emissive: '#a0386a', emissiveIntensity: 0.5 }),
+};
+const ACCESORIOS = {
+  delantalCuero(m) {                         // delantal de herrero: peto sobre el pecho y falda hasta las rodillas
+    const peto = new THREE.Group();
+    peto.add(malla(new THREE.BoxGeometry(0.3, 0.25, 0.025), MAT_HAB.cuero));
+    for (const sx of [-1, 1]) peto.add(malla(new THREE.BoxGeometry(0.035, 0.2, 0.02), MAT_HAB.cueroOsc, sx * 0.12, 0.2, -0.05).rotateX(-0.5));
+    prender(m, 'chest', peto, 0, -0.05, 0.245);
+    const falda = new THREE.Group();
+    falda.add(malla(new THREE.BoxGeometry(0.36, 0.3, 0.025), MAT_HAB.cuero, 0, -0.15, 0));
+    falda.add(malla(new THREE.BoxGeometry(0.38, 0.035, 0.03), MAT_HAB.cueroOsc, 0, 0, 0.002));
+    falda.add(malla(new THREE.BoxGeometry(0.12, 0.08, 0.012), MAT_HAB.cueroOsc, 0.08, -0.12, 0.018));   // bolsillo
+    prender(m, 'hips', falda, 0, 0.2, 0.25);
+  },
+  martillo(m) { enLugarDe(m, '1H_Axe', (g) => {    // en la mano derecha, como el hacha original (el mango va por el eje Y del arma)
+    g.add(malla(new THREE.CylinderGeometry(0.035, 0.042, 0.95, 8), MAT_HAB.madera, 0, 0.22, 0));
+    g.add(malla(new THREE.BoxGeometry(0.42, 0.2, 0.2), MAT_HAB.hierro, -0.04, 0.7, 0));
+    g.add(malla(new THREE.BoxGeometry(0.07, 0.25, 0.25), MAT_HAB.hierro, -0.26, 0.7, 0));
+  }); },
+  guantes(m) {
+    for (const [lado, sx] of [['l', 1], ['r', -1]]) prender(m, 'hand.' + lado, malla(new THREE.SphereGeometry(0.08, 12, 10).scale(1, 1.05, 1), MAT_HAB.cueroOsc), sx * 0.035, -0.03, 0.01);
+  },
+  delantalLuna(m) {                          // posadera: delantal de tela clara con una luna dorada bordada
+    const peto = new THREE.Group();
+    peto.add(malla(new THREE.BoxGeometry(0.22, 0.19, 0.014), MAT_HAB.lienzo));
+    const luna = malla(lunaPlana(0.042), MAT_HAB.oro, 0, 0.01, 0.007); peto.add(luna);
+    prender(m, 'chest', peto, 0, -0.05, 0.212);
+    const falda = new THREE.Group();             // la falda del delantal envuelve el cuerpo (no es una placa plana)
+    falda.add(malla(telaCurva(0.262, 0.31, 0.3, 1.0), MAT_HAB.lienzo, 0, -0.155, 0));
+    falda.add(malla(telaCurva(0.268, 0.03, 0.27, 1.08), MAT_HAB.violeta, 0, -0.005, 0));
+    falda.add(malla(telaCurva(0.302, 0.025, 0.302, 1.0), MAT_HAB.violeta, 0, -0.3, 0));
+    prender(m, 'hips', falda, 0, 0.19, 0);
+  },
+  delantalCorto(m) {                         // mesera: delantal corto a la cintura con volado
+    const falda = new THREE.Group();
+    falda.add(malla(telaCurva(0.262, 0.19, 0.29, 0.95), MAT_HAB.blanco, 0, -0.1, 0));
+    falda.add(malla(telaCurva(0.268, 0.03, 0.27, 1.05), MAT_HAB.bordo, 0, -0.005, 0));
+    for (let i = 0; i < 7; i++) { const a = -0.45 + i * 0.15; falda.add(malla(new THREE.SphereGeometry(0.028, 8, 6).scale(1, 0.6, 0.35).rotateY(a), MAT_HAB.blanco, Math.sin(a) * 0.29, -0.195, Math.cos(a) * 0.29)); }
+    prender(m, 'hips', falda, 0, 0.19, 0);
+  },
+  jarra(m) { copiarObjeto(m, 'Barbarian.glb', 'Mug'); },
+  rodete(m) {                                // pelo recogido: rodete atrás y arriba de la cabeza
+    const pelo = mat(m.f.pelo || '#6b3a22');
+    const g = new THREE.Group();
+    g.add(malla(new THREE.SphereGeometry(0.11, 14, 10), pelo));
+    g.add(malla(new THREE.TorusGeometry(0.1, 0.022, 6, 18), MAT_HAB.bordo, 0, -0.02, 0.03).rotateX(1.2));
+    prender(m, 'head', g, 0, 0.5, -0.24);
+  },
+  trenzaLarga(m) {                           // cabello largo: una trenza que cae por la espalda
+    const pelo = mat(m.f.pelo || '#7a3b1e'), g = new THREE.Group();
+    for (let i = 0; i < 6; i++) g.add(malla(new THREE.SphereGeometry(0.06 - i * 0.004, 10, 8).scale(1, 1.25, 0.9), pelo, 0, -i * 0.085, -i * 0.012));
+    g.add(malla(new THREE.CylinderGeometry(0.03, 0.03, 0.03, 8), MAT_HAB.oro, 0, -0.5, -0.07));
+    prender(m, 'head', g, 0, 0.2, -0.3);
+  },
+  bolsitas(m) {                              // cinturón con bolsitas
+    const g = new THREE.Group();
+    for (const [x, z, r] of [[0.21, 0.08, 0.9], [-0.21, 0.08, -0.9], [0.1, 0.19, 0.3]]) {
+      const b = new THREE.Group(); b.position.set(x, 0, z); b.rotation.y = r; g.add(b);
+      b.add(malla(new THREE.BoxGeometry(0.1, 0.11, 0.06), MAT_HAB.cuero));
+      b.add(malla(new THREE.BoxGeometry(0.105, 0.04, 0.065), MAT_HAB.cueroOsc, 0, 0.04, 0.003));
+    }
+    prender(m, 'hips', g, 0, 0.12, 0);
+  },
+  mochila(m) {                               // mercader: mochila grande con manta enrollada y una ollita colgando
+    const g = new THREE.Group();
+    g.add(malla(new THREE.BoxGeometry(0.34, 0.38, 0.18), MAT_HAB.cuero));
+    g.add(malla(new THREE.BoxGeometry(0.3, 0.12, 0.05), MAT_HAB.cueroOsc, 0, -0.06, -0.11));
+    const rollo = malla(new THREE.CylinderGeometry(0.07, 0.07, 0.42, 12), MAT_HAB.lana, 0, 0.25, 0); rollo.rotation.z = Math.PI / 2; g.add(rollo);
+    g.add(malla(new THREE.CylinderGeometry(0.06, 0.05, 0.08, 10), MAT_HAB.hierro, 0.2, -0.1, -0.02));
+    g.add(malla(new THREE.BoxGeometry(0.08, 0.12, 0.08), MAT_HAB.cuero, -0.21, -0.05, 0));
+    prender(m, 'chest', g, 0, 0.0, -0.33);
+  },
+  bolsoPociones(m) {                         // brujita: bolso al costado con frascos de pociones
+    const g = new THREE.Group();
+    g.add(malla(new THREE.BoxGeometry(0.16, 0.14, 0.09), MAT_HAB.cuero));
+    g.add(malla(new THREE.BoxGeometry(0.165, 0.05, 0.095), MAT_HAB.cueroOsc, 0, 0.05, 0.002));
+    for (const [x, c] of [[-0.045, MAT_HAB.pocionVioleta], [0.0, MAT_HAB.pocionVerde], [0.05, MAT_HAB.pocionRosa]]) {
+      g.add(malla(new THREE.SphereGeometry(0.03, 10, 8), c, x, 0.1, 0));
+      g.add(malla(new THREE.CylinderGeometry(0.011, 0.011, 0.04, 6), c, x, 0.14, 0));
+    }
+    prender(m, 'hips', g, 0.25, 0.1, 0.06).rotation.y = 0;
+  },
+  barba(m) {                                 // mago anciano: barba blanca larga
+    const g = new THREE.Group();
+    g.add(malla(new THREE.ConeGeometry(0.17, 0.42, 12).rotateX(Math.PI).scale(1, 1, 0.55), MAT_HAB.barba, 0, -0.12, 0));
+    g.add(malla(new THREE.SphereGeometry(0.17, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI).scale(1.05, 0.5, 0.6), MAT_HAB.barba, 0, 0.06, -0.02));
+    for (const sx of [-1, 1]) g.add(malla(new THREE.SphereGeometry(0.06, 10, 8).scale(1.4, 0.6, 0.8), MAT_HAB.barba, sx * 0.06, 0.1, 0.03));   // bigote
+    prender(m, 'head', g, 0, m.f.barbaY ?? 0.18, 0.27);
+  },
+};
+// tela curva alrededor del cuerpo: radio arriba, alto, radio abajo (se abre un poco) y ancho en radianes, centrada adelante
+function telaCurva(rArriba, alto, rAbajo, ancho) {
+  return new THREE.CylinderGeometry(rArriba, rAbajo, alto, 14, 1, true, -ancho / 2, ancho);
+}
+MAT_HAB.lienzo.side = MAT_HAB.blanco.side = MAT_HAB.violeta.side = MAT_HAB.bordo.side = THREE.DoubleSide;
+function lunaPlana(r) {                      // medialuna plana (para bordados)
+  const s = new THREE.Shape();
+  s.absarc(0, 0, r, Math.PI * 0.25, Math.PI * 1.75, false);
+  s.absarc(r * 0.45, 0, r * 0.82, Math.PI * 1.62, Math.PI * 0.38, true);
+  return new THREE.ExtrudeGeometry(s, { depth: 0.006, bevelEnabled: false });
+}
+// copia un objeto de otro modelo (ej. la jarra del bárbaro) al mismo hueso del personaje
+function copiarObjeto(m, archivo, nombre) {
+  const fuente = cacheModelos.get(archivo + ':listo'); if (!fuente) { console.warn('Todavía no está cargado', archivo); return; }
+  const orig = fuente.scene.getObjectByName(nombre); if (!orig) return;
+  const hueso = m.objeto.getObjectByName(orig.parent.name); if (!hueso) return;
+  const copia = orig.clone(); copia.visible = true;
+  copia.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+  hueso.add(copia);
+}
+
+crearMesita(-2.15, -1.6); crearMesita(-2.35, 1.25);            // afuera de la posada (las atiende la mesera)
+crearPuesto(5.2, 10.42, Math.atan2(-0.75, -0.8));              // puesto del mercader viajero, junto al cruce de senderos
+const habitantes = [];
+async function crearHabitante(f, clipsExtra) {
+  const base = await cargarGLB(f.archivo);
+  cacheModelos.set(f.archivo + ':listo', base);
+  const clon = clonarConEsqueleto(base.scene);
+  const texturas = new Map();
+  clon.traverse(o => {
+    if (!o.isMesh) return;
+    o.material = o.material.clone();
+    if (f.colores && o.material.map) {
+      if (!texturas.has(o.material.map)) texturas.set(o.material.map, texturaRecoloreada(o.material.map, f.colores));
+      o.material.map = texturas.get(o.material.map);
+    }
+  });
+  const ficha = {
+    nombre: f.nombre || f.rol, alto: f.alto, giro: 0,
+    esconder: [...OBJETOS_KAYKIT.filter(n => !(f.mostrar || []).includes(n)), ...(f.esconder || [])],
+    animaciones: { ...ANIM_HABITANTE, ...(f.animaciones || {}) },
+  };
+  const m = crearPersonajeModelo({ scene: clon, animations: [...base.animations, ...clipsExtra] }, ficha);
+  const c = f.conducta, inicio = c.tipo === 'puesto' ? [c.x, c.z] : c.puntos[0];
+  m.raiz.position.set(inicio[0], alturaSuelo(inicio[0], inicio[1]), inicio[1]);
+  m.f = f;
+  for (const a of f.accesorios || []) ACCESORIOS[a]?.(m);
+  const cartel = document.createElement('div'); cartel.className = 'cartelHabitante';
+  cartel.append(f.nombre || f.rol); if (f.nombre && f.rol) { const s = document.createElement('small'); s.textContent = ' · ' + f.rol; cartel.append(s); }
+  document.body.append(cartel);
+  const choque = { tipo: 'c', x: inicio[0], z: inicio[1], r: 0.28 };
+  colisiones.push(choque);
+  const h = {
+    f, m, cartel, choque, cabeza: m.objeto.getObjectByName('head'),
+    x: inicio[0], z: inicio[1], y: m.raiz.position.y, ang: c.tipo === 'puesto' ? c.mira : 0, vel: 0,
+    i: 1, sentido: 1, pausaHasta: reloj + 1 + Math.random() * 3, proximo: reloj + 2 + Math.random() * 4,
+    charlando: false, saludo: false, bloqueado: 0, mirar: 0,
+  };
+  if (m.faltan.some(k => k in (f.animaciones || {}) || k in ANIM_HABITANTE)) console.warn(`A ${ficha.nombre} le faltan animaciones:`, m.faltan);
+  habitantes.push(h);
+  return h;
+}
+async function iniciarHabitantes() {
+  try {
+    const [{ GLTFLoader }, utilidades] = await Promise.all([import('three/addons/loaders/GLTFLoader.js'), import('three/addons/utils/SkeletonUtils.js')]);
+    cargadorGLB = new GLTFLoader(); clonarConEsqueleto = utilidades.clone;
+    const paquetes = await Promise.all(PAQUETES_ANIM.map(cargarGLB));
+    const clipsExtra = paquetes.flatMap(g => g.animations.filter(a => a.name !== 'T-Pose'));
+    for (const f of HABITANTES) {
+      try { await crearHabitante(f, clipsExtra); }
+      catch (e) { console.warn('No se pudo cargar a', f.nombre || f.rol, e); }
+    }
+  } catch (e) { console.warn('No se pudieron cargar los habitantes', e); }
+}
+const difAng = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
+function actualizarHabitante(h, dt) {
+  const { m, f } = h, c = f.conducta;
+  const dxj = jugador.x - h.x, dzj = jugador.z - h.z, dj = Math.hypot(dxj, dzj);
+  if (!h.charlando && dj < 3) { h.charlando = true; h.saludo = false; if (m.haciendo() === 'trabajar') m.parar(); }
+  else if (h.charlando && dj > 4.2) h.charlando = false;
+  let angObj = h.ang, velObj = 0;
+  if (h.charlando) {                                   // se detiene, se da vuelta hacia la jugadora, saluda y conversa con gestos
+    angObj = Math.atan2(dxj, dzj);
+    if (!m.ocupado() && Math.abs(difAng(angObj, h.ang)) < 0.5) {
+      if (!h.saludo) { m.hacer('saludar'); h.saludo = true; h.proximo = reloj + 3 + Math.random() * 2; }
+      else if (reloj > h.proximo) { m.hacer(Math.random() < 0.5 ? 'charla1' : 'charla2'); h.proximo = reloj + 4 + Math.random() * 4; }
+    }
+  } else if (c.tipo === 'puesto') {
+    const dx = c.x - h.x, dz = c.z - h.z;
+    if (Math.hypot(dx, dz) > 0.3) { angObj = Math.atan2(dx, dz); velObj = VEL_HABITANTE * 0.8; }    // vuelve a su lugar
+    else {
+      angObj = c.mira;
+      if (!m.ocupado() && reloj > h.proximo && Math.abs(difAng(angObj, h.ang)) < 0.3) {
+        if (c.trabajo && Math.random() < 0.75) { const dur = 5 + Math.random() * 5; m.hacer(c.trabajo, { bucle: true, dur }); h.proximo = reloj + dur + 2 + Math.random() * 3; }
+        else { m.hacer('charla2'); h.proximo = reloj + 5 + Math.random() * 5; }
+      }
+    }
+  } else {                                             // ronda: va de punto en punto, se para un rato y sigue (ida y vuelta)
+    const [tx, tz] = c.puntos[h.i], dx = tx - h.x, dz = tz - h.z, d = Math.hypot(dx, dz);
+    if (reloj < h.pausaHasta) {
+      if (!m.ocupado() && reloj > h.proximo) { m.hacer('charla2'); h.proximo = reloj + 6 + Math.random() * 6; }
+    } else if (d < 0.35 || h.bloqueado > 1.5) {
+      if (h.i + h.sentido >= c.puntos.length || h.i + h.sentido < 0) h.sentido *= -1;
+      h.i += h.sentido; h.bloqueado = 0;
+      if (Math.random() < 0.6) h.pausaHasta = reloj + 2 + Math.random() * 4;
+    } else {
+      angObj = Math.atan2(dx, dz);
+      velObj = VEL_HABITANTE * (Math.abs(difAng(angObj, h.ang)) < 1 ? 1 : 0.15) * Math.min(1, d / 0.6 + 0.4);
+    }
+  }
+  h.ang += difAng(angObj, h.ang) * Math.min(1, dt * 4.5);
+  h.vel = lerp(h.vel, velObj, Math.min(1, dt * 4));
+  if (h.vel > 0.02) {
+    const delante = dj < 1.1 && Math.cos(Math.atan2(dxj, dzj) - h.ang) > 0.3;      // no se lleva puesta a la jugadora
+    if (delante) h.vel *= 0.8;
+    const p = { x: h.x + Math.sin(h.ang) * h.vel * dt, z: h.z + Math.cos(h.ang) * h.vel * dt };
+    empujarFuera(p, 0.28, h.choque);
+    if (sePuedePisar(h.x, h.z, p.x, p.z)) { const avance = Math.hypot(p.x - h.x, p.z - h.z); h.x = p.x; h.z = p.z; h.bloqueado = avance < h.vel * dt * 0.3 ? h.bloqueado + dt : 0; }
+    else h.bloqueado += dt;
+  }
+  h.y = lerp(h.y, alturaSuelo(h.x, h.z), Math.min(1, dt * 12));
+  h.choque.x = h.x; h.choque.z = h.z;
+  m.raiz.position.set(h.x, h.y, h.z); m.raiz.rotation.y = h.ang;
+  m.animar(dt, h.vel * 1.45);
+  // la cabeza acompaña la mirada hacia la jugadora cuando está cerca (sin girar el cuerpo de golpe)
+  const objetivoCabeza = dj < 5 ? clamp(difAng(Math.atan2(dxj, dzj), h.ang), -0.9, 0.9) : 0;
+  h.mirar = lerp(h.mirar, objetivoCabeza, Math.min(1, dt * 4));
+  if (h.cabeza) h.cabeza.rotation.y += h.mirar;
+}
+function dibujarCarteles() {
+  for (const h of habitantes) {
+    const d = Math.hypot(jugador.x - h.x, jugador.z - h.z);
+    if (d > 8) { h.cartel.style.display = 'none'; continue; }
+    vTmp.set(h.x, h.y + h.m.alto + 0.15, h.z).project(camara);
+    if (vTmp.z > 1) { h.cartel.style.display = 'none'; continue; }
+    h.cartel.style.display = 'block';
+    h.cartel.style.left = ((vTmp.x + 1) / 2 * innerWidth) + 'px'; h.cartel.style.top = ((1 - vTmp.y) / 2 * innerHeight) + 'px';
+    h.cartel.style.opacity = clamp((8 - d) / 2, 0, 1);
+  }
+}
+iniciarHabitantes();
 
 // =====================================================================
 //   CÁMARA EN TERCERA PERSONA (gira alrededor y no atraviesa paredes)
@@ -1460,6 +1850,7 @@ function bucle() {
   const entrada = leerEntrada();
   moverJugador(dt, entrada);
   personaje.animar(dt, jugador.velocidad, entrada.correr);
+  for (const h of habitantes) actualizarHabitante(h, dt);
   moverCamara(dt);
   aplicarHora();
   const d = sol.userData.dir;
@@ -1468,6 +1859,7 @@ function bucle() {
   actualizarEfectos(dt);
   revisarLugares();
   renderer.render(escena, camara);
+  dibujarCarteles();
   // nombre arriba de la cabeza
   vTmp.set(jugador.x, jugador.y + personaje.alto + 0.2, jugador.z).project(camara);
   etiqueta.style.left = ((vTmp.x + 1) / 2 * innerWidth) + 'px'; etiqueta.style.top = ((1 - vTmp.y) / 2 * innerHeight) + 'px';
@@ -1486,7 +1878,7 @@ aplicarCalidad();
 camaraYaw = 0;
 document.getElementById('cargando').remove();
 window.mundo3d = { jugador, colisiones, alturaTerreno, alturaSuelo, sePuedePisar, posada, camara: () => ({ yaw: camaraYaw, pitch: camaraPitch, dist: distanciaActual }),
-  setCamara: (y, p, z) => { camaraYaw = y; camaraPitch = p; zoom = z; }, setHora: (h) => { hora = h; }, renderer, teclas,
+  setCamara: (y, p, z) => { camaraYaw = y; camaraPitch = p; zoom = z; }, setHora: (h) => { hora = h; }, renderer, teclas, habitantes, texturaRecoloreada, escena3d: escena, camara3d: camara, personajeActual: () => personaje,
   // para pruebas: dibuja un cuadro y devuelve la imagen
   foto: (esc = 0.6) => { renderer.render(escena, camara); const c = document.createElement('canvas'); c.width = innerWidth * esc; c.height = innerHeight * esc;
     c.getContext('2d').drawImage(lienzo, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.85); } };
