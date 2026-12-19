@@ -2430,6 +2430,7 @@ function dibujarEscenaBosque(dt, dtReal) {
   dibujarLuciernagas(ctx, luciernagasBosque);
   if (!remate.activo) { dibujarNombre(ctx, jugador.nombre, jugador.x, jugador.y - ALTO_PERSONAJE - 14); dibujarBurbuja(ctx, jugador, jugador.x, jugador.y - ALTO_PERSONAJE - 28); }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  dibujarManosPistola(ctx);
   dibujarMarco(ctx);
   moverYDibujarPetalos(ctx, dt);
   dibujarCapasCine(ctx, dtReal);
@@ -2976,7 +2977,7 @@ function dibujarEstela(c) {
 // ---------- ANIMACIÓN de los ataques de Luna ----------
 // Cada ataque tiene fases: preparar → golpe (momento activo) → recuperar.
 // El daño y la munición se aplican UNA sola vez, en el momento activo.
-const DURACION_ANIM = { espada: 0.42, pistola: 0.3, shuriken: 0.42 };
+const DURACION_ANIM = { espada: 0.42, pistola: 0.5, shuriken: 0.42 };   // pistola: los 6 cuadros de las manos en ~0,5 s
 const MOMENTO_ACTIVO = { espada: 0.46, pistola: 0.35, shuriken: 0.45 };   // espada: justo al entrar en la 4ª pose   // en qué parte de la animación pega
 
 function empezarAnimAtaque(arma, ang) {
@@ -3106,6 +3107,42 @@ function dibujarArmaEnMano(c, x, y, pose, dir = 'abajo', numConjunto = miVisual(
     c.save(); c.translate(hx, hy); c.rotate(tiempo * (pose.fase === 'prepara' ? 14 : 2));
     c.drawImage(img, -t / 2, -t / prop / 2, t, t / prop); c.restore();
   }
+}
+
+// ---------- PISTOLA LUNAR: manos en primera persona (6 cuadros, izquierda→derecha y arriba→abajo) ----------
+// Quieta = cuadro 1 (pose de apuntado). Al disparar se pasa por los 6 en DURACION_ANIM.pistola (~0,5 s).
+// El 3.er cuadro empieza justo en MOMENTO_ACTIVO.pistola: ahí suena, se gasta 1 bala y sale 1 proyectil (momentoActivo).
+// Las mangas son las de la Maga Lunar: solo se muestran con ese personaje (sin otra ropa puesta).
+const MANOS_PISTOLA = {
+  cuadros: [1, 2, 3, 4, 5, 6].map(n => `assets/armas/pistola-mano/cuadro${n}.webp`),
+  cortes: [1 / 6, MOMENTO_ACTIVO.pistola, 3 / 6, 4 / 6, 5 / 6],      // cuándo empieza cada cuadro siguiente
+  personaje: 0,
+};
+MANOS_PISTOLA.cuadros.forEach(r => cargarImagen(r));                  // se cargan de entrada: no hay saltos al disparar
+function cuadroManosPistola() {
+  const a = jugador.anim;
+  if (!a || a.arma !== 'pistola') return 0;                           // terminó (o no disparó): pose de apuntado
+  const p = a.t / a.dur; let i = 0;
+  while (i < MANOS_PISTOLA.cortes.length && p >= MANOS_PISTOLA.cortes[i]) i++;
+  return i;
+}
+function dibujarManosPistola(c) {
+  if (jugador.arma !== 'pistola' || remate.activo || combate.estado !== 'peleando' || miVisual() !== MANOS_PISTOLA.personaje) return;
+  const img = cargarImagen(MANOS_PISTOLA.cuadros[cuadroManosPistola()]);
+  if (!img || !img.lista) return;
+  // misma caja para los 6 cuadros (misma escala). Abajo a la izquierda: al centro taparía a Luna y a Zarzor
+  // (la cámara la sigue). Si el menú de abajo ocupa ese lugar (pantallas angostas), queda apoyada encima.
+  let alto = Math.min(innerHeight * 0.28, 250), ancho = alto * img.width / img.height;
+  if (ancho > innerWidth * 0.5) { ancho = innerWidth * 0.5; alto = ancho * img.height / img.width; }
+  const x = 8;
+  let abajo = innerHeight;
+  for (const id of ['menu', 'barraArmas', 'btnAtacar']) {          // queda encima de los botones que ocupen esa esquina
+    const el = document.getElementById(id); if (!el) continue;
+    const r = el.getBoundingClientRect();
+    if (r.height && r.left < x + ancho && r.right > x && r.top < abajo) abajo = r.top - 2;
+  }
+  c.imageSmoothingQuality = 'high';
+  c.drawImage(img, x, abajo - alto, ancho, alto);
 }
 
 // El momento exacto del golpe o del disparo (una sola vez por ataque)
