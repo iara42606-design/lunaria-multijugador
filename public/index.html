@@ -688,6 +688,9 @@
   <label class="opcion-fila"><input type="checkbox" id="opcMusica"> Música</label>
   <label class="opcion-fila">Volumen de la música
     <input type="range" id="opcVolMusica" min="0" max="100" step="1" style="flex:1; width:auto"></label>
+  <label class="opcion-fila">Sonido de ambiente (posada)
+    <input type="range" id="opcVolAmbiente" min="0" max="100" step="1" style="flex:1; width:auto"></label>
+  <label class="opcion-fila"><input type="checkbox" id="opcAmbienteSuave"> Reducir animaciones del ambiente (fuego, vapor, cortinas)</label>
   <button class="grande" id="btnPruebaEspada">🗡️ Probar remate con espada</button>
   <label class="opcion-fila">Caída de Zarzor:
     <select id="opcCaida"><option value="auto">Automática</option><option value="frente">De frente</option>
@@ -872,6 +875,8 @@ const CAMINAR = {
     3: { quien: 'Teo',  hoja: 'assets/caminar/teo.webp',  zancada: 0.65, quieto: { abajo: 2, arriba: 4, izquierda: 3, derecha: 3 } },
     4: { quien: 'Alba', hoja: 'assets/caminar/alba.webp', zancada: 0.74, quieto: { abajo: 2, arriba: 2, izquierda: 2, derecha: 2 } },
     5: { quien: 'Milo', hoja: 'assets/caminar/milo.webp', zancada: 0.55, quieto: { abajo: 3, arriba: 1, izquierda: 5, derecha: 5 } },
+    // Elian todavía no se puede elegir: por ahora es un habitante de la posada (camina solo)
+    elian: { quien: 'Elian', hoja: 'assets/caminar/elian.webp', zancada: 0.55, quieto: { abajo: 0, arriba: 2, izquierda: 2, derecha: 2 } },
   },
 };
 // Avanza el ciclo según la distancia que REALMENTE recorrió (si choca contra una pared, no da pasos)
@@ -1529,7 +1534,9 @@ function moverJugador(dt) {
   if (!jugador.caminando || jugador.congelado) { jugador.caminando = false; return; }
 
   // Probamos moverse en X y en Y por separado: así "resbala" por las paredes.
-  const choca = escena === 'bosque' ? chocaEnBosque : escena === 'posada' ? chocaEnPosada : escena === 'armeria' ? chocaEnArmeria : chocaConAlgo;
+  const choca = escena === 'bosque' ? chocaEnBosque
+    : escena === 'posada' ? (x, y) => chocaEnPosada(x, y) || chocaConHabitante(x, y, jugador.x, jugador.y)
+    : escena === 'armeria' ? chocaEnArmeria : chocaConAlgo;
   tocoElBosque = false; saliDelBosque = false; tocoArmeria = false; saliDeArmeria = false; tocoBoutique = false;
   // en la posada y la armería los personajes se ven más grandes: caminan proporcionalmente más rápido
   const vel = jugador.velocidad * (escena === 'posada' ? altoEnPosada(jugador.y) / ALTO_PERSONAJE
@@ -1588,15 +1595,7 @@ function dibujarPersonaje(c, x, y, numeroConjunto, alto = ALTO_PERSONAJE, conSom
   const hojaC = marcha && direccion && !rutaPose ? CAMINAR.hojas[numeroConjunto] : null;
   const fila = hojaC ? CAMINAR.filas.indexOf(direccion) : -1;
   const imgC = fila >= 0 ? cargarImagen(hojaC.hoja) : null;
-  if (imgC && imgC.lista) {
-    const { ancho: cw, alto: ch } = CAMINAR.cuadro;
-    const n = marcha.anda ? Math.floor(marcha.fase) % CAMINAR.pasos : hojaC.quieto[direccion];
-    const ancho = alto * cw / ch;
-    if (conSombra) sombra(c, x, y, alto * 0.16, alto * 0.05);
-    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
-    c.drawImage(imgC, n * cw, fila * ch, cw, ch, x - ancho / 2, y - alto, ancho, alto);
-    return false;
-  }
+  if (imgC && imgC.lista) { dibujarCuadroCaminata(c, x, y, hojaC, alto, conSombra, direccion, marcha); return false; }
   const rutaVista = direccion && conjunto.direcciones ? conjunto.direcciones[direccion] : null;
   let img = cargarImagen(rutaPose || rutaVista || conjunto.imagen);
   if (!rutaPose && rutaVista && !(img && img.lista)) img = cargarImagen(conjunto.imagen);   // mientras carga
@@ -1609,6 +1608,19 @@ function dibujarPersonaje(c, x, y, numeroConjunto, alto = ALTO_PERSONAJE, conSom
     dibujarProvisional(c, x, y, alto);
   }
   return !!(rutaPose && img && img.lista);
+}
+
+// Un cuadro de una hoja de caminata (ciclo o quieto). Devuelve false si la hoja todavía no cargó.
+function dibujarCuadroCaminata(c, x, y, hojaC, alto, conSombra, direccion, marcha) {
+  const fila = CAMINAR.filas.indexOf(direccion), imgC = cargarImagen(hojaC.hoja);
+  if (fila < 0 || !imgC || !imgC.lista) return false;
+  const { ancho: cw, alto: ch } = CAMINAR.cuadro;
+  const n = marcha && marcha.anda ? Math.floor(marcha.fase) % CAMINAR.pasos : hojaC.quieto[direccion];
+  const ancho = alto * cw / ch;
+  if (conSombra) sombra(c, x, y, alto * 0.16, alto * 0.05);
+  c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+  c.drawImage(imgC, n * cw, fila * ch, cw, ch, x - ancho / 2, y - alto, ancho, alto);
+  return true;
 }
 
 // RECURSO PROVISIONAL: marca el lugar mientras falta la imagen. NO es el diseño final.
@@ -1810,7 +1822,9 @@ function dibujarTarjetasMascota() {
 function alCargarImagenes() { dibujarTarjetasRopa(); dibujarTarjetasMascota(); dibujarRetrato(); }
 for (const v of [...Object.values(ZARZOR_SPRITES.vistas), ...ZARZOR_SPRITES.caida.izquierda, ...ZARZOR_SPRITES.caida.derecha, ...ZARZOR_SPRITES.caida.frente]) { cargarImagen(v.img); cargarImagen(v.apagado); }
 for (const conj of CONJUNTOS) if (conj.animEspada) Object.values(conj.animEspada).forEach(l => l.forEach(cargarImagen));   // precarga
-for (const h of Object.values(CAMINAR.hojas)) cargarImagen(h.hoja);                                                   // caminatas
+for (let n = 1; n <= 8; n++) cargarImagen(`assets/posada/celia-pose-${n}.webp`);                                    // Celia en la barra
+cargarImagen('assets/posada/celia-tapa.webp');
+for (const h of Object.values(CAMINAR.hojas)) cargarImagen(h.hoja);                                                 // caminatas
 crearTarjetasRopa(document.getElementById('inicioRopa'));
 crearTarjetasRopa(document.getElementById('panelRopa'));
 dibujarTarjetasRopa();
@@ -2630,7 +2644,8 @@ actualizarArmasHud();
    ===================================================================== */
 
 // ---------- OPCIONES (se recuerdan en este navegador) ----------
-const opciones = { efectosSuaves: false, sonido: true, musica: true, volMusica: 0.35 };
+const opciones = { efectosSuaves: false, sonido: true, musica: true, volMusica: 0.35, volAmbiente: 0.3,
+  ambienteSuave: !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) };
 try { Object.assign(opciones, JSON.parse(localStorage.getItem('lunaria-opciones') || '{}')); } catch (e) {}
 function guardarOpciones() { try { localStorage.setItem('lunaria-opciones', JSON.stringify(opciones)); } catch (e) {} }
 
@@ -3797,6 +3812,12 @@ barraVolMusica.oninput = () => {
   musica.aplicarVolumen(0.15);
 };
 barraVolMusica.onchange = () => guardarOpciones();
+// Ambiente de la posada: volumen propio y opción para quietar fuego, vapor y cortinas
+const barraVolAmbiente = document.getElementById('opcVolAmbiente'), casillaAmbiente = document.getElementById('opcAmbienteSuave');
+barraVolAmbiente.value = Math.round(opciones.volAmbiente * 100); casillaAmbiente.checked = opciones.ambienteSuave;
+barraVolAmbiente.oninput = () => { opciones.volAmbiente = barraVolAmbiente.value / 100; sonido.iniciar(); };
+barraVolAmbiente.onchange = () => guardarOpciones();
+casillaAmbiente.onchange = () => { opciones.ambienteSuave = casillaAmbiente.checked; guardarOpciones(); };
 mostrarEstadoMusica();
 document.getElementById('btnOpciones').onclick = () => abrirPanel(document.getElementById('panelOpciones'), document.getElementById('btnOpciones'));
 
@@ -3934,7 +3955,10 @@ try { const p = localStorage.getItem('lunaria-pedido'); if (BEBIDAS[p]) posada.p
 
 const camaraPosada = { x: 0, y: 0, escala: 1, z: 1, fx: 0, fy: 0, zx: 0, zy: 0, lista: false };
 const asientosLocales = () => (enSala() ? red.asientos : (posada.silla ? { [posada.silla]: 'yo' } : {}));
-function sillaLibre(id) { const o = asientosLocales()[id]; return !o || o === red.yo || o === 'yo'; }
+function sillaLibre(id) {
+  if (SILLAS_HABITANTES[id]) return false;                 // la usa un habitante de la posada
+  const o = asientosLocales()[id]; return !o || o === red.yo || o === 'yo';
+}
 
 function dentroDelPoligono(x, y, p) {
   let dentro = false;
@@ -4083,6 +4107,7 @@ function actualizarPedidoHud() {
 // Tocar una silla libre: camina hasta su costado y se sienta. Ocupada: "Asiento ocupado".
 function elegirSilla(s) {
   if (posada.silla) return;
+  if (SILLAS_HABITANTES[s.id]) { mostrarAviso(`Ahí se sienta ${SILLAS_HABITANTES[s.id]}, habitante de la posada`); return; }
   if (!sillaLibre(s.id)) { mostrarAviso('Asiento ocupado'); return; }
   const motivo = motivoParaNoSentarse(miVisual(), s, posada.pedido);
   if (motivo) { mostrarAviso(motivo); return; }
@@ -4341,6 +4366,7 @@ function dibujarBebidaEnMesa(c, silla, conjunto, bebida, est) {
 
 // ---------- Actualizar y dibujar la escena ----------
 function actualizarPosada(dt) {
+  actualizarHabitantes(dt);
   if (posada.silla) {
     posada.faseT += dt;
     if (posada.fase === 'acercando') {
@@ -4452,7 +4478,8 @@ function dibujarPosada(dt) {
   ctx.setTransform(dpr * s, 0, 0, dpr * s, -camaraPosada.x * dpr * s, -camaraPosada.y * dpr * s);
   const fondo = cargarImagen(P.fondo);
   if (fondo && fondo.lista) ctx.drawImage(fondo, 0, 0, P.ancho, P.alto);
-  dibujarCelia(ctx);
+  dibujarAmbientePosada(ctx, fondo);
+  dibujarCeliaEnEscena(ctx);
 
   // sillas libres brillando cuando hay que elegir una
   if (!posada.silla && posada.sillaElegida) {
@@ -4512,9 +4539,13 @@ function dibujarPosada(dt) {
       ctx.restore();
     } });
   }
+  sumarHabitantes(cosas, etiquetas, dt);
   cosas.sort((a, b) => a.y - b.y);
   for (const cosa of cosas) cosa.dibujar();
-  for (const [quien, nombre, x, y] of etiquetas) { dibujarNombre(ctx, nombre, x, y - 14); dibujarBurbuja(ctx, quien, x, y - 28); }
+  // primero todos los nombres y después los globos (así un nombre nunca tapa lo que dice otro)
+  for (const [, nombre, x, y, habitante] of etiquetas) (habitante ? dibujarNombreHabitante : dibujarNombre)(ctx, nombre, x, y - 14);
+  for (const [quien, , x, y] of etiquetas) dibujarBurbuja(ctx, quien, x, y - 28);
+  dibujarBurbuja(ctx, celiaEnEscena, POSADA.celia.centroX, POSADA.celia.arriba - 2);
 
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   const v = ctx.createRadialGradient(W / 2, H * 0.5, Math.min(W, H) * 0.4, W / 2, H * 0.5, Math.max(W, H) * 0.8);
@@ -4533,6 +4564,8 @@ lienzoJuego.addEventListener('click', (e) => {
   if (enSala() && cajaEn(e.clientX, e.clientY)) return;          // tocó a otra jugadora (abre su ficha)
   const p = puntoEnPosada(e.clientX, e.clientY);
   if (dentroDe(p, POSADA.celia.toque)) { hablarConCelia(); return; }
+  const hab = habitanteTocado(p);
+  if (hab) { mostrarAviso(`🏠 ${hab.nombre} vive en la posada: se mueve solo (no es otra jugadora)`); return; }
   if (posada.silla) return;
   // si dos rectángulos se pisan, gana la silla cuyo asiento está más cerca del toque
   const silla = SILLAS.filter(s => dentroDe(p, s.toque)).sort((a, b) => distancia(a.x, a.y, p.x, p.y) - distancia(b.x, b.y, p.x, p.y))[0];
@@ -4555,6 +4588,506 @@ function interactuarEnPosada() {
   if (cerca && cerca[1] < 200) elegirSilla(cerca[0]);
   else mostrarAviso('Acercate a Celia (en la barra) o a una silla');
 }
+
+/* =====================================================================
+   HABITANTES DE LA POSADA: personajes AUTOMÁTICOS (no son jugadoras).
+   - Sus rutinas salen de un guion que se repite cada CICLO_POSADA segundos, leído con un RELOJ COMÚN
+     (la hora del servidor), así todas las pantallas ven lo mismo sin mandar nada por la red.
+   - Las jugadoras reales nunca caminan, hablan ni toman solas: esto es solo para los habitantes.
+   - Si una jugadora se pone en el camino, el habitante la espera (y después recupera el horario).
+   ===================================================================== */
+const relojComun = { desfase: 0, viaje: Infinity, medido: 0 };
+// Hora del servidor según la cabecera Date (resolución de 1 s: se suma medio segundo).
+async function medirRelojComun() {
+  try {
+    const t0 = Date.now();
+    const r = await fetch('./?reloj=' + t0, { method: 'HEAD', cache: 'no-store' });
+    const t1 = Date.now(), fecha = Date.parse(r.headers.get('Date') || '');
+    if (!isFinite(fecha)) return;
+    const viaje = t1 - t0;
+    // se queda con la medición más rápida (la más precisa); una vieja (> 10 min) se reemplaza
+    if (viaje <= relojComun.viaje || Date.now() - relojComun.medido > 600000) {
+      relojComun.desfase = fecha + 500 - (t0 + t1) / 2; relojComun.viaje = viaje; relojComun.medido = Date.now();
+    }
+  } catch (e) {}
+}
+medirRelojComun(); setTimeout(medirRelojComun, 4000); setTimeout(medirRelojComun, 15000); setInterval(medirRelojComun, 300000);
+const segundosComunes = () => (Date.now() + relojComun.desfase) / 1000;
+
+const CICLO_POSADA = 120;          // segundos que dura la rutina completa (después se repite)
+const VEL_HABITANTE = 62;          // velocidad al caminar (píxeles del fondo por segundo): tranquila
+// Lugares donde se quedan parados (en el piso, lejos de la gente pintada en los reservados y de la entrada)
+// Los muebles están PINTADOS en el fondo: nadie puede pasar por detrás de una mesa o silla sin quedar dibujado
+// encima. Por eso los habitantes caminan solo por el piso libre del centro y POR DELANTE de los muebles
+// (el lado izquierdo, con la chimenea, queda detrás de mesas y sillas: hasta tener los muebles recortados no se usa).
+const LUGARES_POSADA = {
+  centro: { x: 765, y: 548, dir: 'izquierda' },    // piso libre entre las mesas, mirando hacia la chimenea
+  barra:  { x: 858, y: 458, dir: 'arriba' },       // frente a Celia
+  mesa:   { x: 1060, y: 660, dir: 'derecha' },     // delante de la mesa de la derecha, mirando a Teo
+  rincon: { x: 1165, y: 720, dir: 'izquierda' },   // junto a las flores de la derecha (lejos de la puerta)
+};
+// Puntos de paso (por delante de la mesa de la derecha y por el pasillo libre del centro)
+const PASOS_POSADA = { pasillo: { x: 875, y: 600 }, frente: { x: 880, y: 662 }, esquina: { x: 1232, y: 672 } };
+// Sillas que usan los habitantes: las jugadoras no pueden reservarlas
+const SILLAS_HABITANTES = { 'der-der': 'Teo', 'der-izq': 'Milo', 'banqueta-3': 'Alba' };
+
+// Charlas: [quién, texto, segundos, gesto de Celia]. quién puede ser una lista (se ríen juntos).
+const CHARLAS_POSADA = {
+  elianCelia: [
+    ['celia', '¡Elian! ¿Cómo estuvo el bosque hoy?', 3.2, 7],
+    ['elian', 'Tranquilo… aunque escuché a Zarzor gruñir a lo lejos.', 3.4],
+    ['celia', 'Mejor quedate cerca del fuego un rato.', 3, 4],
+    ['elian', '¿Qué hay de nuevo en el menú?', 2.6],
+    ['celia', '¡Té de luna! Calentito y con miel.', 3, 8],
+    ['elian', 'La próxima lo pruebo, prometido.', 2.6],
+    ['celia', '¡Jaja! Eso dijiste la otra vez.', 2.6, 5],
+  ],
+  mesa: [
+    ['elian', '¡Buenas! ¿Puedo sumarme un ratito?', 3],
+    ['teo',   '¡Elian! Justo hablábamos del bosque.', 3],
+    ['milo',  'Dicen que Zarzor anda más gruñón que nunca.', 3.2],
+    ['elian', '¡Lo escuché! Tiene espinas hasta en las cejas.', 3.2],
+    [['teo', 'milo'], '¡Jajaja!', 2],
+    ['milo',  'Mañana voy a buscar hongos lunares. ¿Vienen?', 3.4],
+    ['teo',   'Si Celia nos prepara chocolatada para el camino…', 3.4],
+    ['elian', '¡Trato hecho! Yo llevo el farol.', 2.8],
+    ['milo',  'Entonces salimos temprano.', 2.4],
+    ['elian', 'Me vuelvo junto al fuego. ¡Nos vemos!', 3],
+  ],
+  teoCelia: [
+    ['celia', '¡Teo! ¿Otra vuelta?', 2.6, 7],
+    ['teo',   'Sí, por favor. ¡Está riquísima!', 2.8],
+    ['celia', 'Es el secreto de la casa.', 2.6, 4],
+    ['teo',   'Algún día me lo vas a contar.', 2.8],
+    ['celia', '¡Jaja! Ni lo sueñes.', 2.4, 5],
+  ],
+  albaCelia: [
+    ['alba',  'Celia, ¿las torres siempre brillan así de noche?', 3.4],
+    ['celia', 'Solo cuando hay luna. Y hoy hay.', 3, 2],
+    ['alba',  'Entonces me quedo un ratito más.', 2.8],
+    ['celia', 'Quedate lo que quieras.', 2.6, 4],
+  ],
+  albaCelia2: [
+    ['celia', '¿Todo bien por ahí, Alba?', 2.6, 4],
+    ['alba',  '¡Perfecto! Esta chocolatada es la mejor.', 3],
+    ['celia', '¡Jaja! Me alegra mucho.', 2.4, 5],
+  ],
+};
+
+// Personajes. conjunto = número de CONJUNTOS (usa su ropa, sus poses sentadas y su caminata);
+// hoja = solo caminata (Elian todavía no tiene imagen parada ni poses sentadas).
+const HABITANTES = [
+  { id: 'teo',   nombre: 'Teo',   conjunto: 3, silla: 'der-der',    sorbo: { cada: 11, desfase: 2 } },
+  { id: 'milo',  nombre: 'Milo',  conjunto: 5, silla: 'der-izq',    sorbo: { cada: 13, desfase: 7 } },
+  { id: 'alba',  nombre: 'Alba',  conjunto: 4, silla: 'banqueta-3', sorbo: { cada: 15, desfase: 10 } },
+  { id: 'elian', nombre: 'Elian', hoja: 'elian' },
+];
+const habitantePorId = (id) => HABITANTES.find(h => h.id === id);
+const celiaEnEscena = { burbuja: null, pose: 1, antes: 1, mezcla: 1, saludaHasta: 0, cercaAntes: false };
+
+// Arma (una vez) el horario de cada uno: tramos 'quieto', 'camina', 'sentado', 'levanta', 'sienta'
+let horarioPosada = null;
+function armarHorarioPosada() {
+  if (horarioPosada) return horarioPosada;
+  const camino = (a, b, por = []) => {                      // recorrido fijo: a → puntos de paso → b
+    const pts = [a, ...por, b].map(p => ({ x: p.x, y: p.y }));
+    const largos = [0];
+    for (let i = 1; i < pts.length; i++) largos.push(largos[i - 1] + distancia(pts[i - 1].x, pts[i - 1].y, pts[i].x, pts[i].y));
+    return { pts, largos, largo: largos[largos.length - 1] };
+  };
+  const armar = (pasos) => {
+    const tramos = []; let t = 0;
+    for (const p of pasos) {
+      const dur = p.tipo === 'camina' ? p.ruta.largo / VEL_HABITANTE : p.hasta !== undefined ? p.hasta - t : p.dur;
+      tramos.push({ ...p, desde: t, hasta: t + dur }); t += dur;
+    }
+    return tramos;
+  };
+  const L = LUGARES_POSADA, Q = PASOS_POSADA, sT = sillaPorId('der-der');
+  const elian = armar([
+    { tipo: 'quieto', lugar: L.centro, dur: 5 },
+    { tipo: 'camina', ruta: camino(L.centro, L.barra) },
+    { tipo: 'quieto', lugar: L.barra, dur: 24, charla: 'elianCelia' },
+    { tipo: 'camina', ruta: camino(L.barra, L.mesa, [Q.pasillo]) },
+    { tipo: 'quieto', lugar: L.mesa, dur: 34, charla: 'mesa' },
+    { tipo: 'camina', ruta: camino(L.mesa, L.rincon) },
+    { tipo: 'quieto', lugar: L.rincon, dur: 10 },
+    { tipo: 'camina', ruta: camino(L.rincon, L.centro, [Q.frente]) },
+    { tipo: 'quieto', lugar: L.centro, hasta: CICLO_POSADA },
+  ]);
+  const teo = armar([
+    { tipo: 'sentado', silla: sT, dur: 76 },
+    { tipo: 'levanta', silla: sT, dur: DURACION_LEVANTARSE + 0.3 },
+    { tipo: 'camina', ruta: camino(sT.parado, L.barra, [Q.esquina, Q.frente, Q.pasillo]) },
+    { tipo: 'quieto', lugar: L.barra, dur: 16, charla: 'teoCelia' },
+    { tipo: 'camina', ruta: camino(L.barra, sT.parado, [Q.pasillo, Q.frente, Q.esquina]) },
+    { tipo: 'sienta', silla: sT, dur: DURACION_SENTARSE + 0.3 },
+    { tipo: 'sentado', silla: sT, hasta: CICLO_POSADA },
+  ]);
+  const fijo = (id) => [{ tipo: 'sentado', silla: sillaPorId(habitantePorId(id).silla), desde: 0, hasta: CICLO_POSADA }];
+  // Charlas con su hora de inicio (las de un lugar empiezan apenas llega el que camina)
+  const charlas = [];
+  for (const tr of [...elian, ...teo]) if (tr.charla) charlas.push({ nombre: tr.charla, desde: tr.desde + 0.6 });
+  charlas.push({ nombre: 'albaCelia', desde: 50 }, { nombre: 'albaCelia2', desde: 110 });
+  horarioPosada = { tramos: { elian, teo, milo: fijo('milo'), alba: fijo('alba') }, charlas };
+  return horarioPosada;
+}
+
+// Qué líneas de charla están sonando ahora (puede haber dos charlas a la vez en lugares distintos)
+function lineasActuales(T) {
+  const enCiclo = ((T % CICLO_POSADA) + CICLO_POSADA) % CICLO_POSADA, activas = [];
+  for (const ch of horarioPosada.charlas) {
+    let t = enCiclo - ch.desde;
+    if (t < 0) t += CICLO_POSADA;
+    for (const l of CHARLAS_POSADA[ch.nombre]) {
+      if (t < l[2]) { activas.push({ charla: ch.nombre, quien: [].concat(l[0]), texto: l[1], gesto: l[3] || 1, t, dur: l[2] }); break; }
+      t -= l[2] + 0.35;                          // pausa corta entre turnos (uno termina, el otro contesta)
+      if (t < 0) { activas.push({ charla: ch.nombre, quien: [], pausa: true }); break; }
+    }
+  }
+  return activas;
+}
+const celiaOcupada = () => dialogoCelia.classList.contains('abierto') || menuBebidas.classList.contains('abierto');
+
+// Estado local de cada habitante (posición, pasos, espera)
+function iniciarHabitante(h, T) {
+  const tramos = horarioPosada.tramos[h.id];
+  h.k = indiceTramo(tramos, T); h.s = null; h.espera = 0; h.fase = 0; h.ultimo = tiempo; h.entro = T;
+  h.x = h.y = null; h.vista = null; h.pasoAntes = 0;
+}
+function indiceTramo(tramos, T) {           // índice "absoluto" (cuenta las vueltas del ciclo)
+  const vuelta = Math.floor(T / CICLO_POSADA), t = T - vuelta * CICLO_POSADA;
+  let i = tramos.findIndex(tr => t >= tr.desde && t < tr.hasta); if (i < 0) i = tramos.length - 1;
+  return vuelta * tramos.length + i;
+}
+function tramoAbs(tramos, k) {
+  const n = tramos.length, vuelta = Math.floor(k / n), tr = tramos[k - vuelta * n];
+  return { ...tr, desde: tr.desde + vuelta * CICLO_POSADA, hasta: tr.hasta + vuelta * CICLO_POSADA };
+}
+function puntoEnRuta(ruta, s) {
+  const { pts, largos } = ruta;
+  if (s <= 0) return { x: pts[0].x, y: pts[0].y, i: 1 };
+  for (let i = 1; i < pts.length; i++) if (s <= largos[i]) {
+    const u = (s - largos[i - 1]) / Math.max(0.001, largos[i] - largos[i - 1]);
+    return { x: pts[i - 1].x + (pts[i].x - pts[i - 1].x) * u, y: pts[i - 1].y + (pts[i].y - pts[i - 1].y) * u, i };
+  }
+  const u = pts[pts.length - 1]; return { x: u.x, y: u.y, i: pts.length - 1 };
+}
+// ¿Hay una jugadora real justo adelante? (el habitante espera en vez de atravesarla)
+function jugadoraAdelante(x, y, dx, dy) {
+  const gente = [];
+  if (escena === 'posada' && !(posada.silla && posada.fase !== 'acercando')) gente.push(jugador);
+  for (const o of red.otros.values()) if (o.escena === 'posada' && !o.silla) gente.push(o);
+  for (const g of gente) {
+    const ax = g.x - x, ay = (g.y - y) * 1.6, d = Math.hypot(ax, ay);
+    if (d < 40 && ax * dx + ay * dy > 0) return true;
+  }
+  return false;
+}
+
+function actualizarHabitantes(dt) {
+  armarHorarioPosada();
+  const T = segundosComunes();
+  for (const h of HABITANTES) {
+    const tramos = horarioPosada.tramos[h.id];
+    if (h.k === undefined || tiempo - h.ultimo > 1.5 || Math.abs(indiceTramo(tramos, T) - h.k) > 3) iniciarHabitante(h, T);
+    h.ultimo = tiempo;
+    const K = indiceTramo(tramos, T);
+    // avanza de tramo, salvo que todavía no terminó de caminar el anterior (llegó tarde por esperar a alguien)
+    while (h.k < K) {
+      const tr = tramoAbs(tramos, h.k);
+      if (tr.tipo === 'camina' && h.s !== null && h.s < tr.ruta.largo - 0.5) break;
+      h.k++; h.s = null; h.entro = T;
+    }
+    const tr = tramoAbs(tramos, h.k);
+    h.tramo = tr; h.anda = false;
+    if (tr.tipo === 'camina') {
+      const objetivo = h.k === K ? Math.min(1, (T - tr.desde) / (tr.hasta - tr.desde)) * tr.ruta.largo : tr.ruta.largo;
+      if (h.s === null) h.s = h.k === K && h.x === null ? objetivo : 0;
+      const antes = puntoEnRuta(tr.ruta, h.s);
+      let avance = Math.max(0, Math.min(objetivo - h.s, VEL_HABITANTE * 1.5 * dt));   // si quedó atrás, recupera un poco más rápido
+      const sig = puntoEnRuta(tr.ruta, Math.min(tr.ruta.largo, h.s + 6));
+      const dx = sig.x - antes.x, dy = sig.y - antes.y, dl = Math.hypot(dx, dy) || 1;
+      if (avance > 0 && jugadoraAdelante(antes.x, antes.y, dx / dl, dy / dl) && h.espera < 5) { h.espera += dt; avance = 0; }
+      else if (avance > 0) h.espera = Math.max(0, h.espera - dt * 2);
+      h.s += avance;
+      const p = puntoEnRuta(tr.ruta, h.s);
+      const recorrido = Math.hypot(p.x - antes.x, p.y - antes.y);
+      if (recorrido > 0.01) {
+        h.dir = Math.abs(dx) > Math.abs(dy) * 1.2 ? (dx > 0 ? 'derecha' : 'izquierda') : (dy > 0 ? 'abajo' : 'arriba');
+        h.fase = avanzarPasos(h.fase, recorrido, h.hoja || h.conjunto, altoEnPosada(p.y));
+        h.anda = true;
+        const paso = Math.floor(h.fase / 3);                 // dos pasos por ciclo: un sonido suave en cada uno
+        if (paso !== h.pasoAntes) { h.pasoAntes = paso; ambiente.paso(p.x); }
+      }
+      h.x = p.x; h.y = p.y;
+      h.modo = 'parado';
+    } else if (tr.tipo === 'quieto') {
+      h.x = tr.lugar.x; h.y = tr.lugar.y; h.dir = tr.lugar.dir; h.modo = 'parado'; h.espera = 0;
+    } else {
+      // sentado / levantándose / sentándose: u = 0 parado al costado de la silla · 1 sentado
+      const s = tr.silla, t0 = Math.max(tr.desde, h.entro), d = Math.max(0.1, tr.hasta - t0);
+      h.u = tr.tipo === 'sentado' ? 1 : tr.tipo === 'sienta' ? Math.min(1, (T - t0) / d) : Math.max(0, 1 - (T - tr.desde) / (tr.hasta - tr.desde));
+      h.x = s.parado.x; h.y = s.parado.y; h.dir = s.mira; h.modo = 'silla'; h.silla = s;
+    }
+    // ¿está hablando? (solo si llegó a su lugar; con Celia ocupada atendiendo a una jugadora, esperan)
+    const l = lineasActuales(T).find(x => !x.pausa && x.quien.includes(h.id));
+    h.hablando = false;
+    if (l) {
+      const conCelia = /Celia/.test(l.charla);
+      // en la charla de "su" parada habla solo si ya llegó; en las otras, si está sentado o quieto
+      const propia = horarioPosada.tramos[h.id].some(x => x.charla === l.charla);
+      const enLugar = propia ? tr.tipo === 'quieto' && tr.charla === l.charla : tr.tipo === 'quieto' || tr.tipo === 'sentado';
+      if (enLugar && !(conCelia && celiaOcupada())) { h.hablando = true; h.burbuja = { texto: l.texto, hasta: relojReal + 0.45 }; }
+    }
+    if (h.espera > 1.2 && tr.tipo === 'camina') h.burbuja = { texto: 'Con permiso… 🙂', hasta: relojReal + 0.45 };
+  }
+  actualizarCeliaEnEscena(dt, T);
+}
+
+// Celia en la barra: la jugadora tiene prioridad; si no, saluda, charla con los habitantes, se ríe, muestra el menú o descansa.
+const POSES_CELIA_BARRA = {   // calculado al alinear cada pose con su dibujo de la barra (x y ancho en el marco de celia.png, 475 px)
+  1: { x: 136, ancho: 215 }, 2: { x: 136, ancho: 215 }, 3: { x: 136, ancho: 215 }, 4: { x: 138, ancho: 211 },
+  5: { x: 140, ancho: 213 }, 6: { x: 142, ancho: 198 }, 7: { x: 106, ancho: 245 }, 8: { x: 122, ancho: 228 },
+};
+const rutaPoseCelia = (n) => `assets/posada/celia-pose-${n}.webp`;
+const CON_BOCA = [1, 2, 3, 4];             // poses con las manos juntas: la boca alterna con la 2 (misma postura)
+function actualizarCeliaEnEscena(dt, T) {
+  const C = celiaEnEscena;
+  let pose = 1;
+  // la jugadora llega a la barra: saluda
+  const cerca = escena === 'posada' && !posada.silla && jugador.y < 520 && jugador.x > 700 && jugador.x < 1120;
+  if (cerca && !C.cercaAntes && !celiaOcupada()) C.saludaHasta = tiempo + 1.8;
+  C.cercaAntes = cerca;
+  C.burbuja = null;
+  if (menuBebidas.classList.contains('abierto')) pose = 8;
+  else if (dialogoCelia.classList.contains('abierto')) {
+    pose = posada.gestoCelia;
+    if (posada.celiaHablando > 0 && CON_BOCA.includes(pose) && Math.floor(tiempo * 6) % 2 === 0) pose = 2;
+  } else if (tiempo < C.saludaHasta) pose = 7;
+  else {
+    const l = lineasActuales(T).find(x => /Celia/.test(x.charla));
+    if (l && !l.pausa) {
+      // solo charla si el otro ya está en la barra (o es Alba, que está sentada al lado)
+      const otro = habitantePorId(l.charla.startsWith('teo') ? 'teo' : l.charla.startsWith('elian') ? 'elian' : 'alba');
+      const llego = otro.id === 'alba' || (otro.tramo && otro.tramo.tipo === 'quieto' && otro.tramo.charla === l.charla);
+      if (llego && l.quien.includes('celia')) {
+        pose = l.gesto;
+        if (CON_BOCA.includes(pose) && Math.floor(tiempo * 6) % 2 === 0 && l.t < l.dur - 0.4) pose = 2;
+        C.burbuja = { texto: l.texto, hasta: relojReal + 0.45 };
+      } else if (llego) pose = 1;                                   // escucha sonriendo
+    } else {
+      const r = (T % 40);                                            // descanso: a ratos se cruza de brazos
+      pose = r > 30 && r < 37 ? 6 : 1;
+    }
+  }
+  if (pose !== C.pose) {
+    const soloBoca = CON_BOCA.includes(pose) && CON_BOCA.includes(C.pose);
+    C.antes = C.pose; C.pose = pose; C.mezcla = soloBoca ? 1 : 0;
+  }
+  C.mezcla = Math.min(1, C.mezcla + dt / 0.18);
+}
+function dibujarCeliaEnEscena(c) {
+  const C = POSADA.celia, K = C.escala * 0.5, alto = C.barraY - C.arriba;
+  const tapa = cargarImagen('assets/posada/celia-tapa.webp');
+  const img = cargarImagen(rutaPoseCelia(celiaEnEscena.pose));
+  if (!tapa || !tapa.lista || !img || !img.lista) { dibujarCelia(c); return; }      // mientras cargan: su dibujo de siempre
+  c.drawImage(tapa, 862, 198, tapa.width, tapa.height);                              // tapa a la camarera pintada del fondo
+  const resp = opciones.ambienteSuave ? 0 : Math.sin(tiempo * 1.6) * 0.5;            // respira (medio píxel)
+  const una = (n, alfa) => {
+    const im = cargarImagen(rutaPoseCelia(n)), p = POSES_CELIA_BARRA[n];
+    if (!im || !im.lista || alfa <= 0) return;
+    c.save(); c.globalAlpha *= alfa; c.imageSmoothingQuality = 'high';
+    c.drawImage(im, C.centroX - 475 * K / 2 + p.x * K, C.arriba + resp, p.ancho * K, alto - resp);
+    c.restore();
+  };
+  if (celiaEnEscena.mezcla < 1) una(celiaEnEscena.antes, 1);
+  una(celiaEnEscena.pose, celiaEnEscena.mezcla);
+}
+
+// Un cuadro sentado del habitante (sorbos a horario común; mientras habla no toma)
+function estadoHabitante(h, dt, T) {
+  let cuadro = 0;
+  if (!h.hablando && h.sorbo && h.u >= 1) {
+    let t = ((T + h.sorbo.desfase) % h.sorbo.cada + h.sorbo.cada) % h.sorbo.cada, i = 0;
+    while (i < TIEMPOS_SORBO.length && t >= TIEMPOS_SORBO[i]) { t -= TIEMPOS_SORBO[i]; i++; }
+    if (i < TIEMPOS_SORBO.length) cuadro = i;
+  }
+  const r = { cuadro, inclina: 0, sube: opciones.ambienteSuave ? 0 : Math.sin((tiempo + h.semilla) * 1.7) * 0.6 };
+  const v = h.vistaCuadro || (h.vistaCuadro = { cuadro, antes: cuadro, t: 1 });
+  if (v.cuadro !== cuadro) { v.antes = v.cuadro; v.cuadro = cuadro; v.t = 0; }
+  v.t += dt; r.antes = v.antes; r.mezcla = Math.min(1, v.t / 0.14);
+  return r;
+}
+HABITANTES.forEach((h, i) => { h.semilla = i * 2.3 + 0.7; });
+
+// Agrega a los habitantes a la lista de cosas que se ordenan por profundidad
+function sumarHabitantes(cosas, etiquetas, dt) {
+  const T = segundosComunes();
+  for (const h of HABITANTES) {
+    if (h.x === null || h.x === undefined) continue;
+    const etiqueta = `${h.nombre} · habitante`;
+    if (h.modo === 'silla') {
+      const est = estadoHabitante(h, dt, T);
+      cosas.push({ y: h.u > 0 ? h.silla.piso : h.y, dibujar: () => {
+        const r = dibujarEnSilla(ctx, h, h.silla, h.conjunto, 'chocolatada', est, h.u, h.x, h.y);
+        etiquetas.push([h, etiqueta, r.x, r.cabeza, true]);
+        h.caja = { x0: r.x - 40, y0: r.cabeza, x1: r.x + 40, y1: h.silla.piso };
+      } });
+    } else {
+      cosas.push({ y: h.y, dibujar: () => {
+        const alto = altoEnPosada(h.y), marcha = { fase: h.fase, anda: h.anda };
+        if (h.hoja) { if (!dibujarCuadroCaminata(ctx, h.x, h.y, CAMINAR.hojas[h.hoja], alto, true, h.dir, marcha)) return; }
+        else dibujarPersonaje(ctx, h.x, h.y, h.conjunto, alto, true, null, h.dir, marcha);
+        etiquetas.push([h, etiqueta, h.x, h.y - alto, true]);
+        h.caja = { x0: h.x - alto * 0.28, y0: h.y - alto, x1: h.x + alto * 0.28, y1: h.y + 4 };
+      } });
+    }
+  }
+}
+// Cuerpos de los habitantes: la jugadora no los atraviesa (pero siempre puede alejarse si quedó pegada)
+function chocaConHabitante(nx, ny, ox, oy) {
+  for (const h of HABITANTES) {
+    if (h.x === null || h.x === undefined) continue;
+    const bx = h.modo === 'silla' && h.u > 0.5 ? h.silla.x : h.x, by = h.modo === 'silla' && h.u > 0.5 ? h.silla.piso : h.y;
+    const dn = Math.hypot((nx - bx) / 24, (ny - by) / 12), dv = Math.hypot((ox - bx) / 24, (oy - by) / 12);
+    if (dn < 1 && dn < dv) return true;
+  }
+  return false;
+}
+function habitanteTocado(p) {
+  return HABITANTES.find(h => h.caja && dentroDe(p, h.caja) && h.x !== null);
+}
+// Nombre de un habitante: otro color y la palabra "habitante" (así no se confunde con una jugadora)
+function dibujarNombreHabitante(c, nombre, x, y) {
+  c.font = `800 12px ${LETRA}`;
+  const texto = '🏠 ' + nombre, w = c.measureText(texto).width + 18;
+  c.fillStyle = 'rgba(122,86,48,0.88)'; rectRedondeado(c, x - w / 2, y - 11, w, 22, 11); c.fill();
+  c.fillStyle = '#fff3dc'; c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillText(texto, x, y + 0.5);
+}
+
+/* ---------- AMBIENTE DE LA POSADA: fuego, faroles, vapor, cortinas y sonido suave ---------- */
+const FUEGO_POSADA = { x: 122, y: 425, base: 446, x0: 84, x1: 160 };
+const FAROLES_POSADA = [[550, 65, 60], [580, 120, 26], [1142, 170, 34], [168, 190, 34], [605, 200, 34], [502, 320, 26],
+  [370, 357, 34], [1176, 390, 34], [745, 305, 34], [578, 430, 40], [1100, 470, 40], [555, 655, 44], [1075, 35, 50]];
+const TAZAS_CALIENTES = [[397, 349], [1150, 373]];        // tazas pintadas con bebida caliente (las doradas son frías)
+const CORTINAS_POSADA = [
+  { x0: 178, y0: 60, x1: 258, y1: 300, fase: 0 }, { x0: 392, y0: 45, x1: 458, y1: 305, fase: 1.7 },
+  { x0: 550, y0: 90, x1: 604, y1: 305, fase: 3.1 }, { x0: 1185, y0: 100, x1: 1252, y1: 190, fase: 4.4 },   // y el banderín de la luna
+];
+function brillo(c, x, y, r, color) {
+  const g = c.createRadialGradient(x, y, 0, x, y, r);
+  g.addColorStop(0, color); g.addColorStop(1, 'rgba(0,0,0,0)');
+  c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2);
+}
+function dibujarAmbientePosada(c, fondo) {
+  const suave = opciones.ambienteSuave, t = tiempo;
+  // cortinas: se mecen apenas (la parte de abajo se mueve más que la de arriba)
+  if (!suave && fondo && fondo.lista) {
+    const fx = fondo.width / POSADA.ancho, fy = fondo.height / POSADA.alto;
+    for (const r of CORTINAS_POSADA) {
+      const alto = r.y1 - r.y0;
+      for (let y = r.y0; y < r.y1; y += 3) {
+        const k = (y - r.y0) / alto, dx = Math.sin(t * 0.8 + y * 0.025 + r.fase) * 1.1 * k * k;
+        if (Math.abs(dx) < 0.05) continue;
+        c.drawImage(fondo, r.x0 * fx, y * fy, (r.x1 - r.x0) * fx, 3 * fy, r.x0 + dx, y, r.x1 - r.x0, 3);
+      }
+    }
+  }
+  c.save(); c.globalCompositeOperation = 'lighter';
+  // fuego de la chimenea: titila suave
+  const f = suave ? 0.85 : 0.82 + 0.1 * Math.sin(t * 6.1) + 0.06 * Math.sin(t * 11.3 + 1) + 0.04 * Math.sin(t * 19.7 + 2);
+  brillo(c, FUEGO_POSADA.x, FUEGO_POSADA.y, 62, `rgba(255,140,50,${0.2 * f})`);
+  brillo(c, FUEGO_POSADA.x + 20, FUEGO_POSADA.base + 40, 170, `rgba(255,130,50,${0.07 * f})`);
+  // faroles: luz cálida, cada uno con su ritmo
+  FAROLES_POSADA.forEach(([x, y, r], i) => {
+    const k = suave ? 1 : 0.9 + 0.1 * Math.sin(t * (1.3 + i * 0.21) + i * 1.7);
+    brillo(c, x, y, r, `rgba(255,205,130,${0.12 * k})`);
+  });
+  // chispitas que suben del fuego (pocas, y solo dentro de la chimenea)
+  if (!suave) for (let i = 0; i < 5; i++) {
+    const ciclo = t * 0.45 + i / 5, vida = ciclo % 1, n = Math.floor(ciclo);
+    const x = FUEGO_POSADA.x + Math.sin(n * 12.9898 + i * 78.233) * 22 + Math.sin(t * 3 + i) * 2;
+    c.fillStyle = `rgba(255,190,90,${(1 - vida) * 0.7})`;
+    circulo(c, x, FUEGO_POSADA.base - 8 - vida * 62, 1.3); c.fill();
+  }
+  c.restore();
+  // vapor sobre las tazas calientes pintadas
+  if (!suave) {
+    c.save(); c.lineCap = 'round'; c.lineWidth = 2.6;
+    for (const [x, y] of TAZAS_CALIENTES) for (let k = 0; k < 2; k++) {
+      let px = x + (k ? 3 : -3), py = y;
+      for (let j = 1; j <= 10; j++) {
+        const nx = x + (k ? 3 : -3) + Math.sin(j * 0.55 - t * 1.8 + k * 2.4) * (1 + j * 0.25), ny = y - j * 2.6;
+        c.strokeStyle = `rgba(255,250,245,${0.28 * (1 - j / 10)})`;
+        c.beginPath(); c.moveTo(px, py); c.lineTo(nx, ny); c.stroke(); px = nx; py = ny;
+      }
+    }
+    c.restore();
+  }
+}
+
+// SONIDO DE AMBIENTE: murmullo de voces lejanas (ruido filtrado con "sílabas"), crepitar del fuego,
+// tazas que tintinean y pasos suaves de los habitantes. Todo bajito y con su propio volumen.
+const ambiente = {
+  nodos: null, proximaTaza: 0, proximoCrujido: 0, proximaSilaba: 0,
+  preparar() {
+    const a = sonido.ctx; if (!a || this.nodos) return;
+    const largo = a.sampleRate * 2, buf = a.createBuffer(1, largo, a.sampleRate), d = buf.getChannelData(0);
+    let ult = 0;
+    for (let i = 0; i < largo; i++) { ult = (ult + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = ult * 3.5; }   // ruido grave
+    const salida = a.createGain(); salida.gain.value = 0; salida.connect(a.destination);
+    const voces = [320, 560, 900].map((fr) => {
+      const s = a.createBufferSource(); s.buffer = buf; s.loop = true; s.playbackRate.value = 0.9 + Math.random() * 0.2;
+      const f = a.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = fr; f.Q.value = 1.4;
+      const g = a.createGain(); g.gain.value = 0.3;
+      s.connect(f); f.connect(g); g.connect(salida); s.start(a.currentTime + Math.random());
+      return { g, f, fr };
+    });
+    this.nodos = { salida, voces };
+  },
+  volumen() { return escena === 'posada' && juegoIniciado && !document.hidden && !remate.activo ? opciones.volAmbiente : 0; },
+  actualizar() {
+    const a = sonido.ctx;
+    const vol = this.volumen();
+    if (!a || (vol <= 0 && !this.nodos)) return;
+    this.preparar(); if (!this.nodos) return;
+    const ahora = a.currentTime;
+    this.nodos.salida.gain.setTargetAtTime(vol * 0.55, ahora, 0.6);
+    if (vol <= 0) return;
+    if (ahora > this.proximaSilaba) {             // "sílabas": cada voz sube y baja a su ritmo (no se entiende ninguna palabra)
+      for (const v of this.nodos.voces) {
+        v.g.gain.setTargetAtTime(Math.random() < 0.35 ? 0.05 : 0.15 + Math.random() * 0.35, ahora, 0.06);
+        v.f.frequency.setTargetAtTime(v.fr * (0.85 + Math.random() * 0.3), ahora, 0.1);
+      }
+      this.proximaSilaba = ahora + 0.12 + Math.random() * 0.14;
+    }
+    if (ahora > this.proximoCrujido) { this.ruido(0.05, 'highpass', 1800, 0.05 * vol); this.proximoCrujido = ahora + 0.15 + Math.random() * 0.9; }
+    if (ahora > this.proximaTaza) {
+      if (this.proximaTaza) { this.ping(2350 + Math.random() * 300, 0.04 * vol, 0); this.ping(3100 + Math.random() * 300, 0.025 * vol, 0.07); }
+      this.proximaTaza = ahora + 6 + Math.random() * 10;
+    }
+  },
+  ruido(dur, tipo, fr, vol) {
+    const a = sonido.ctx; if (!a || vol <= 0) return;
+    if (!sonido.ruidoBuffer) {
+      sonido.ruidoBuffer = a.createBuffer(1, a.sampleRate, a.sampleRate);
+      const d = sonido.ruidoBuffer.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(), t = a.currentTime;
+    s.buffer = sonido.ruidoBuffer;
+    f.type = tipo; f.frequency.value = fr; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    s.connect(f); f.connect(g); g.connect(a.destination); s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
+  },
+  ping(fr, vol, retraso) {
+    const a = sonido.ctx; if (!a || vol <= 0) return;
+    const t = a.currentTime + retraso, o = a.createOscillator(), g = a.createGain();
+    o.type = 'sine'; o.frequency.value = fr; g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.35);
+    o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + 0.4);
+  },
+  paso(x) { const v = this.volumen(); if (v > 0) this.ruido(0.07, 'lowpass', 320, 0.09 * v); },
+};
 
 /* =====================================================================
    ARCHIVO FUTURO: js/armeria.js
@@ -6506,6 +7039,7 @@ function bucle(ahora) {
     enviarEstado();
     actualizarSocial();
   }
+  ambiente.actualizar();                                    // sonido de ambiente (sube en la posada, se apaga afuera)
   dibujar(dt, dtReal);
   if (panelEstilo.classList.contains('abierto')) dibujarVistaPrevia();
   requestAnimationFrame(bucle);
