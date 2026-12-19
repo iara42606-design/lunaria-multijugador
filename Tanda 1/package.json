@@ -1,0 +1,20 @@
+{
+  "name": "lunaria-multijugador",
+  "version": "1.0.0",
+  "description": "Lunaria: prueba multijugador para dos jugadoras con sala y chat.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "probar-guardado": "node pruebas/probar-progreso.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "pg": "^8.13.1",
+    "socket.io": "^4.8.1"
+  },
+  "license": "UNLICENSED",
+  "private": true
+}
