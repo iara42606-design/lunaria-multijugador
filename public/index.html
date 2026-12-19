@@ -857,6 +857,34 @@ const CONJUNTOS = [
 
 const BASE_CONJUNTOS = CONJUNTOS.length;   // personajes para elegir (los dibujos de ropa de la Boutique se agregan después, ocultos)
 
+// 🚶 CAMINATA CUADRO POR CUADRO. Una hoja por personaje en assets/caminar/:
+//   6 columnas = los 6 pasos del ciclo · 4 filas = abajo (frente), arriba (espalda), izquierda, derecha.
+//   Cada cuadro mide 320×384, con los pies apoyados abajo y la cabeza centrada (misma escala que la imagen de pie).
+//   Nunca se espeja: cada dirección tiene sus propios dibujos.
+//   zancada = cuánto avanza un ciclo completo de 6 pasos, en "altos" del personaje (así los pies no patinan).
+//   quieto  = el cuadro con los pies más juntos de cada dirección: se muestra al detenerse.
+// Sin hoja (Guardabosque, Aventurera y la ropa de la Boutique), el personaje se dibuja como siempre, sin piernas animadas.
+// Lista también: assets/caminar/elian.webp (Elian todavía no es un personaje para elegir).
+const CAMINAR = {
+  cuadro: { ancho: 320, alto: 384 }, filas: ['abajo', 'arriba', 'izquierda', 'derecha'], pasos: 6,
+  hojas: {
+    0: { quien: 'Luna', hoja: 'assets/caminar/luna.webp', zancada: 0.85, quieto: { abajo: 2, arriba: 3, izquierda: 5, derecha: 5 } },
+    3: { quien: 'Teo',  hoja: 'assets/caminar/teo.webp',  zancada: 0.65, quieto: { abajo: 2, arriba: 4, izquierda: 3, derecha: 3 } },
+    4: { quien: 'Alba', hoja: 'assets/caminar/alba.webp', zancada: 0.74, quieto: { abajo: 2, arriba: 2, izquierda: 2, derecha: 2 } },
+    5: { quien: 'Milo', hoja: 'assets/caminar/milo.webp', zancada: 0.55, quieto: { abajo: 3, arriba: 1, izquierda: 5, derecha: 5 } },
+  },
+};
+// Avanza el ciclo según la distancia que REALMENTE recorrió (si choca contra una pared, no da pasos)
+function avanzarPasos(fase, recorrido, conjunto, alto) {
+  const h = CAMINAR.hojas[conjunto];
+  if (!h || !(recorrido > 0)) return fase || 0;
+  return ((fase || 0) + recorrido / (h.zancada * alto) * CAMINAR.pasos) % CAMINAR.pasos;
+}
+// Alto con el que se dibuja a alguien en cada lugar (en la posada y la armería se ven más grandes)
+function altoSegunEscena(lugar, y) {
+  return lugar === 'posada' ? altoEnPosada(y) : lugar === 'armeria' ? altoEnArmeria(y) : ALTO_PERSONAJE;
+}
+
 // Tamaño del personaje en la plaza (alto en píxeles del mapa). El ancho se calcula
 // solo, respetando la proporción de la imagen: nunca se estira ni se deforma.
 const ALTO_PERSONAJE = 124;
@@ -985,6 +1013,7 @@ const jugador = {
   lado: 1,                         // 1 = derecha, -1 = izquierda
   caminando: false,
   paso: 0,                         // contador para animar las piernas
+  fase: 0,                         // en qué cuadro del ciclo de caminata va (0 a 6), según lo que avanzó
   conjunto: 0,                     // qué ropa tiene puesta
   vida: 100, experiencia: 0, monedas: 0,
   arma: 'espada',                  // la espada la tiene desde el principio y nunca se pierde
@@ -1507,6 +1536,7 @@ function moverJugador(dt) {
     : escena === 'armeria' ? altoEnArmeria(jugador.y) / ALTO_PERSONAJE : 1);
   const nuevoX = jugador.x + vx * vel * dt;
   const nuevoY = jugador.y + vy * vel * dt;
+  const antesX = jugador.x, antesY = jugador.y;
   if (!choca(nuevoX, jugador.y)) jugador.x = nuevoX;
   if (!choca(jugador.x, nuevoY)) jugador.y = nuevoY;
   if (tocoElBosque) { entrarAlBosque(); return; }      // cruzó el arco
@@ -1520,8 +1550,14 @@ function moverJugador(dt) {
   if (Math.abs(vx) > Math.abs(vy)) jugador.mirando = 'lado';
   else jugador.mirando = vy < 0 ? 'arriba' : 'abajo';
 
+  // Los pasos siguen a la distancia recorrida: contra una pared se queda quieta mirando hacia allá (no patina)
+  const recorrido = Math.hypot(jugador.x - antesX, jugador.y - antesY);
+  if (recorrido < 0.01) { jugador.caminando = false; return; }
+  jugador.fase = avanzarPasos(jugador.fase, recorrido, miVisual(), altoSegunEscena(escena, jugador.y));
   jugador.paso += dt * 11;
 }
+// Cómo dibujar mis piernas ahora: caminando (cuadro del ciclo) o quieta. Al atacar no se usa la caminata.
+function miMarcha() { return jugador.anim ? null : { fase: jugador.fase, anda: jugador.caminando }; }
 
 // Dibuja al personaje usando su imagen PNG. (x, y) es el punto de los pies.
 // La imagen se apoya por abajo y al centro, y se achica respetando su proporción.
@@ -1544,9 +1580,23 @@ function separacionMano(dir) { return dir === 'izquierda' || dir === 'derecha' ?
 // pose: nombre de una pose opcional (ej. 'espadaCorta'). Si esa imagen existe, se usa;
 // si no, se usa la imagen normal del conjunto. Devuelve true si usó una pose.
 // direccion: 'abajo', 'arriba', 'izquierda' o 'derecha'. Si el conjunto tiene esa vista, se usa.
-function dibujarPersonaje(c, x, y, numeroConjunto, alto = ALTO_PERSONAJE, conSombra = true, pose = null, direccion = null) {
+// marcha: { fase, anda } → si el personaje tiene hoja de caminata, se dibuja el cuadro del ciclo
+// (o el cuadro quieto de esa dirección). Sin marcha (retratos, menús, ataques) se usa la imagen de siempre.
+function dibujarPersonaje(c, x, y, numeroConjunto, alto = ALTO_PERSONAJE, conSombra = true, pose = null, direccion = null, marcha = null) {
   const conjunto = CONJUNTOS[numeroConjunto];
   const rutaPose = pose && conjunto.poses ? conjunto.poses[pose] : null;
+  const hojaC = marcha && direccion && !rutaPose ? CAMINAR.hojas[numeroConjunto] : null;
+  const fila = hojaC ? CAMINAR.filas.indexOf(direccion) : -1;
+  const imgC = fila >= 0 ? cargarImagen(hojaC.hoja) : null;
+  if (imgC && imgC.lista) {
+    const { ancho: cw, alto: ch } = CAMINAR.cuadro;
+    const n = marcha.anda ? Math.floor(marcha.fase) % CAMINAR.pasos : hojaC.quieto[direccion];
+    const ancho = alto * cw / ch;
+    if (conSombra) sombra(c, x, y, alto * 0.16, alto * 0.05);
+    c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high';
+    c.drawImage(imgC, n * cw, fila * ch, cw, ch, x - ancho / 2, y - alto, ancho, alto);
+    return false;
+  }
   const rutaVista = direccion && conjunto.direcciones ? conjunto.direcciones[direccion] : null;
   let img = cargarImagen(rutaPose || rutaVista || conjunto.imagen);
   if (!rutaPose && rutaVista && !(img && img.lista)) img = cargarImagen(conjunto.imagen);   // mientras carga
@@ -1662,9 +1712,12 @@ addEventListener('keydown', (e) => {
 });
 addEventListener('keyup', (e) => teclas.delete(e.key.toLowerCase()));
 addEventListener('blur', () => teclas.clear());
+addEventListener('focusin', (e) => { if (e.target && ['INPUT', 'TEXTAREA', 'SELECT'].includes(e.target.tagName)) teclas.clear(); });
 
 function leerEntrada() {
   let x = 0, y = 0;
+  const foco = document.activeElement;
+  if (foco && (['INPUT', 'TEXTAREA', 'SELECT'].includes(foco.tagName) || foco.isContentEditable)) return { x: 0, y: 0 };
   if (teclas.has('arrowleft')  || teclas.has('a')) x -= 1;
   if (teclas.has('arrowright') || teclas.has('d')) x += 1;
   if (teclas.has('arrowup')    || teclas.has('w')) y -= 1;
@@ -1757,6 +1810,7 @@ function dibujarTarjetasMascota() {
 function alCargarImagenes() { dibujarTarjetasRopa(); dibujarTarjetasMascota(); dibujarRetrato(); }
 for (const v of [...Object.values(ZARZOR_SPRITES.vistas), ...ZARZOR_SPRITES.caida.izquierda, ...ZARZOR_SPRITES.caida.derecha, ...ZARZOR_SPRITES.caida.frente]) { cargarImagen(v.img); cargarImagen(v.apagado); }
 for (const conj of CONJUNTOS) if (conj.animEspada) Object.values(conj.animEspada).forEach(l => l.forEach(cargarImagen));   // precarga
+for (const h of Object.values(CAMINAR.hojas)) cargarImagen(h.hoja);                                                   // caminatas
 crearTarjetasRopa(document.getElementById('inicioRopa'));
 crearTarjetasRopa(document.getElementById('panelRopa'));
 dibujarTarjetasRopa();
@@ -2435,7 +2489,7 @@ function dibujarEscenaBosque(dt, dtReal) {
     }
     const tienePose = !!(pose.nombre && CONJUNTOS[miVisual()].poses && CONJUNTOS[miVisual()].poses[pose.nombre]);
     if (dir === 'arriba' && !tienePose) dibujarArmaEnMano(ctx, lx, ly, pose, dir);      // de espaldas: el arma queda detrás
-    const usoPose = dibujarPersonaje(ctx, lx, ly, miVisual(), ALTO_PERSONAJE, true, pose.nombre, dir);
+    const usoPose = dibujarPersonaje(ctx, lx, ly, miVisual(), ALTO_PERSONAJE, true, pose.nombre, dir, miMarcha());
     if (!usoPose && dir !== 'arriba') dibujarArmaEnMano(ctx, lx, ly, pose, dir);
     ctx.globalAlpha = 1;
   } });
@@ -4427,7 +4481,7 @@ function dibujarPosada(dt) {
       etiquetas.push([jugador, jugador.nombre, r.x, r.cabeza]);
     } else {
       const alto = altoEnPosada(jugador.y);
-      dibujarPersonaje(ctx, jugador.x, jugador.y, miVisual(), alto, true, null, direccionLuna());
+      dibujarPersonaje(ctx, jugador.x, jugador.y, miVisual(), alto, true, null, direccionLuna(), miMarcha());
       etiquetas.push([jugador, jugador.nombre, jugador.x, jugador.y - alto]);
     }
   } });
@@ -4451,7 +4505,7 @@ function dibujarPosada(dt) {
         cajaEnPosada(o, r.x - 45, r.cabeza - 20, r.x + 45, silla.piso + 10);
       } else {
         const alto = altoEnPosada(o.y);
-        dibujarPersonaje(ctx, o.x, o.y, visualDe(o.apariencia), alto, true, null, o.dir);
+        dibujarPersonaje(ctx, o.x, o.y, visualDe(o.apariencia), alto, true, null, o.dir, marchaDe(o));
         etiquetas.push([o, nombre, o.x, o.y - alto]);
         cajaEnPosada(o, o.x - alto * 0.3, o.y - alto - 20, o.x + alto * 0.3, o.y + 6);
       }
@@ -4825,11 +4879,11 @@ function dibujarBruno(c) {
   armeria.dibujosBruno++;
 }
 // Personaje con el arma equipada en la mano, al tamaño de la armería (mismo dibujo que en la plaza)
-function dibujarConArma(c, x, y, conjunto, dir, pose, alto) {
+function dibujarConArma(c, x, y, conjunto, dir, pose, alto, marcha = null) {
   const k = alto / ALTO_PERSONAJE;
   c.save(); c.translate(x, y); c.scale(k, k); c.translate(-x, -y);
   if (dir === 'arriba') dibujarArmaEnMano(c, x, y, pose, dir, conjunto);
-  dibujarPersonaje(c, x, y, conjunto, ALTO_PERSONAJE, true, null, dir);
+  dibujarPersonaje(c, x, y, conjunto, ALTO_PERSONAJE, true, null, dir, marcha);
   if (dir !== 'arriba') dibujarArmaEnMano(c, x, y, pose, dir, conjunto);
   c.restore();
 }
@@ -4862,7 +4916,7 @@ function dibujarArmeria(dt) {
   cosas.push({ y: mascota.y, dibujar: () => dibujarMascota(ctx, mascota, ALTO_MASCOTA * kM) });
   cosas.push({ y: jugador.y + 0.5, dibujar: () => {
     const alto = altoEnArmeria(jugador.y);
-    dibujarConArma(ctx, jugador.x, jugador.y, miVisual(), direccionLuna(), null, alto);
+    dibujarConArma(ctx, jugador.x, jugador.y, miVisual(), direccionLuna(), null, alto, miMarcha());
     etiquetas.push([jugador, jugador.nombre, jugador.x, jugador.y - alto]);
   } });
   for (const o of red.otros.values()) if (o.escena === 'armeria') {         // otras jugadoras REALES
@@ -4871,7 +4925,7 @@ function dibujarArmeria(dt) {
     cosas.push({ y: o.y, dibujar: () => {
       const alto = altoEnArmeria(o.y);
       ctx.save(); if (!o.conectado) ctx.globalAlpha = 0.5;
-      dibujarConArma(ctx, o.x, o.y, visualDe(o.apariencia), o.dir, { arma: o.apariencia.arma, fase: 'quieta', p: 0, ang: 0 }, alto);
+      dibujarConArma(ctx, o.x, o.y, visualDe(o.apariencia), o.dir, { arma: o.apariencia.arma, fase: 'quieta', p: 0, ang: 0 }, alto, marchaDe(o));
       ctx.restore();
       etiquetas.push([o, o.nombre + (o.conectado ? '' : ' ⚠'), o.x, o.y - alto]);
       cajaEnArmeria(o, o.x - alto * 0.3, o.y - alto - 20, o.x + alto * 0.3, o.y + 6);
@@ -5783,9 +5837,12 @@ function enviarEstado() {
 // Mueve suavemente a las otras jugadoras hacia su última posición conocida
 function moverOtros(dt) {
   for (const o of red.otros.values()) {
-    const k = Math.min(1, dt * 12);
+    const k = Math.min(1, dt * 12), ax = o.x, ay = o.y;
     o.x += (o.tx - o.x) * k; o.y += (o.ty - o.y) * k;
     if (Math.hypot(o.tx - o.x, o.ty - o.y) > 300) { o.x = o.tx; o.y = o.ty; }
+    const recorrido = Math.hypot(o.x - ax, o.y - ay);
+    if (recorrido < 60) o.fase = avanzarPasos(o.fase, recorrido, visualDe(o.apariencia), altoSegunEscena(o.escena, o.y));
+    o.anda = !!o.caminando && recorrido > 0.05;
     const m = o.mascota, dx = o.x - m.x, dy = o.y + 6 - m.y, d = Math.hypot(dx, dy);
     if (d > 44) {
       const vel = Math.min(220, (d - 44) * 6);
@@ -5796,12 +5853,14 @@ function moverOtros(dt) {
   }
 }
 
+// Piernas de otra jugadora: camina mientras su pantalla dice que camina y se la ve avanzar en la mía
+function marchaDe(o) { return { fase: o.fase || 0, anda: !!o.anda }; }
 function dibujarOtra(c, o) {
   c.save();
   if (!o.conectado) c.globalAlpha = 0.5;          // se está reconectando
   const dir = o.dir;
   if (dir === 'arriba') dibujarArmaEnMano(c, o.x, o.y, { arma: o.apariencia.arma, fase: 'quieta', p: 0, ang: 0 }, dir, visualDe(o.apariencia));
-  dibujarPersonaje(c, o.x, o.y, visualDe(o.apariencia), ALTO_PERSONAJE, true, null, dir);
+  dibujarPersonaje(c, o.x, o.y, visualDe(o.apariencia), ALTO_PERSONAJE, true, null, dir, marchaDe(o));
   if (dir !== 'arriba') dibujarArmaEnMano(c, o.x, o.y, { arma: o.apariencia.arma, fase: 'quieta', p: 0, ang: 0 }, dir, visualDe(o.apariencia));
   c.restore();
 }
@@ -6391,7 +6450,7 @@ function dibujar(dt, dtReal) {
     cosas.push({ y: mascota.y, dibujar: () => dibujarMascota(ctx, mascota) });
     cosas.push({ y: jugador.y, dibujar: () => { const dir = direccionLuna();
       if (dir === 'arriba') dibujarArmaEnMano(ctx, jugador.x, jugador.y, null, dir);
-      dibujarPersonaje(ctx, jugador.x, jugador.y, miVisual(), ALTO_PERSONAJE, true, null, dir);
+      dibujarPersonaje(ctx, jugador.x, jugador.y, miVisual(), ALTO_PERSONAJE, true, null, dir, miMarcha());
       if (dir !== 'arriba') dibujarArmaEnMano(ctx, jugador.x, jugador.y, null, dir); } });
     for (const paquete of paquetesMunicion) if (paquete.escena === 'plaza' && !paquete.recogido)
       cosas.push({ y: paquete.y, dibujar: () => dibujarPaquete(ctx, paquete) });
