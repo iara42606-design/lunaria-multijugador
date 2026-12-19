@@ -1,8 +1,9 @@
 // =====================================================================
 //  LUNARIA · SERVIDOR MULTIJUGADOR
 //  Sirve el juego (carpeta public) y la conexión en tiempo real (Socket.IO)
-//  desde el mismo servicio. Todo se guarda en memoria: no hay archivos
-//  ni base de datos, así que al reiniciar el servidor las salas se borran.
+//  desde el mismo servicio. Las salas viven en memoria (al reiniciar se
+//  borran), pero el PROGRESO de cada cuenta (monedas, compras, equipo…)
+//  se guarda en la base de datos de Supabase: ver GUARDADO.md.
 // =====================================================================
 const path = require('path');
 const http = require('http');
@@ -18,6 +19,7 @@ const io = new Server(servidor, {
 });
 
 app.use(express.static(path.join(__dirname, 'public')));
+app.use('/api', express.json({ limit: '4kb' }));
 app.get('/salud', (_req, res) => res.send('ok'));     // para comprobar que el servidor está vivo
 
 // Render indica el puerto en process.env.PORT. En tu compu se usa el 3000.
@@ -39,7 +41,7 @@ const ESTADO_MINIMO_MS = 40;        // máximo ~25 actualizaciones de posición 
 
 const MUNDO = { ancho: 1600, alto: 1240 };   // mismo tamaño que la plaza del juego
 const DIRECCIONES = ['abajo', 'arriba', 'izquierda', 'derecha'];
-const ESCENAS = ['plaza', 'bosque', 'posada'];
+const ESCENAS = ['plaza', 'bosque', 'posada', 'armeria'];
 // POSADA LUNAR: sillas que se pueden ocupar (mismos nombres que en el juego) y bebidas (todas gratis)
 // Asientos de la posada (los mismos ids que SILLAS en public/index.html)
 const SILLAS = ['medio-izq', 'suelta', 'medio-der', 'der-izq', 'der-der', 'borde-izq', 'banqueta-1', 'banqueta-2', 'banqueta-3'];
@@ -47,7 +49,11 @@ const BEBIDAS = ['cerveza', 'jugo', 'chocolatada', 'limonada', 'te'];
 const ACCIONES = ['tomar'];
 const ACCION_MINIMO_MS = 1_500;     // como mucho un sorbo cada 1,5 segundos
 const MASCOTAS = ['gato', 'perrito'];
-const ARMAS = ['espada', 'pistola', 'shuriken'];
+// ARMERÍA LUNAR: precios, estadísticas y recompensas salen del catálogo central (nunca del navegador)
+const CATALOGO = require('./public/armeria-catalogo.json');
+const ARTICULOS = new Map(CATALOGO.articulos.map(a => [a.id, a]));
+const ARMAS = [...new Set(CATALOGO.articulos.filter(a => a.tipo === 'arma').map(a => a.arma))];
+const ARMAS_INICIALES = CATALOGO.articulos.filter(a => a.tipo === 'arma' && a.inicial).map(a => a.arma);
 const LETRAS_CODIGO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // sin O, 0, I, 1 para no confundir
 
 // INVITACIONES, CHAT PRIVADO Y GRUPOS DE MISIÓN (todo lo decide el servidor)
@@ -59,9 +65,104 @@ const TIPOS_INVITACION = ['charla', 'mision'];
 const MAX_GRUPO = MAX_JUGADORES;
 // Misiones que existen de verdad en el juego (el cliente no puede inventar otras)
 const MISIONES = {
-  'bosque-zarzor': { nombre: 'Liberar el bosque de Zarzor', objetivo: 'Vencer a Zarzor y liberar a los animales que encerró', dificultad: 'Media', escena: 'bosque' },
+  'bosque-zarzor': { nombre: 'Liberar el bosque de Zarzor', objetivo: 'Vencer a Zarzor y liberar a los animales que encerró', dificultad: 'Media', escena: 'bosque', animales: 3 },
 };
 const listaMisiones = () => Object.entries(MISIONES).map(([id, m]) => ({ id, nombre: m.nombre, objetivo: m.objetivo, dificultad: m.dificultad }));
+
+// ---------------------------------------------------------------------
+//  CUENTAS Y GUARDADO PERMANENTE (Supabase: inicio de sesión + base de datos)
+//  Las claves viven en las variables de entorno de Render, nunca en el código.
+//  Sin estas variables el juego funciona igual, pero sin guardar (modo invitada).
+// ---------------------------------------------------------------------
+const SUPABASE_URL = (process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+const SUPABASE_ANON_KEY = (process.env.SUPABASE_ANON_KEY || '').trim();   // clave PÚBLICA (la usa el navegador para iniciar sesión)
+const DATABASE_URL = (process.env.DATABASE_URL || '').trim();              // SECRETA: contraseña de la base, solo en el servidor
+const MODO_PRUEBA = process.env.MODO_PRUEBA === 'si';                      // monedas de desarrollo, separadas de las cuentas normales
+const GUARDADO_ACTIVO = !!(SUPABASE_URL && SUPABASE_ANON_KEY && DATABASE_URL);
+let progreso = null;
+if (GUARDADO_ACTIVO) {
+  const { crearProgreso, basePostgres } = require('./progreso');
+  const base = basePostgres(DATABASE_URL);
+  progreso = crearProgreso({ base, catalogo: CATALOGO, misiones: MISIONES, entorno: MODO_PRUEBA ? 'prueba' : 'normal' });
+  // crea las tablas si todavía no existen (no borra ni pisa nada)
+  base.ejecutar(require('fs').readFileSync(path.join(__dirname, 'db', '001_progreso.sql'), 'utf8'))
+    .then(() => console.log(`Guardado permanente listo (${progreso.entorno})`))
+    .catch((e) => console.error('No se pudieron preparar las tablas:', e.message));
+} else {
+  console.log('Guardado permanente APAGADO: faltan SUPABASE_URL, SUPABASE_ANON_KEY o DATABASE_URL (ver GUARDADO.md)');
+}
+
+// ¿De quién es esta sesión? Se lo pregunta a Supabase (nunca se confía en un id que mande el navegador).
+const sesionesVistas = new Map();   // token → { id, hasta } (recuerda 60 s para no preguntar en cada pedido)
+async function usuarioDeSesion(token) {
+  if (typeof token !== 'string' || token.length < 20 || token.length > 4096) return null;
+  const vista = sesionesVistas.get(token);
+  if (vista && vista.hasta > Date.now()) return vista.id;
+  const r = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+    headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(6000),
+  });
+  if (r.status === 401 || r.status === 403) return null;
+  if (!r.ok) throw new Error(`Supabase respondió ${r.status}`);
+  const u = await r.json();
+  if (!u || typeof u.id !== 'string') return null;
+  if (sesionesVistas.size > 2000) sesionesVistas.clear();
+  sesionesVistas.set(token, { id: u.id, hasta: Date.now() + 60_000 });
+  return u.id;
+}
+const pedidosPorCuenta = new Map();   // límite: 30 pedidos cada 10 segundos por cuenta
+function dentroDelLimite(uid) {
+  const ahora = Date.now(), p = pedidosPorCuenta.get(uid) || { desde: ahora, n: 0 };
+  if (ahora - p.desde > 10_000) { p.desde = ahora; p.n = 0; }
+  p.n++; pedidosPorCuenta.set(uid, p);
+  if (pedidosPorCuenta.size > 5000) pedidosPorCuenta.clear();
+  return p.n <= 30;
+}
+// Si una cuenta compró un arma, sus lugares en las salas se enteran (para poder mostrarla equipada)
+function actualizarArmasEnSalas(uid, armas) {
+  if (!Array.isArray(armas)) return;
+  for (const sala of salas.values()) for (const j of sala.jugadores.values()) if (j.usuarioId === uid) j.armas = new Set(armas);
+}
+function conCuenta(hacer) {
+  return async (req, res) => {
+    if (!progreso) return res.status(503).json({ ok: false, error: 'El guardado permanente no está configurado en el servidor.' });
+    const token = (req.get('authorization') || '').replace(/^Bearer\s+/i, '');
+    let uid;
+    try { uid = await usuarioDeSesion(token); }
+    catch (e) { return res.status(503).json({ ok: false, error: 'No se pudo comprobar tu sesión. Probá de nuevo.' }); }
+    if (!uid) return res.status(401).json({ ok: false, error: 'Tu sesión venció. Volvé a iniciar sesión.' });
+    if (!dentroDelLimite(uid)) return res.status(429).json({ ok: false, error: 'Demasiados pedidos seguidos. Esperá un momento.' });
+    try {
+      const r = await hacer(uid, req.body && typeof req.body === 'object' ? req.body : {});
+      if (r && r.progreso) actualizarArmasEnSalas(uid, r.progreso.armas);
+      res.json(r);
+    } catch (e) {
+      console.error('Base de datos:', e.message);       // la transacción se deshizo: no quedó nada a medias
+      res.status(503).json({ ok: false, error: 'No se pudo guardar. No se cambió nada: probá de nuevo.' });
+    }
+  };
+}
+// Lo que el navegador necesita para mostrar el inicio de sesión (la clave anon es pública por diseño)
+app.get('/api/config', (_req, res) => res.json({
+  guardado: GUARDADO_ACTIVO, supabaseUrl: GUARDADO_ACTIVO ? SUPABASE_URL : null,
+  supabaseAnonKey: GUARDADO_ACTIVO ? SUPABASE_ANON_KEY : null, modoPrueba: MODO_PRUEBA,
+}));
+app.get('/api/progreso', conCuenta((uid) => progreso.cargar(uid)));
+app.post('/api/perfil', conCuenta((uid, b) => progreso.guardarPerfil(uid, b)));
+app.post('/api/comprar', conCuenta((uid, b) => progreso.comprar(uid, b.opId, b.articulo)));
+app.post('/api/recompensa', conCuenta((uid, b) => progreso.recompensa(uid, b.opId, b.mision)));
+app.post('/api/municion', conCuenta((uid, b) => progreso.recogerMunicion(uid, b.paquete)));
+app.post('/api/balas', conCuenta((uid, b) => progreso.usarBalas(uid, b.opId, b.gastadas)));
+
+// En una sala: si viene una sesión, el lugar queda unido a la cuenta (para validar sus armas)
+async function vincularCuenta(jugador, sesion) {
+  if (!progreso || !sesion) return;
+  try {
+    const uid = await usuarioDeSesion(sesion);
+    if (!uid) return;
+    jugador.usuarioId = uid;
+    jugador.armas = new Set(await progreso.armasDe(uid));
+  } catch (e) { console.error('No se pudo vincular la cuenta a la sala:', e.message); }
+}
 
 const salas = new Map();   // código → { codigo, jugadores: Map(id → jugador) }
 
@@ -274,6 +375,10 @@ io.on('connection', (socket) => {
       rechazos: new Map(),        // 'id:tipo' → hasta cuándo no puede volver a invitar a esa jugadora
       ultimoEstado: 0,
       ultimaAccion: 0,
+      // Las monedas y compras NO viven en la sala: son de la cuenta (base de datos). Acá solo se
+      // recuerda qué armas tiene, para validar cuál puede mostrar equipada.
+      usuarioId: null,
+      armas: new Set(ARMAS_INICIALES),
     };
   }
 
@@ -290,6 +395,7 @@ io.on('connection', (socket) => {
     const jugador = nuevoJugador(datos);
     sala.jugadores.set(jugador.id, jugador);
     entrarALaSala(socket, sala, jugador);
+    vincularCuenta(jugador, datos.sesion);   // la sala NO toca monedas: solo conoce sus armas para validarlas
     responder(ack, { ok: true, codigo, yo: jugador.id, token: jugador.token, jugadores: [], asientos: {}, misiones: listaMisiones() });
   });
 
@@ -305,6 +411,7 @@ io.on('connection', (socket) => {
     const jugador = nuevoJugador(datos);
     sala.jugadores.set(jugador.id, jugador);
     entrarALaSala(socket, sala, jugador);
+    vincularCuenta(jugador, datos.sesion);
     socket.to(codigo).emit('jugador-entro', publico(jugador, sala));
     responder(ack, { ok: true, codigo, yo: jugador.id, token: jugador.token, jugadores: listaDeLaSala(sala, jugador.id), asientos: mapaAsientos(sala), misiones: listaMisiones() });
   });
@@ -318,6 +425,7 @@ io.on('connection', (socket) => {
     clearTimeout(jugador.temporizador);
     if (jugador.socketId && jugador.socketId !== socket.id) io.sockets.sockets.get(jugador.socketId)?.disconnect(true);
     entrarALaSala(socket, sala, jugador);
+    if (!jugador.usuarioId) vincularCuenta(jugador, datos.sesion);
     socket.to(sala.codigo).emit('jugador-volvio', { id: jugador.id, nombre: jugador.nombre });
     responder(ack, { ok: true, codigo: sala.codigo, yo: jugador.id, token: jugador.token, jugadores: listaDeLaSala(sala, jugador.id), asientos: mapaAsientos(sala), misiones: listaMisiones(), bloqueados: [...jugador.bloqueados] });
     avisarEstados(sala);
@@ -332,7 +440,10 @@ io.on('connection', (socket) => {
     jugador.ultimoEstado = ahora;
     jugador.estado = validarEstado(datos, sala, jugador.id);
     if (jugador.estado.escena !== 'posada') liberarAsiento(sala, jugador.id);   // salió de la posada
-    jugador.apariencia = validarApariencia(datos.apariencia);
+    const apariencia = validarApariencia(datos.apariencia);
+    // solo se puede mostrar equipada un arma que el servidor sabe que tiene
+    if (!jugador.armas.has(apariencia.arma)) apariencia.arma = jugador.armas.has(jugador.apariencia.arma) ? jugador.apariencia.arma : ARMAS_INICIALES[0];
+    jugador.apariencia = apariencia;
     socket.to(sala.codigo).emit('estado', { id: jugador.id, estado: jugador.estado, apariencia: jugador.apariencia });
   });
 

@@ -257,6 +257,73 @@
     body.enPosada .panel { top: auto; bottom: 76px; left: 8px; right: 8px; width: auto; max-height: 46vh; overflow-y: auto; }
     body.enPosada.conPanel #accionesPosada { display: none !important; }
   }
+  /* ---------- Cuenta y guardado ---------- */
+  #cuenta { margin: 10px 0 4px; padding: 10px 12px; border-radius: 14px; background: #f5effc; border: 2px solid #e4d7f5; text-align: left; }
+  #estadoCuenta { margin: 0; font-size: 13.5px; font-weight: 700; color: #5b4685; line-height: 1.4; }
+  #estadoCuenta.error { color: #b3245a; }
+  #formCuenta { display: grid; gap: 6px; margin-top: 8px; }
+  #formCuenta[hidden], #accionesCuenta[hidden], #btnReintentarCarga[hidden] { display: none; }
+  #formCuenta input { font: inherit; font-size: 15px; padding: 8px 10px; border-radius: 12px; border: 2px solid #ddd0ee; }
+  .filaCuenta { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+  .filaCuenta button { flex: 1; font: inherit; font-weight: 800; font-size: 14px; border-radius: 12px; padding: 8px 10px; cursor: pointer;
+    color: #fff7e6; background: linear-gradient(#8d6fd6, #6c4fb3); border: 2px solid var(--dorado); }
+  .filaCuenta button.suave { color: var(--violeta-oscuro); background: var(--lila-suave); border-color: #ddd0ee; }
+  .filaCuenta button:disabled { opacity: .55; cursor: default; }
+  #inicio button.grande:disabled, #btnUnirse:disabled { opacity: .5; cursor: not-allowed; }
+  #chipGuardado { display: block; margin-top: 3px; padding: 1px 8px; border-radius: 999px; border: 1px solid #ddd0ee; background: #f5effc;
+    font: inherit; font-size: 11.5px; font-weight: 800; color: #5b4685; cursor: default; white-space: nowrap; }
+  #chipGuardado:empty { display: none; }
+  #chipGuardado.ok { color: #23774a; border-color: #bfe8cf; background: #eefaf2; }
+  #chipGuardado.error { color: #fff; background: #c2416e; border-color: #c2416e; cursor: pointer; }
+  /* ---------- Armería Lunar ---------- */
+  body.enArmeria #btnVolver { display: block; right: 112px; }
+  body.enArmeria #barraArmas, body.enArmeria #btnAtacar, body.enArmeria #mensajeEspada { display: none !important; }
+  #dialogoBruno { gap: 12px; align-items: flex-end; }
+  #caraBruno { width: 104px; height: 104px; object-fit: cover; flex: none;
+    background: radial-gradient(circle at 50% 70%, #f3e3ff, #e2cdf5); border-radius: 18px; border: 2px solid var(--dorado); }
+  #dialogoBruno .cuerpo { flex: 1; min-width: 0; }
+  #dialogoBruno .quien { font-family: "Cinzel Decorative", Georgia, serif; color: #6c4fb3; font-size: 17px; }
+  #textoBruno { margin: 4px 0 8px; font-size: 15.5px; line-height: 1.4; font-weight: 700; min-height: 44px; }
+  #tiendaArmeria { display: none; z-index: 11; left: 12px; top: 90px; bottom: 90px; width: 410px; padding: 14px 14px 18px; flex-direction: column; }
+  #tiendaArmeria.abierta { display: flex; }
+  .cabeceraTienda { display: flex; align-items: center; gap: 10px; padding: 0 38px 0 14px; }
+  .cabeceraTienda .titulo { font-family: "Cinzel Decorative", Georgia, serif; font-size: 18px; flex: 1; }
+  .saldo { font-weight: 800; background: rgba(232,196,122,.18); border: 1px solid rgba(232,196,122,.6); border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
+  #categoriasTienda { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 8px; flex: none; scrollbar-width: thin; }
+  #categoriasTienda button { flex: none; font: inherit; font-size: 13px; font-weight: 800; color: #fff7e6; cursor: pointer; white-space: nowrap;
+    background: rgba(255,255,255,.07); border: 1px solid rgba(232,196,122,.45); border-radius: 999px; padding: 6px 11px; }
+  #categoriasTienda button[aria-selected="true"] { background: linear-gradient(#f0d28f, #c99a3c); color: #3b2550; border-color: #f6e2b0; }
+  #listaTienda { overflow-y: auto; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding-right: 2px; }
+  .articulo { display: grid; grid-template-columns: 72px 1fr; gap: 3px 10px; padding: 10px; border-radius: 14px;
+    background: rgba(255,255,255,.06); border: 1px solid rgba(232,196,122,.3); }
+  .articulo .foto { grid-row: span 3; width: 72px; height: 72px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+    background: radial-gradient(circle at 50% 45%, rgba(255,240,200,.35), rgba(255,255,255,.04)); font-size: 26px; }
+  .articulo .foto img { max-width: 62px; max-height: 62px; object-fit: contain; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
+  .articulo h4 { margin: 0; font-size: 15px; color: #ffe9b8; }
+  .articulo p { margin: 0; font-size: 12.5px; color: #e9dcff; line-height: 1.35; }
+  .articulo .stats { display: flex; flex-wrap: wrap; gap: 4px; }
+  .articulo .stats span { font-size: 11.5px; font-weight: 800; background: rgba(0,0,0,.22); border-radius: 8px; padding: 2px 7px; }
+  .articulo .pie { grid-column: 1 / -1; display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 4px; flex-wrap: wrap; }
+  .articulo .precio { font-weight: 800; margin-right: auto; }
+  .articulo .tenes { font-weight: 800; color: #b9f2c4; font-size: 13px; }
+  .fantasia .articulo button.accion, #botonesConfirmar button.accion { width: auto; margin: 0; padding: 7px 14px; justify-content: center; }
+  .pendienteTienda { padding: 11px 12px; border-radius: 14px; border: 1px dashed rgba(232,196,122,.6); background: rgba(0,0,0,.16); font-size: 13px; line-height: 1.45; margin: 0; }
+  #confirmarCompra { display: none; z-index: 13; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(350px, calc(100% - 24px)); padding: 18px 16px 16px; }
+  #confirmarCompra.abierta { display: block; }
+  #cuerpoConfirmar { display: flex; gap: 12px; align-items: center; margin: 10px 0 12px; }
+  #cuerpoConfirmar .foto { width: 64px; height: 64px; flex: none; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: rgba(255,255,255,.08); }
+  #cuerpoConfirmar .foto img { max-width: 56px; max-height: 56px; object-fit: contain; }
+  .cuentas { font-size: 14px; line-height: 1.6; margin: 0; flex: 1; }
+  .cuentas b { color: #ffe9b8; }
+  .dichoBruno { font-style: italic; color: #ffe9b8; font-size: 13.5px; margin: 0 0 10px; }
+  #botonesConfirmar { justify-content: flex-end; flex-wrap: wrap; }
+  body.cinematica #tiendaArmeria, body.cinematica #confirmarCompra { display: none !important; }
+  @media (max-width: 640px) {
+    #tiendaArmeria { left: 8px; right: 8px; width: auto; top: auto; bottom: 76px; height: 54vh; }
+    body.enArmeria #btnVolver { top: 132px; bottom: auto; right: 12px; }
+    #caraBruno { width: 80px; height: 80px; }
+    #textoBruno { font-size: 14px; }
+  }
   #btnAtacar .nucleo img { height: 40px; max-width: 56px; object-fit: contain; filter: drop-shadow(0 1px 2px rgba(0,0,0,.3)); }
   #barraArmas { display: none; position: fixed; right: 128px; bottom: 132px; gap: 6px; z-index: 6; }
   body.jugando #barraArmas { display: flex; }
@@ -455,6 +522,23 @@
     <h1 class="logo"><span>☾</span>Lunaria</h1>
     <div class="cinta">Prototipo 1 · La plaza</div>
 
+    <!-- CUENTA: guardado permanente (Supabase). Sin cuenta se puede jugar igual, pero no se guarda. -->
+    <div id="cuenta">
+      <p id="estadoCuenta">Buscando el guardado…</p>
+      <form id="formCuenta" hidden>
+        <input id="correoCuenta" type="email" autocomplete="email" placeholder="Tu correo" required aria-label="Correo">
+        <input id="claveCuenta" type="password" autocomplete="current-password" placeholder="Contraseña (mínimo 6)" minlength="6" required aria-label="Contraseña">
+        <div class="filaCuenta">
+          <button type="submit" id="btnEntrarCuenta">Iniciar sesión</button>
+          <button type="button" id="btnCrearCuenta" class="suave">Crear cuenta</button>
+        </div>
+      </form>
+      <div class="filaCuenta" id="accionesCuenta" hidden>
+        <button type="button" id="btnReintentarCarga" hidden>Reintentar</button>
+        <button type="button" id="btnSalirCuenta" class="suave">Cerrar sesión</button>
+      </div>
+    </div>
+
     <label for="nombre">¿Cómo se llama tu personaje?</label>
     <input id="nombre" maxlength="12" placeholder="Ej: Luna" autocomplete="off">
     <p class="error" id="error"></p>
@@ -483,7 +567,7 @@
 <!-- Arriba a la izquierda: tu personaje -->
 <div id="perfil">
   <canvas id="retrato"></canvas>
-  <div><b id="hudNombre">—</b><span id="hudModo">Jugando sola</span> <span id="chipConexion"></span><span id="hudRecursos">⭐ 0 XP · 🪙 0</span></div>
+  <div><b id="hudNombre">—</b><span id="hudModo">Jugando sola</span> <span id="chipConexion"></span><span id="hudRecursos">⭐ 0 XP · 🪙 0</span><button type="button" id="chipGuardado" disabled></button></div>
 </div>
 
 <!-- Menú de abajo -->
@@ -571,6 +655,7 @@
   <div class="cinta">Mapa de Lunaria</div>
   <button class="grande destino" data-destino="plaza">🏡 La plaza</button>
   <button class="grande destino" data-destino="posada">🌙 Posada Lunar</button>
+  <button class="grande destino" data-destino="armeria">⚔️ Armería Lunar</button>
   <button class="grande destino" data-destino="bosque">🌲 El bosque de Zarzor</button>
   <p>Podés volver a la plaza cuando quieras.</p>
 </div>
@@ -592,6 +677,29 @@
 </div>
 <div id="accionesPosada"></div>
 <div id="chipPedido"></div>
+
+<!-- ARMERÍA LUNAR: Bruno, la tienda y la confirmación de compra -->
+<div id="dialogoBruno" class="tarjeta dialogoPosada" role="dialog" aria-label="Bruno">
+  <img id="caraBruno" src="assets/armeria/bruno-cara.png" alt="Bruno">
+  <div class="cuerpo">
+    <b class="quien">Bruno</b>
+    <p id="textoBruno"></p>
+    <div class="botones" id="botonesBruno"></div>
+  </div>
+</div>
+<div id="tiendaArmeria" class="fantasia" role="dialog" aria-labelledby="tituloTienda">
+  <button class="x" id="cerrarTienda" aria-label="Cerrar la tienda">✕</button>
+  <div class="cabeceraTienda"><h3 class="titulo" id="tituloTienda">Armería Lunar</h3><span class="saldo" id="saldoTienda"></span></div>
+  <div id="categoriasTienda" role="tablist" aria-label="Categorías"></div>
+  <div id="listaTienda"></div>
+  <p class="nota" id="notaTienda"></p>
+</div>
+<div id="confirmarCompra" class="fantasia" role="alertdialog" aria-labelledby="tituloConfirmar">
+  <h3 class="titulo" id="tituloConfirmar"></h3>
+  <div id="cuerpoConfirmar"></div>
+  <p class="dichoBruno" id="dichoConfirmar"></p>
+  <div class="fila" id="botonesConfirmar"></div>
+</div>
 
 <!-- OTRA JUGADORA: ficha, invitaciones, chat privado y grupo de misión -->
 <div id="fichaJugador" class="fantasia" role="dialog" aria-labelledby="fichaNombre">
@@ -624,6 +732,8 @@
 <div id="joystick"><div id="palanca"></div></div>
 
 <script src="/socket.io/socket.io.js"></script>
+<!-- Inicio de sesión: biblioteca oficial de Supabase (las contraseñas las guarda y protege Supabase, no este juego) -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 /* =====================================================================
    ARCHIVO FUTURO: js/config.js
@@ -869,15 +979,20 @@ const edificios = [
     cartel: ['Boutique', 'de Ropa'], vidriera: true },
   { x: 1100, y: 340, ancho: 280, alto: 150, pared: '#f2edfa', viga: '#7f73b5', techo: '#9d8dd8', techoSombra: '#7f6fc0',
     cartel: ['Posada', 'Lunar'], vidriera: false },
+  // ARMERÍA LUNAR: se entra caminando hacia su puerta
+  { x: 170,  y: 760, ancho: 260, alto: 140, pared: '#f4ecf8', viga: '#7a5a8c', techo: '#8f6fb8', techoSombra: '#6f52a0',
+    cartel: ['Armería', 'Lunar'], vidriera: false, puerta: 'armeria' },
 ];
+const edificioArmeria = edificios.find(e => e.puerta === 'armeria');
+const puertaArmeria = { x: edificioArmeria.x + edificioArmeria.ancho / 2, y: edificioArmeria.y + edificioArmeria.alto };
 const puesto = { x: 1240, y: 805 };    // puestito de cristales
 const faroles = [ { x: 600, y: 520 }, { x: 1000, y: 520 }, { x: 600, y: 830 }, { x: 1000, y: 830 } ];
 const bancos = [ { x: 430, y: 615 }, { x: 1150, y: 610 } ];
-const estandartes = [ { x: 245, y: 740 }, { x: 1385, y: 690 } ];
+const estandartes = [ { x: 478, y: 745 }, { x: 1385, y: 690 } ];
 const cartelBosque = { x: 935, y: 335 };
 const arbustos = [
   { x: 540, y: 525, tipo: 'rosa' },  { x: 690, y: 322, tipo: 'hortensia' }, { x: 1065, y: 525, tipo: 'rosa' },
-  { x: 255, y: 915, tipo: 'hortensia' }, { x: 390, y: 1012, tipo: 'rosa' }, { x: 1205, y: 1005, tipo: 'hortensia' },
+  { x: 140, y: 918, tipo: 'hortensia' }, { x: 390, y: 1012, tipo: 'rosa' }, { x: 1205, y: 1005, tipo: 'hortensia' },
   { x: 1355, y: 915, tipo: 'rosa' }, { x: 160, y: 610, tipo: 'rosa' }, { x: 1445, y: 600, tipo: 'hortensia' },
 ];
 
@@ -897,10 +1012,16 @@ for (let i = 0, n = 0; n < 24 && i < 4000; i++) {
     arboles.push({ x, y, escala: 0.95 + azar() * 0.3, glicina: azar() < 0.35 }); n++;
   }
 }
+// ningún árbol tapa la Armería (su techo y su frente)
+for (let i = arboles.length - 1; i >= 0; i--) {
+  const a = arboles[i], e = edificioArmeria;
+  if (a.x > e.x - 70 && a.x < e.x + e.ancho + 70 && a.y > e.y - 110 && a.y < e.y + e.alto + 140) arboles.splice(i, 1);
+}
 const luciernagas = Array.from({ length: 14 }, () => ({ x: 640 + azar() * 320, y: 60 + azar() * 190, fase: azar() * 6 }));
 
 // ¿Hay algo sólido en este punto? (para que el personaje no atraviese cosas)
 let tocoElBosque = false;
+let tocoArmeria = false, saliDeArmeria = false;     // caminó hacia la puerta de la armería / bajó por la alfombra de salida
 function chocaConAlgo(x, y) {
   const r = jugador.radio;
   if (x < r || x > MUNDO.ancho - r || y > MUNDO.alto - r) return true;
@@ -910,7 +1031,10 @@ function chocaConAlgo(x, y) {
   if (y < arco.y - 62) { tocoElBosque = true; return true; }
   if (((x - fuente.x) / (fuente.rx + r)) ** 2 + ((y - fuente.y) / (fuente.ry + r)) ** 2 < 1) return true;
   for (const e of edificios) {
-    if (x > e.x - r && x < e.x + e.ancho + r && y > e.y - r && y < e.y + e.alto + r) return true;
+    if (x > e.x - r && x < e.x + e.ancho + r && y > e.y - r && y < e.y + e.alto + r) {
+      if (e.puerta === 'armeria' && Math.abs(x - (e.x + e.ancho / 2)) < 22 && y > e.y + e.alto - 8) tocoArmeria = true;
+      return true;
+    }
   }
   if (x > puesto.x - 78 - r && x < puesto.x + 78 + r && y > puesto.y - 30 && y < puesto.y + r) return true;
   for (const b of bancos) if (x > b.x - 38 - r && x < b.x + 38 + r && y > b.y - 14 && y < b.y + r) return true;
@@ -1298,16 +1422,19 @@ function moverJugador(dt) {
   if (!jugador.caminando || jugador.congelado) { jugador.caminando = false; return; }
 
   // Probamos moverse en X y en Y por separado: así "resbala" por las paredes.
-  const choca = escena === 'bosque' ? chocaEnBosque : escena === 'posada' ? chocaEnPosada : chocaConAlgo;
-  tocoElBosque = false; saliDelBosque = false;
-  // en la posada los personajes se ven más grandes: caminan proporcionalmente más rápido
-  const vel = jugador.velocidad * (escena === 'posada' ? altoEnPosada(jugador.y) / ALTO_PERSONAJE : 1);
+  const choca = escena === 'bosque' ? chocaEnBosque : escena === 'posada' ? chocaEnPosada : escena === 'armeria' ? chocaEnArmeria : chocaConAlgo;
+  tocoElBosque = false; saliDelBosque = false; tocoArmeria = false; saliDeArmeria = false;
+  // en la posada y la armería los personajes se ven más grandes: caminan proporcionalmente más rápido
+  const vel = jugador.velocidad * (escena === 'posada' ? altoEnPosada(jugador.y) / ALTO_PERSONAJE
+    : escena === 'armeria' ? altoEnArmeria(jugador.y) / ALTO_PERSONAJE : 1);
   const nuevoX = jugador.x + vx * vel * dt;
   const nuevoY = jugador.y + vy * vel * dt;
   if (!choca(nuevoX, jugador.y)) jugador.x = nuevoX;
   if (!choca(jugador.x, nuevoY)) jugador.y = nuevoY;
   if (tocoElBosque) { entrarAlBosque(); return; }      // cruzó el arco
   if (saliDelBosque) { volverALaPlaza(); return; }    // bajó por el sendero
+  if (tocoArmeria) { entrarAArmeria(); return; }      // caminó hacia la puerta de la armería
+  if (saliDeArmeria) { volverALaPlaza(); return; }    // bajó por la alfombra de la salida
 
   // Hacia dónde mira
   if (Math.abs(vx) > 0.1) jugador.lado = Math.sign(vx);
@@ -1444,6 +1571,7 @@ addEventListener('keydown', (e) => {
   if (k === 'escape') cerrarPaneles();
   if (k === 'q' && !e.repeat) { siguienteArma(); return; }
   if (k === 'e' && !e.repeat && escena === 'posada') { interactuarEnPosada(); return; }
+  if (k === 'e' && !e.repeat && escena === 'armeria') { interactuarEnArmeria(); return; }
   if (k === ' ') {
     if (document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.blur();
     if (!e.repeat) atacar();
@@ -1625,6 +1753,7 @@ document.querySelectorAll('#panelMapa .destino').forEach(b => b.onclick = () => 
   if (d === 'plaza') volverALaPlaza();
   else if (d === 'bosque') entrarAlBosque();
   else if (d === 'posada') entrarAPosada();
+  else if (d === 'armeria') entrarAArmeria();
 });
 document.querySelectorAll('[data-cerrar]').forEach(b => b.onclick = cerrarPaneles);
 
@@ -1638,6 +1767,7 @@ function mostrarAviso(texto) {
 }
 
 function empezarJuego() {
+  if (document.getElementById('entrar').disabled) return;   // todavía se está cargando el progreso de la cuenta
   sonido.iniciar();   // el navegador solo permite sonido después de un clic
   const nombre = document.getElementById('nombre').value.trim();
   if (!nombre) { document.getElementById('error').textContent = 'Escribí un nombre para tu personaje 🌸'; return; }
@@ -1648,7 +1778,7 @@ function empezarJuego() {
   document.body.classList.add('jugando');
   juegoIniciado = true;
   if (opciones.musica) musica.iniciar();   // la música empieza al tocar "Jugar" (nunca se duplica)
-  mostrarAviso(`¡Hola, ${nombre}! Llevás la Espada Lunar 🗡️`);
+  mostrarAviso(`¡Hola, ${nombre}! Llevás: ${ARMAS[jugador.arma] ? ARMAS[jugador.arma].nombre : 'Espada Lunar'}`);
 }
 document.getElementById('entrar').onclick = empezarJuego;
 document.getElementById('nombre').addEventListener('keydown', (e) => { if (e.key === 'Enter') empezarJuego(); });
@@ -1771,6 +1901,7 @@ let escena = 'plaza';
 function entrarAlBosque() {
   sonido.iniciar();
   salirDePosada();
+  salirDeArmeria();
   salirDePrueba();
   escena = 'bosque';
   cerrarPaneles();
@@ -1781,7 +1912,9 @@ function entrarAlBosque() {
 }
 
 function volverALaPlaza() {
+  const desdeArmeria = escena === 'armeria';
   salirDePosada();
+  salirDeArmeria();
   reiniciarCine();
   salirDePrueba();
   escena = 'plaza';
@@ -1792,6 +1925,10 @@ function volverALaPlaza() {
   jugador.x = arco.x; jugador.y = arco.y + 60; jugador.congelado = false;
   jugador.vida = COMBATE.luna.vidaMax;
   mascota.x = jugador.x - 34; mascota.y = jugador.y + 10;
+  if (desdeArmeria) {                                   // sale por la puerta de la armería, mirando a la plaza
+    jugador.x = puertaArmeria.x; jugador.y = puertaArmeria.y + jugador.radio + 26; jugador.mirando = 'abajo';
+    mascota.x = jugador.x - 40; mascota.y = jugador.y + 8;
+  }
   mostrarAviso('🏡 De vuelta en la plaza');
 }
 
@@ -1815,7 +1952,7 @@ function reiniciarCombate() {
 // Acá solo se EMPIEZA la animación. El daño y la bala se aplican en momentoActivo() (cine.js).
 let ultimoAvisoBalas = -10;
 function atacar() {
-  if (escena === 'posada') return;           // en la posada no se pelea
+  if (escena === 'posada' || escena === 'armeria') return;   // en la posada y en la armería no se pelea
   if (escena !== 'bosque' || combate.estado !== 'peleando' || remate.activo) return;
   const A = ARMAS[jugador.arma];
   if (jugador.anim) return;                                       // un ataque por vez
@@ -1972,8 +2109,8 @@ function ganar() {
   // recompensa: UNA sola vez por victoria (en el modo prueba no hay recompensa)
   if (!combate.recompensaDada && !modoPrueba.activo) {
     combate.recompensaDada = true;
-    jugador.experiencia += COMBATE.recompensa.experiencia;
-    jugador.monedas += COMBATE.recompensa.monedas;
+    if (conCuenta()) cobrarRecompensa('bosque-zarzor');   // con cuenta: lo suma y lo guarda el servidor
+    else { jugador.experiencia += COMBATE.recompensa.experiencia; jugador.monedas += COMBATE.recompensa.monedas; }
     actualizarRecursos();
   }
   mostrarAviso('✨ ¡Zarzor fue vencido! Los animales son libres');
@@ -2282,6 +2419,8 @@ document.getElementById('btnQuedarme').onclick = ocultarResultado;
    ARMAS Y MUNICIÓN: equipar, recoger paquetes y mostrar el arma.
    ===================================================================== */
 function equiparArma(nombre) {
+  if (!ARMAS[nombre]) return;
+  if (jugador.armasPropias && !jugador.armasPropias.has(nombre)) { mostrarAviso(`Todavía no tenés: ${ARMAS[nombre].nombre}`); return; }
   jugador.arma = nombre;
   jugador.ultimoAtaque = Math.min(jugador.ultimoAtaque, tiempo - ARMAS[nombre].espera);  // lista para usar
   actualizarArmasHud();
@@ -2295,10 +2434,11 @@ function siguienteArma() {
 
 // Si Luna pisa un paquete, suma balas y el paquete desaparece
 function revisarMunicion() {
-  for (const paquete of paquetesMunicion) {
+  for (const [i, paquete] of paquetesMunicion.entries()) {
     if (paquete.escena !== escena || paquete.recogido) continue;
     if (distancia(jugador.x, jugador.y, paquete.x, paquete.y) < 34) {
       paquete.recogido = true;
+      if (conCuenta()) { recogerMunicionGuardada(i); continue; }   // con cuenta: las balas las suma el servidor
       jugador.balas += MUNICION.balasPorPaquete;
       actualizarArmasHud();
       mostrarAviso(`+${MUNICION.balasPorPaquete} balas (tenés ${jugador.balas})`);
@@ -2918,6 +3058,7 @@ function momentoActivo(a) {
   if (A.usaBalas) {
     if (jugador.balas <= 0) return;
     jugador.balas -= 1; actualizarArmasHud();               // cada disparo usa 1 bala
+    if (conCuenta()) cuenta.disparos++;                      // se avisa al servidor en el próximo guardado
   }
   let sx, sy, sh;
   if (a.arma === 'pistola') {
@@ -3642,6 +3783,7 @@ function lugarLibreCerca(x, y) {
 function entrarAPosada() {
   if (remate.activo) return;
   sonido.iniciar();
+  salirDeArmeria();
   reiniciarCine(); salirDePrueba(); ocultarResultado();
   combate.estado = 'fuera';
   document.body.classList.remove('enBosque');
@@ -4235,6 +4377,672 @@ function interactuarEnPosada() {
 }
 
 /* =====================================================================
+   ARCHIVO FUTURO: js/armeria.js
+   ARMERÍA LUNAR: la tienda de Bruno. Medidas en píxeles del fondo (1672 × 941).
+   Precios y estadísticas: public/armeria-catalogo.json (el MISMO archivo que usa el servidor).
+   ===================================================================== */
+const ARMERIA = {
+  fondo: 'assets/armeria/armeria-fondo.jpg', ancho: 1672, alto: 941,
+  entrada: { x: 855, y: 838 },
+  // Piso por donde se camina (polígono) y muebles que no se atraviesan
+  piso: [[392, 442], [1000, 440], [1004, 478], [1105, 480], [1105, 738], [1340, 742], [1336, 892], [362, 892],
+         [340, 800], [262, 760], [140, 700], [135, 615], [245, 612], [245, 535], [390, 530]],
+  obstaculos: [
+    { x0: 392, y0: 440, x1: 548, y1: 628 },      // espejo de cuerpo entero (y lo que queda detrás)
+    { x: 370, y: 622, rx: 42, ry: 22 },          // banquito
+    { x: 695, y: 557, rx: 148, ry: 58 },         // pedestal redondo
+    { x0: 828, y0: 440, x1: 1034, y1: 640 },     // exhibidor de armas del medio
+  ],
+  salidaY: 880,                                  // bajar hasta la alfombra de la puerta = volver a la plaza
+  // Bruno: su dibujo individual, UNO solo, parado detrás del mostrador
+  bruno: { imagen: 'assets/armeria/bruno.png', centroX: 1235, arriba: 240, alto: 205, cuerpoX: 0.55,
+           toque: { x0: 1150, y0: 226, x1: 1312, y1: 352 } },
+  // Capa de oclusión: el frente del mostrador recortado del mismo fondo, dibujado ENCIMA de Bruno
+  mostrador: { imagen: 'assets/armeria/mostrador-frente.png', x: 1120, y: 338 },
+  cerca: { x0: 960, y0: 440, x1: 1140, y1: 660 },  // desde acá se habla con Bruno con la tecla E
+};
+function altoEnArmeria(y) { return Math.max(118, 135 + (y - 480) * 0.3); }
+function chocaEnArmeria(x, y) {
+  if (y > ARMERIA.salidaY) { saliDeArmeria = true; return true; }
+  if (!dentroDelPoligono(x, y, ARMERIA.piso)) return true;
+  for (const o of ARMERIA.obstaculos) {
+    if (o.rx ? ((x - o.x) / o.rx) ** 2 + ((y - o.y) / o.ry) ** 2 < 1 : x > o.x0 && x < o.x1 && y > o.y0 && y < o.y1) return true;
+  }
+  return false;
+}
+
+const armeria = { brunoHabla: 0, burbuja: null, tCerrar: 0, dibujosBruno: 0, entregas: 0 };
+const camaraArmeria = { x: 0, y: 0, escala: 1, fx: 0, zx: 0, lista: false };
+const tienda = { catalogo: null, error: null, categoria: 'espadas', comprando: false, entregadas: new Set(), articulo: null };
+jugador.armasPropias = new Set(ORDEN_ARMAS);     // el equipo con el que se empieza (lo confirma el catálogo)
+
+// ---------- Catálogo central ----------
+fetch('armeria-catalogo.json', { cache: 'no-cache' })
+  .then(r => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
+  .then(aplicarCatalogo)
+  .catch(() => { tienda.error = 'No se pudo cargar el catálogo de la armería. Probá recargar la página.'; });
+function aplicarCatalogo(c) {
+  if (!c || !Array.isArray(c.articulos) || !Array.isArray(c.categorias)) throw new Error('catálogo inválido');
+  tienda.catalogo = c;
+  // las estadísticas de las armas salen del catálogo: así lo que dice la tienda es lo que pasa en la pelea
+  for (const a of c.articulos) if (a.tipo === 'arma' && ARMAS[a.arma]) {
+    if (Number.isFinite(a.danio)) ARMAS[a.arma].danio = a.danio;
+    if (Number.isFinite(a.alcance)) ARMAS[a.arma].alcance = a.alcance;
+    if (Number.isFinite(a.espera)) ARMAS[a.arma].espera = a.espera;
+  }
+  if (Number.isInteger(c.recompensaMision)) COMBATE.recompensa.monedas = c.recompensaMision;
+  if (!cuenta.progreso) {                          // con cuenta, las armas son las que guardó la base
+    const iniciales = c.articulos.filter(a => a.tipo === 'arma' && a.inicial && ARMAS[a.arma]).map(a => a.arma);
+    if (iniciales.length) jugador.armasPropias = new Set(iniciales);
+  }
+  if (tiendaEl.classList.contains('abierta')) pintarTienda();
+}
+const seVende = (a) => !!a && !a.pendiente && !!a.imagen && Number.isInteger(a.precio) && a.precio >= 0 &&
+  ((a.tipo === 'arma' && !!ARMAS[a.arma]) || (a.tipo === 'municion' && Number.isInteger(a.balas) && a.balas > 0));
+const loTengo = (a) => a.tipo === 'arma' && jugador.armasPropias.has(a.arma);
+
+// ---------- Entrar y salir ----------
+function entrarAArmeria() {
+  if (remate.activo) return;
+  sonido.iniciar();
+  salirDePosada(); reiniciarCine(); salirDePrueba(); ocultarResultado();
+  combate.estado = 'fuera';
+  document.body.classList.remove('enBosque');
+  document.body.classList.add('enArmeria');
+  escena = 'armeria';
+  cerrarPaneles(); cerrarDialogosArmeria();
+  jugador.x = ARMERIA.entrada.x; jugador.y = ARMERIA.entrada.y; jugador.congelado = false;
+  jugador.mirando = 'arriba'; jugador.anim = null;
+  jugador.vida = COMBATE.luna.vidaMax;
+  mascota.x = jugador.x - 70; mascota.y = jugador.y + 4;
+  camaraArmeria.lista = false;
+  document.getElementById('ayuda').textContent = 'WASD: caminar · E o tocá a Bruno: hablar · bajá por la alfombra para salir';
+  brunoEnBurbuja('¡Pasá! Mirá tranquilo, tengo equipo para todos los estilos.', 4.5);
+  mostrarAviso('⚔️ Bienvenida a la Armería Lunar');
+}
+function salirDeArmeria() {
+  if (escena !== 'armeria') return;
+  cerrarDialogosArmeria();
+  armeria.burbuja = null;
+  document.body.classList.remove('enArmeria');
+}
+
+// ---------- Bruno ----------
+const dialogoBruno = document.getElementById('dialogoBruno');
+const tiendaEl = document.getElementById('tiendaArmeria'), confirmarEl = document.getElementById('confirmarCompra');
+function cerrarDialogosArmeria() {
+  clearTimeout(armeria.tCerrar);
+  dialogoBruno.classList.remove('abierto'); tiendaEl.classList.remove('abierta'); confirmarEl.classList.remove('abierta');
+}
+function brunoEnBurbuja(texto, segundos = 3.5) {
+  armeria.burbuja = { texto, hasta: relojReal + segundos };
+  armeria.brunoHabla = Math.min(2.4, 0.6 + texto.length * 0.025);
+}
+function brunoDice(texto, botones = []) {
+  clearTimeout(armeria.tCerrar);
+  document.getElementById('textoBruno').textContent = texto;
+  armeria.brunoHabla = Math.min(2.4, 0.6 + texto.length * 0.025);
+  const caja = document.getElementById('botonesBruno'); caja.textContent = '';
+  for (const [t, accion, suave] of botones) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = t; if (suave) b.className = 'suave';
+    b.onclick = accion; caja.appendChild(b);
+  }
+  dialogoBruno.classList.add('abierto');
+}
+const OPCIONES_BRUNO = () => [['🛒 Comprar', abrirTienda], ['🔨 Mejorar equipo (pendiente)', mejorarEquipo, true],
+  ['💬 Charlar', charlarConBruno, true], ['👋 Salir', despedirseDeBruno, true]];
+function hablarConBruno() {
+  if (escena !== 'armeria') return;
+  tiendaEl.classList.remove('abierta'); confirmarEl.classList.remove('abierta');
+  brunoDice('¡Bienvenido a la Armería Lunar! ¿Buscás algo nuevo o venís a mejorar tu equipo?', OPCIONES_BRUNO());
+}
+function charlarConBruno() { brunoDice('Una buena arma ayuda, pero saber cuándo esquivar ayuda todavía más.', OPCIONES_BRUNO()); }
+function mejorarEquipo() {
+  // todavía no existe un sistema de mejoras: se avisa y NO se cobra nada
+  brunoDice('Las mejoras todavía no están listas (pendiente). No te cobro nada: por ahora podés comprar y equipar.', OPCIONES_BRUNO());
+}
+function despedirseDeBruno() {
+  tiendaEl.classList.remove('abierta'); confirmarEl.classList.remove('abierta');
+  brunoDice('¡Cuidate en el bosque y volvé cuando quieras!', []);
+  armeria.tCerrar = setTimeout(() => dialogoBruno.classList.remove('abierto'), 1800);
+}
+function interactuarEnArmeria() {
+  if (escena !== 'armeria') return;
+  if (dentroDe(jugador, ARMERIA.cerca)) hablarConBruno();
+  else mostrarAviso('Acercate al mostrador para hablar con Bruno (o tocalo)');
+}
+
+// ---------- La tienda ----------
+function abrirTienda() {
+  if (escena !== 'armeria') return;
+  dialogoBruno.classList.remove('abierto'); cerrarPaneles();
+  tiendaEl.classList.add('abierta');
+  pintarTienda();
+}
+document.getElementById('cerrarTienda').onclick = () => { tiendaEl.classList.remove('abierta'); confirmarEl.classList.remove('abierta'); };
+addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || escena !== 'armeria') return;
+  if (confirmarEl.classList.contains('abierta')) confirmarEl.classList.remove('abierta');
+  else tiendaEl.classList.remove('abierta');
+});
+function fotoDe(a, clase = 'foto') {
+  const f = crear('div', clase);
+  if (a.imagen) { const img = new Image(); img.src = a.imagen; img.alt = ''; f.appendChild(img); }
+  else { f.textContent = '🖼️'; f.title = 'Falta la imagen'; }
+  return f;
+}
+const segundos = (s) => String(s).replace('.', ',');
+function statsDe(a) {
+  if (a.tipo === 'arma') return [`⚔️ Daño ${a.danio}`, `📏 Alcance ${a.alcance}`, `⚡ 1 ataque cada ${segundos(a.espera)} s`];
+  if (a.tipo === 'municion') return [`🔫 +${a.balas} balas`, `🎒 Tenés ${jugador.balas}`];
+  return [];
+}
+function pintarTienda() {
+  document.getElementById('saldoTienda').textContent = `🪙 ${jugador.monedas}`;
+  const barra = document.getElementById('categoriasTienda'), lista = document.getElementById('listaTienda');
+  barra.textContent = ''; lista.textContent = '';
+  document.getElementById('notaTienda').textContent = 'Se paga con monedas del juego (se ganan en las misiones). No hay pagos con dinero real. ' +
+    (conCuenta() ? 'El servidor revisa cada compra y la guarda en tu cuenta: no se pierde al recargar ni al cambiar de sala.'
+      : 'Sin cuenta no se guarda: si recargás la página, tus monedas y compras se pierden. Iniciá sesión en la pantalla de inicio para guardarlas.');
+  const C = tienda.catalogo;
+  if (!C) { lista.appendChild(crear('p', 'pendienteTienda', tienda.error || 'Cargando el catálogo…')); return; }
+  for (const k of [...C.categorias, { id: 'equipo', nombre: 'Tu equipo', icono: '🎒' }]) {
+    const b = crear('button', null, `${k.icono} ${k.nombre}`); b.type = 'button';
+    b.setAttribute('role', 'tab'); b.setAttribute('aria-selected', String(tienda.categoria === k.id));
+    b.onclick = () => { tienda.categoria = k.id; pintarTienda(); };
+    barra.appendChild(b);
+  }
+  const elegida = barra.querySelector('[aria-selected="true"]');
+  if (elegida) elegida.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  if (tienda.categoria === 'equipo') { pintarEquipo(lista); return; }
+  const cat = C.categorias.find(k => k.id === tienda.categoria) || C.categorias[0];
+  for (const a of C.articulos.filter(x => x.categoria === cat.id)) lista.appendChild(tarjetaArticulo(a));
+  if (cat.pendiente) lista.appendChild(crear('p', 'pendienteTienda', '🕓 Pendiente: ' + cat.pendiente));
+  if (cat.nota) lista.appendChild(crear('p', 'pendienteTienda', '🖼️ ' + cat.nota));
+}
+function tarjetaArticulo(a) {
+  const t = crear('div', 'articulo');
+  const stats = crear('div', 'stats');
+  for (const s of statsDe(a)) stats.appendChild(crear('span', null, s));
+  const pie = crear('div', 'pie');
+  pie.appendChild(crear('span', 'precio', `🪙 ${a.precio}`));
+  if (!seVende(a)) pie.appendChild(crear('span', 'tenes', '🕓 Pendiente'));
+  else if (loTengo(a)) {
+    pie.appendChild(crear('span', 'tenes', '✓ Ya lo tenés'));
+    pie.appendChild(botonEquipar(a.arma));
+  } else {
+    const b = crear('button', 'accion principal', tienda.comprando ? 'Comprando…' : 'Comprar'); b.type = 'button';
+    b.disabled = tienda.comprando; b.onclick = () => pedirConfirmacion(a);
+    pie.appendChild(b);
+  }
+  t.append(fotoDe(a), crear('h4', null, a.nombre), crear('p', null, a.descripcion), stats, pie);
+  return t;
+}
+function botonEquipar(arma) {
+  const equipada = jugador.arma === arma;
+  const b = crear('button', 'accion', equipada ? 'Equipada' : 'Equipar'); b.type = 'button';
+  b.disabled = equipada;
+  b.onclick = () => { equiparArma(arma); pintarTienda(); };
+  return b;
+}
+function pintarEquipo(lista) {
+  const C = tienda.catalogo;
+  for (const arma of ORDEN_ARMAS) {
+    if (!jugador.armasPropias.has(arma)) continue;
+    const a = C.articulos.find(x => x.tipo === 'arma' && x.arma === arma) || { nombre: ARMAS[arma].nombre, imagen: ARMAS[arma].imagen, descripcion: '' };
+    const t = crear('div', 'articulo');
+    const pie = crear('div', 'pie'); pie.appendChild(botonEquipar(arma));
+    t.append(fotoDe(a), crear('h4', null, a.nombre), crear('p', null, jugador.arma === arma ? 'La tenés equipada.' : 'En tu inventario.'), crear('div', 'stats'), pie);
+    lista.appendChild(t);
+  }
+  const balas = crear('div', 'articulo');
+  balas.append(fotoDe({ imagen: MUNICION.imagen }), crear('h4', null, `Balas: ${jugador.balas}`),
+    crear('p', null, 'Para la Pistola Lunar. Se compran de a 5 en “Pistolas y munición”.'), crear('div', 'stats'), crear('div', 'pie'));
+  lista.appendChild(balas);
+  lista.appendChild(crear('p', 'pendienteTienda', '🔨 Mejoras de equipo: pendiente (todavía no existen; no se cobra nada).'));
+}
+
+// ---------- Comprar: confirmación → servidor (o tu pantalla si jugás sola) → entrega única ----------
+function ventanaConfirmar(titulo, a, cuentas, dicho, botones) {
+  document.getElementById('tituloConfirmar').textContent = titulo;
+  const cuerpo = document.getElementById('cuerpoConfirmar'); cuerpo.textContent = '';
+  const p = crear('p', 'cuentas');
+  for (const [k, v] of cuentas) { p.append(`${k}: `, crear('b', null, v), document.createElement('br')); }
+  cuerpo.append(fotoDe(a), p);
+  document.getElementById('dichoConfirmar').textContent = dicho || '';
+  const caja = document.getElementById('botonesConfirmar'); caja.textContent = '';
+  for (const [t, clase, accion] of botones) {
+    const b = crear('button', 'accion ' + clase, t); b.type = 'button'; b.onclick = accion; caja.appendChild(b);
+  }
+  confirmarEl.classList.add('abierta');
+  const principal = caja.querySelector('.principal'); if (principal) principal.focus();
+}
+const cerrarConfirmar = () => confirmarEl.classList.remove('abierta');
+function sinMonedas(a, faltan) {
+  brunoEnBurbuja('Todavía te faltan algunas monedas. Volvé después de una misión.');
+  ventanaConfirmar('No te alcanza', a, [['Precio', `🪙 ${a.precio}`], ['Tenés', `🪙 ${jugador.monedas}`], ['Te faltan', `🪙 ${faltan}`]],
+    '«Todavía te faltan algunas monedas. Volvé después de una misión.» — Bruno', [['Entendido', 'principal', cerrarConfirmar]]);
+}
+function pedirConfirmacion(a) {
+  if (tienda.comprando || !seVende(a) || gastosBloqueados()) return;
+  if (loTengo(a)) { mostrarAviso('Ya lo tenés'); return; }
+  if (jugador.monedas < a.precio) { sinMonedas(a, a.precio - jugador.monedas); return; }
+  ventanaConfirmar(`¿Comprar ${a.nombre}?`, a,
+    [['Precio', `🪙 ${a.precio}`], ['Tenés', `🪙 ${jugador.monedas}`], ['Te quedan', `🪙 ${jugador.monedas - a.precio}`]], '',
+    [['Cancelar', '', cerrarConfirmar], ['Comprar', 'principal', () => comprar(a)]]);
+}
+function idDeCompra(prefijo = 'c') { return prefijo + '-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10); }
+// compraId: al reintentar después de un error se manda el MISMO, así el servidor nunca cobra dos veces
+function comprar(a, compraId = idDeCompra('c')) {
+  if (tienda.comprando) return;                    // varios clics seguidos: solo cuenta el primero
+  if (gastosBloqueados()) return;                  // con cuenta: hasta que no cargó el progreso no se gasta nada
+  tienda.comprando = true;
+  for (const b of document.querySelectorAll('#botonesConfirmar button')) b.disabled = true;
+  if (conCuenta()) {
+    // con cuenta: el servidor descuenta y entrega en UNA transacción de la base de datos
+    guardarEnServidor('comprar', { articulo: a.id, opId: compraId })
+      .then((r) => { tienda.comprando = false; terminarCompra(a, compraId, r); })
+      .catch((e) => {
+        tienda.comprando = false;
+        estadoGuardado('error', () => comprar(a, compraId));
+        ventanaConfirmar('No se pudo guardar', a, [['Artículo', a.nombre], ['Tus monedas', `🪙 ${jugador.monedas}`]],
+          `${e.message} Si reintentás, nunca se cobra dos veces.`,
+          [['Cancelar', '', cerrarConfirmar], ['Reintentar', 'principal', () => comprar(a, compraId)]]);
+      });
+    return;
+  }
+  // sin cuenta (invitada): las mismas reglas, en tu pantalla y SIN guardar
+  let r;
+  if (jugador.monedas < a.precio) r = { ok: false, motivo: 'sin-monedas', faltan: a.precio - jugador.monedas };
+  else if (loTengo(a)) r = { ok: false, motivo: 'ya-lo-tenes' };
+  else {
+    jugador.monedas -= a.precio;
+    r = { ok: true, entregado: { articulo: a.id, arma: a.tipo === 'arma' ? a.arma : null, balas: a.tipo === 'municion' ? a.balas : 0 } };
+  }
+  tienda.comprando = false;
+  terminarCompra(a, compraId, r);
+}
+function terminarCompra(a, compraId, r) {
+  if (r.progreso) aplicarProgreso(r.progreso);     // con cuenta: el saldo y el inventario son los que guardó la base
+  if (r.ok) {
+    if (!tienda.entregadas.has(compraId)) {        // se entrega UNA sola vez por compra, aunque la respuesta llegue repetida
+      tienda.entregadas.add(compraId); armeria.entregas++;
+      if (!r.progreso && r.entregado) {            // invitada: se entrega en tu pantalla
+        if (r.entregado.arma && ARMAS[r.entregado.arma]) jugador.armasPropias.add(r.entregado.arma);
+        if (r.entregado.balas) { jugador.balas += r.entregado.balas; actualizarArmasHud(); }
+      }
+    }
+    actualizarRecursos();
+    brunoEnBurbuja('¡Buena elección! Ya está en tu inventario.');
+    // comprar NO cambia la apariencia: equipar es una decisión aparte
+    const armaParaEquipar = a.tipo === 'arma' ? a.arma : (a.tipo === 'municion' && jugador.armasPropias.has('pistola') ? 'pistola' : null);
+    const botones = [['Guardar', '', cerrarConfirmar]];
+    if (armaParaEquipar && jugador.arma !== armaParaEquipar)
+      botones.push([a.tipo === 'arma' ? 'Equipar ahora' : 'Equipar la pistola ahora', 'principal', () => { equiparArma(armaParaEquipar); cerrarConfirmar(); pintarTienda(); }]);
+    else botones[0][1] = 'principal';
+    ventanaConfirmar('✨ ¡Listo!', a, [['Compraste', a.nombre], ['Te quedan', `🪙 ${jugador.monedas}`]].concat(a.tipo === 'municion' ? [['Balas', String(jugador.balas)]] : []),
+      '«¡Buena elección! Ya está en tu inventario.» — Bruno' + (conCuenta() ? ' · ✓ Progreso guardado' : ' · Sin cuenta: no se guarda'), botones);
+  } else if (r.motivo === 'sin-monedas') sinMonedas(a, r.faltan || Math.max(0, a.precio - jugador.monedas));
+  else if (r.motivo === 'ya-lo-tenes') { cerrarConfirmar(); mostrarAviso('Ya lo tenés'); }
+  else { cerrarConfirmar(); mostrarAviso(r.error || 'No se pudo comprar.'); }
+  if (tiendaEl.classList.contains('abierta')) pintarTienda();
+}
+
+// ---------- Dibujar la armería ----------
+function actualizarArmeria(dt) { if (armeria.brunoHabla > 0) armeria.brunoHabla -= dt; }
+function dibujarBruno(c) {
+  const B = ARMERIA.bruno, img = cargarImagen(B.imagen);
+  if (!img || !img.lista) return;
+  const habla = armeria.brunoHabla > 0 ? Math.abs(Math.sin(tiempo * 8)) * 1.5 : 0;
+  const ancho = B.alto * img.width / img.height;
+  c.drawImage(img, B.centroX - ancho * B.cuerpoX, B.arriba - Math.sin(tiempo * 1.5) * 0.9 - habla, ancho, B.alto);
+  armeria.dibujosBruno++;
+}
+// Personaje con el arma equipada en la mano, al tamaño de la armería (mismo dibujo que en la plaza)
+function dibujarConArma(c, x, y, conjunto, dir, pose, alto) {
+  const k = alto / ALTO_PERSONAJE;
+  c.save(); c.translate(x, y); c.scale(k, k); c.translate(-x, -y);
+  if (dir === 'arriba') dibujarArmaEnMano(c, x, y, pose, dir, conjunto);
+  dibujarPersonaje(c, x, y, conjunto, ALTO_PERSONAJE, true, null, dir);
+  if (dir !== 'arriba') dibujarArmaEnMano(c, x, y, pose, dir, conjunto);
+  c.restore();
+}
+function cajaEnArmeria(o, x0, y0, x1, y1) { const c = camaraArmeria, s = c.escala; registrarCaja(o, (x0 - c.x) * s, (y0 - c.y) * s, (x1 - c.x) * s, (y1 - c.y) * s); }
+function puntoEnArmeria(cx, cy) { const s = camaraArmeria.escala; return { x: camaraArmeria.x + cx / s, y: camaraArmeria.y + cy / s }; }
+function dibujarArmeria(dt) {
+  const W = innerWidth, H = innerHeight, A = ARMERIA;
+  const s = Math.max(W / A.ancho, H / A.alto);                // el fondo cubre la pantalla sin deformarse
+  const conBruno = dialogoBruno.classList.contains('abierto') || tiendaEl.classList.contains('abierta') || confirmarEl.classList.contains('abierta');
+  const fx = conBruno ? A.bruno.centroX : jugador.x;           // hablando con Bruno, la cámara lo muestra a él
+  const zx = tiendaEl.classList.contains('abierta') && W > 640 ? (Math.min(W * 0.5, 440) + W) / 2 : W / 2;   // la tienda ocupa la izquierda
+  const cam = camaraArmeria, k = cam.lista ? 1 - Math.exp(-dt * 6) : 1;
+  if (!cam.lista) { cam.fx = fx; cam.zx = zx; }
+  cam.fx += (fx - cam.fx) * k; cam.zx += (zx - cam.zx) * k; cam.lista = true;
+  cam.escala = s;
+  cam.x = Math.max(0, Math.min(A.ancho - W / s, cam.fx - cam.zx / s));
+  cam.y = Math.max(0, Math.min(A.alto - H / s, jugador.y - 120 - H / (2 * s)));
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.fillStyle = '#3a2850'; ctx.fillRect(0, 0, W, H);
+  ctx.setTransform(dpr * s, 0, 0, dpr * s, -cam.x * dpr * s, -cam.y * dpr * s);
+  const fondo = cargarImagen(A.fondo);
+  if (fondo && fondo.lista) ctx.drawImage(fondo, 0, 0, A.ancho, A.alto);
+  armeria.dibujosBruno = 0;
+  dibujarBruno(ctx);
+  const frente = cargarImagen(A.mostrador.imagen);            // tapa la parte de abajo de Bruno
+  if (frente && frente.lista) ctx.drawImage(frente, A.mostrador.x, A.mostrador.y, frente.width, frente.height);
+
+  const cosas = [], etiquetas = [];
+  const kM = altoEnArmeria(mascota.y) / ALTO_PERSONAJE;
+  cosas.push({ y: mascota.y, dibujar: () => dibujarMascota(ctx, mascota, ALTO_MASCOTA * kM) });
+  cosas.push({ y: jugador.y + 0.5, dibujar: () => {
+    const alto = altoEnArmeria(jugador.y);
+    dibujarConArma(ctx, jugador.x, jugador.y, jugador.conjunto, direccionLuna(), null, alto);
+    etiquetas.push([jugador, jugador.nombre, jugador.x, jugador.y - alto]);
+  } });
+  for (const o of red.otros.values()) if (o.escena === 'armeria') {         // otras jugadoras REALES
+    const kO = altoEnArmeria(o.mascota.y) / ALTO_PERSONAJE;
+    cosas.push({ y: o.mascota.y, dibujar: () => dibujarMascota(ctx, o.mascota, ALTO_MASCOTA * kO) });
+    cosas.push({ y: o.y, dibujar: () => {
+      const alto = altoEnArmeria(o.y);
+      ctx.save(); if (!o.conectado) ctx.globalAlpha = 0.5;
+      dibujarConArma(ctx, o.x, o.y, o.apariencia.conjunto, o.dir, { arma: o.apariencia.arma, fase: 'quieta', p: 0, ang: 0 }, alto);
+      ctx.restore();
+      etiquetas.push([o, o.nombre + (o.conectado ? '' : ' ⚠'), o.x, o.y - alto]);
+      cajaEnArmeria(o, o.x - alto * 0.3, o.y - alto - 20, o.x + alto * 0.3, o.y + 6);
+    } });
+  }
+  cosas.sort((a, b) => a.y - b.y);
+  for (const cosa of cosas) cosa.dibujar();
+  for (const [quien, nombre, x, y] of etiquetas) { dibujarNombre(ctx, nombre, x, y - 14); dibujarBurbuja(ctx, quien, x, y - 28); }
+  if (armeria.burbuja) dibujarBurbuja(ctx, armeria, A.bruno.centroX, A.bruno.arriba + 2);
+
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const v = ctx.createRadialGradient(W / 2, H * 0.5, Math.min(W, H) * 0.4, W / 2, H * 0.5, Math.max(W, H) * 0.8);
+  v.addColorStop(0, 'rgba(40,20,60,0)'); v.addColorStop(1, 'rgba(40,20,60,0.3)');
+  ctx.fillStyle = v; ctx.fillRect(0, 0, W, H);
+}
+// Tocar a Bruno abre su diálogo
+lienzoJuego.addEventListener('click', (e) => {
+  if (escena !== 'armeria' || !juegoIniciado || remate.activo) return;
+  if (enSala() && cajaEn(e.clientX, e.clientY)) return;          // tocó a otra jugadora (abre su ficha)
+  if (dentroDe(puntoEnArmeria(e.clientX, e.clientY), ARMERIA.bruno.toque)) hablarConBruno();
+});
+lienzoJuego.addEventListener('mousemove', (e) => {
+  if (escena !== 'armeria') return;
+  if (dentroDe(puntoEnArmeria(e.clientX, e.clientY), ARMERIA.bruno.toque)) lienzoJuego.style.cursor = 'pointer';
+});
+
+
+/* =====================================================================
+   ARCHIVO FUTURO: js/cuenta.js
+   CUENTA Y GUARDADO PERMANENTE
+   - Iniciar sesión lo hace Supabase (biblioteca oficial): este juego no guarda contraseñas.
+   - El progreso vive en la base de datos y lo cambia SOLO el servidor (/api/...).
+   - Tu cuenta NO depende de la sala ni de la conexión: cambiar de sala o recargar no toca tu saldo.
+   - Sin cuenta (o si el servidor no tiene el guardado configurado) se juega igual, pero no se guarda.
+   ===================================================================== */
+const cuenta = {
+  estado: 'buscando',     // buscando · invitada · sinSesion · cargando · lista · error
+  cliente: null, sesion: null, uid: null,
+  progreso: null,         // lo último que confirmó la base de datos
+  perfilGuardado: null,   // nombre/personaje/mascota/arma tal como quedaron guardados
+  disparos: 0,            // balas usadas que todavía no se avisaron al servidor
+  opBalas: null,          // aviso de balas en curso (si falla, se reintenta con el mismo id: nunca descuenta dos veces)
+  pendientes: 0, autoEnCurso: false, esperarHasta: 0, reintentar: null,
+};
+const conCuenta = () => !!cuenta.progreso;
+const tokenDeSesion = () => (cuenta.sesion && cuenta.progreso ? cuenta.sesion.access_token : null);
+// Con cuenta, hasta que no se cargó el progreso no se puede gastar nada
+function gastosBloqueados() {
+  if ((cuenta.sesion || cuenta.uid) && !cuenta.progreso) { mostrarAviso('Cargando progreso… todavía no se puede gastar.'); return true; }
+  return false;
+}
+
+// ---------- Estado visible del guardado (solo dice "guardado" cuando la base lo confirmó) ----------
+const chipGuardado = document.getElementById('chipGuardado');
+function estadoGuardado(tipo, reintentar) {
+  const textos = { cargando: 'Cargando progreso…', guardando: 'Guardando…', ok: '✓ Progreso guardado',
+    error: 'No se pudo guardar. Reintentar', invitada: 'Sin cuenta · no se guarda', '': '' };
+  chipGuardado.textContent = textos[tipo] ?? '';
+  chipGuardado.className = tipo === 'ok' ? 'ok' : tipo === 'error' ? 'error' : '';
+  chipGuardado.disabled = tipo !== 'error';
+  cuenta.reintentar = tipo === 'error' ? reintentar || null : null;
+}
+chipGuardado.onclick = () => { const f = cuenta.reintentar; if (f) { cuenta.esperarHasta = 0; f(); } };
+
+// ---------- Hablar con el servidor ----------
+async function api(ruta, cuerpo) {
+  if (!cuenta.cliente) throw new Error('No hay sesión iniciada.');
+  const { data } = await cuenta.cliente.auth.getSession();       // renueva la sesión si venció
+  if (!data.session) throw new Error('Tu sesión se cerró. Volvé a iniciar sesión.');
+  cuenta.sesion = data.session;
+  let respuesta;
+  try {
+    respuesta = await fetch('/api/' + ruta, {
+      method: cuerpo ? 'POST' : 'GET',
+      headers: Object.assign({ Authorization: 'Bearer ' + data.session.access_token }, cuerpo ? { 'Content-Type': 'application/json' } : {}),
+      body: cuerpo ? JSON.stringify(cuerpo) : undefined, cache: 'no-store', signal: AbortSignal.timeout(12000),
+    });
+  } catch (e) { throw new Error('Sin conexión con el servidor.'); }
+  let datos = null;
+  try { datos = await respuesta.json(); } catch (e) {}
+  if (!respuesta.ok || !datos) {
+    const e = new Error((datos && datos.error) || `El servidor respondió ${respuesta.status}.`);
+    e.estado = respuesta.status; throw e;
+  }
+  return datos;
+}
+// Toda operación que cambia el progreso: muestra "Guardando…" y, si la base confirmó, "Progreso guardado"
+async function guardarEnServidor(ruta, cuerpo) {
+  cuenta.pendientes++; estadoGuardado('guardando');
+  try {
+    const r = await api(ruta, cuerpo);
+    cuenta.pendientes--;
+    if (!cuenta.pendientes) estadoGuardado('ok');
+    return r;
+  } catch (e) { cuenta.pendientes--; throw e; }
+}
+
+// ---------- Poner en el juego lo que dice la base de datos ----------
+// conPerfil: solo al cargar (después, lo que elegís en pantalla manda y se guarda solo)
+function aplicarProgreso(p, conPerfil = false) {
+  if (!p) return;
+  cuenta.progreso = p;
+  jugador.monedas = p.monedas;
+  jugador.experiencia = p.experiencia;
+  jugador.balas = Math.max(0, p.balas - cuenta.disparos);
+  const armas = (p.armas || []).filter(n => ARMAS[n]);
+  if (armas.length) jugador.armasPropias = new Set(armas);
+  if (conPerfil) {
+    if (p.nombre) { jugador.nombre = p.nombre; document.getElementById('nombre').value = p.nombre; }
+    if (Number.isInteger(p.conjunto) && CONJUNTOS[p.conjunto]) cambiarRopa(p.conjunto);
+    if (MASCOTAS[p.mascota]) elegirMascota(p.mascota);
+    if (ARMAS[p.arma] && jugador.armasPropias.has(p.arma)) jugador.arma = p.arma;
+    dibujarRetrato();
+  }
+  if (!jugador.armasPropias.has(jugador.arma)) jugador.arma = ORDEN_ARMAS.find(n => jugador.armasPropias.has(n)) || 'espada';
+  actualizarArmasHud(); actualizarRecursos();
+  if (tiendaEl.classList.contains('abierta')) pintarTienda();
+}
+const perfilActual = () => ({
+  nombre: (jugador.nombre || document.getElementById('nombre').value || '').trim().slice(0, 12),
+  conjunto: jugador.conjunto, mascota: mascota.tipo, arma: jugador.arma,
+});
+
+// ---------- Recompensa, munición del mapa y balas usadas ----------
+function cobrarRecompensa(mision, opId = idDeCompra('r')) {
+  guardarEnServidor('recompensa', { mision, opId })
+    .then((r) => {
+      if (r.progreso) aplicarProgreso(r.progreso);
+      if (!r.ok) mostrarAviso(r.error || 'Esta vez no se sumó la recompensa.');
+    })
+    .catch(() => estadoGuardado('error', () => cobrarRecompensa(mision, opId)));   // mismo id: nunca paga dos veces
+}
+function recogerMunicionGuardada(i) {
+  guardarEnServidor('municion', { paquete: i })
+    .then((r) => {
+      if (r.progreso) aplicarProgreso(r.progreso);
+      if (r.ok) mostrarAviso(`+${r.balas} balas (tenés ${jugador.balas})`);
+      else if (r.motivo === 'ya-recogido') mostrarAviso('Este paquete ya lo recogiste hace poco.');
+    })
+    .catch(() => estadoGuardado('error', () => recogerMunicionGuardada(i)));
+}
+// Cada 1,5 s: guarda el perfil si cambió y avisa las balas usadas (no hace falta cerrar la pestaña)
+async function guardarAutomatico() {
+  if (!conCuenta() || cuenta.autoEnCurso || Date.now() < cuenta.esperarHasta) return;
+  const perfil = perfilActual(), clave = JSON.stringify(perfil);
+  if (clave === cuenta.perfilGuardado && !cuenta.disparos && !cuenta.opBalas) return;
+  cuenta.autoEnCurso = true;
+  try {
+    if (cuenta.disparos > 0 || cuenta.opBalas) {
+      if (!cuenta.opBalas) cuenta.opBalas = { opId: idDeCompra('b'), gastadas: cuenta.disparos };
+      const op = cuenta.opBalas;
+      const r = await guardarEnServidor('balas', op);
+      cuenta.disparos = Math.max(0, cuenta.disparos - op.gastadas); cuenta.opBalas = null;
+      if (r.progreso) aplicarProgreso(r.progreso);
+    }
+    if (clave !== cuenta.perfilGuardado) {
+      const r = await guardarEnServidor('perfil', perfil);
+      cuenta.perfilGuardado = clave;
+      if (r.progreso) aplicarProgreso(r.progreso);
+    }
+  } catch (e) {
+    cuenta.esperarHasta = Date.now() + 10_000;               // si la base falla, reintenta solo cada 10 s
+    estadoGuardado('error', guardarAutomatico);
+  } finally { cuenta.autoEnCurso = false; }
+}
+setInterval(guardarAutomatico, 1500);
+document.addEventListener('visibilitychange', () => { if (document.hidden) guardarAutomatico(); });
+
+// ---------- Pantalla de inicio: iniciar sesión, crear cuenta, cargar ----------
+const formCuenta = document.getElementById('formCuenta');
+function textoCuenta(texto, esError = false) {
+  const p = document.getElementById('estadoCuenta');
+  p.textContent = texto; p.classList.toggle('error', esError);
+}
+function bloquearJugar(si) {
+  for (const id of ['entrar', 'btnCrearSala', 'btnUnirse']) document.getElementById(id).disabled = si;
+}
+function mostrarAccionesCuenta(conSesion, conReintento) {
+  formCuenta.hidden = conSesion;
+  document.getElementById('accionesCuenta').hidden = !conSesion;
+  document.getElementById('btnReintentarCarga').hidden = !conReintento;
+}
+function traducirError(e) {
+  const m = String((e && e.message) || e || '');
+  if (/invalid login credentials/i.test(m)) return 'Correo o contraseña incorrectos.';
+  if (/email not confirmed/i.test(m)) return 'Todavía no confirmaste tu correo: buscá el mensaje de confirmación.';
+  if (/already registered|already exists/i.test(m)) return 'Ya hay una cuenta con ese correo: iniciá sesión.';
+  if (/rate limit|too many/i.test(m)) return 'Demasiados intentos seguidos. Esperá unos minutos.';
+  if (/password/i.test(m)) return 'La contraseña tiene que tener al menos 6 caracteres.';
+  if (/fetch|network/i.test(m)) return 'Sin conexión con el servicio de cuentas. Probá de nuevo.';
+  return m || 'No se pudo completar.';
+}
+async function cargarProgreso() {
+  cuenta.estado = 'cargando';
+  bloquearJugar(true); mostrarAccionesCuenta(true, false);
+  textoCuenta('Cargando progreso…'); estadoGuardado('cargando');
+  try {
+    const r = await api('progreso');
+    if (!r.ok || !r.progreso) throw new Error(r.error || 'La respuesta llegó incompleta.');
+    // cuenta nueva: se queda con lo que elegiste en esta pantalla (y se guarda enseguida)
+    aplicarProgreso(r.progreso, !r.nueva);
+    cuenta.perfilGuardado = r.nueva ? null : JSON.stringify(perfilActual());
+    cuenta.estado = 'lista';
+    bloquearJugar(false); mostrarAccionesCuenta(true, false);
+    const correo = cuenta.sesion && cuenta.sesion.user ? cuenta.sesion.user.email : '';
+    textoCuenta(`✓ Progreso cargado${correo ? ' · ' + correo : ''}${r.nueva ? ' · cuenta nueva' : ''}` +
+      (r.progreso.entorno === 'prueba' ? ' · MODO PRUEBA (monedas de desarrollo, separadas de tu cuenta normal)' : ''));
+    estadoGuardado('ok');
+  } catch (e) {
+    // NO se reemplaza nada con datos vacíos: se queda esperando a que reintentes
+    if (e.estado === 401) {                                // la sesión venció: hay que volver a iniciar sesión
+      cuenta.uid = null; cuenta.sesion = null;
+      try { await cuenta.cliente.auth.signOut({ scope: 'local' }); } catch (e2) {}
+      cambioDeSesion(null);
+      textoCuenta('Tu sesión venció: volvé a iniciar sesión. Tu progreso guardado no se tocó.', true);
+      return;
+    }
+    cuenta.estado = 'error';
+    bloquearJugar(true); mostrarAccionesCuenta(true, true);
+    textoCuenta(`No se pudo cargar tu progreso (${e.message}). Lo guardado no se tocó: tocá Reintentar.`, true);
+    estadoGuardado('');
+  }
+}
+function cambioDeSesion(sesion) {
+  const uid = sesion && sesion.user ? sesion.user.id : null;
+  cuenta.sesion = sesion;
+  if (uid && uid === cuenta.uid) return;                   // la misma cuenta (por ejemplo, se renovó la sesión)
+  if (!uid && !cuenta.uid && cuenta.estado === 'sinSesion') return;   // ya estaba sin sesión
+  if (cuenta.uid && uid !== cuenta.uid) {                  // se cerró la sesión o cambió de cuenta
+    if (!juegoIniciado) { location.reload(); return; }
+    cuenta.progreso = null;
+    estadoGuardado('error', () => location.reload());
+    mostrarAviso('Tu sesión se cerró: lo que hagas ahora no se guarda. Tocá el aviso de guardado para volver a entrar.');
+    return;
+  }
+  cuenta.uid = uid;
+  if (uid) cargarProgreso();
+  else {
+    cuenta.estado = 'sinSesion';
+    bloquearJugar(false); mostrarAccionesCuenta(false, false);
+    textoCuenta('Iniciá sesión para guardar tu progreso. Sin cuenta podés jugar, pero no se guarda.');
+    estadoGuardado('invitada');
+  }
+}
+async function entrarConCuenta(modo) {
+  if (!cuenta.cliente || !formCuenta.reportValidity()) return;
+  const email = document.getElementById('correoCuenta').value.trim(), password = document.getElementById('claveCuenta').value;
+  const botones = formCuenta.querySelectorAll('button');
+  botones.forEach(b => b.disabled = true);
+  textoCuenta(modo === 'crear' ? 'Creando la cuenta…' : 'Iniciando sesión…');
+  try {
+    const { data, error } = modo === 'crear'
+      ? await cuenta.cliente.auth.signUp({ email, password, options: { emailRedirectTo: location.origin } })
+      : await cuenta.cliente.auth.signInWithPassword({ email, password });
+    if (error) throw error;
+    document.getElementById('claveCuenta').value = '';
+    if (!data.session) textoCuenta('Te mandamos un correo para confirmar la cuenta. Confirmala y después iniciá sesión acá.');
+    // con sesión: cambioDeSesion carga el progreso
+  } catch (e) { textoCuenta(traducirError(e), true); }
+  finally { botones.forEach(b => b.disabled = false); }
+}
+formCuenta.addEventListener('submit', (e) => { e.preventDefault(); entrarConCuenta('iniciar'); });
+document.getElementById('btnCrearCuenta').onclick = () => entrarConCuenta('crear');
+document.getElementById('btnReintentarCarga').onclick = cargarProgreso;
+document.getElementById('btnSalirCuenta').onclick = async () => {
+  document.getElementById('btnSalirCuenta').disabled = true;
+  try { await cuenta.cliente.auth.signOut(); } catch (e) {}
+  location.reload();
+};
+(async function iniciarCuenta() {
+  bloquearJugar(true);
+  let config = null;
+  try {
+    const r = await fetch('/api/config', { cache: 'no-store', signal: AbortSignal.timeout(8000) });
+    if (r.ok) config = await r.json();
+  } catch (e) {}
+  if (!config || !config.guardado) {
+    cuenta.estado = 'invitada'; bloquearJugar(false);
+    textoCuenta(config ? 'El guardado permanente todavía no está activado en el servidor: podés jugar, pero el progreso no se guarda.'
+      : 'Sin servidor de guardado: podés jugar, pero el progreso no se guarda.');
+    estadoGuardado('invitada');
+    return;
+  }
+  if (!window.supabase || !window.supabase.createClient) {
+    cuenta.estado = 'invitada'; bloquearJugar(false);
+    textoCuenta('No se pudo cargar el inicio de sesión (revisá tu conexión y recargá). Podés jugar, pero sin guardar.', true);
+    estadoGuardado('invitada');
+    return;
+  }
+  cuenta.cliente = window.supabase.createClient(config.supabaseUrl, config.supabaseAnonKey, {
+    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true },
+  });
+  // (Supabase recomienda no llamar a sus funciones adentro de este aviso: por eso el setTimeout)
+  cuenta.cliente.auth.onAuthStateChange((_evento, sesion) => setTimeout(() => cambioDeSesion(sesion), 0));
+})();
+
+/* =====================================================================
    ARCHIVO FUTURO: js/multijugador.js
    MULTIJUGADOR: salas de 2, posición de la otra jugadora y chat.
    Solo funciona cuando el juego se abre desde el servidor (Render o tu compu
@@ -4271,7 +5079,7 @@ function conectarSala(accion, codigo, nombre, alTerminar) {
   socket.on('connect', () => {
     if (primeraVez) {
       primeraVez = false;
-      const datos = { nombre, codigo, token: red.token, apariencia: miApariencia(), estado: miEstado() };
+      const datos = { nombre, codigo, token: red.token, sesion: tokenDeSesion(), apariencia: miApariencia(), estado: miEstado() };
       socket.emit(accion === 'crear' ? 'crear-sala' : 'unirse-sala', datos, (r) => {
         if (!r || !r.ok) return fallo(r ? r.error : 'No se pudo conectar.');
         red.conectando = false;
@@ -4280,7 +5088,7 @@ function conectarSala(accion, codigo, nombre, alTerminar) {
       });
     } else if (red.sala) {
       // se había cortado: intenta volver a su lugar
-      socket.emit('volver-sala', { codigo: red.sala, token: red.token }, (r) => {
+      socket.emit('volver-sala', { codigo: red.sala, token: red.token, sesion: tokenDeSesion() }, (r) => {
         if (r && r.ok) {
           aplicarSala(r); estadoConexion('conectada'); mensajeSistema('Volviste a conectarte.');
           // la silla se liberó al cortarse: se pide de nuevo; si otra la tomó, se levanta
@@ -4356,6 +5164,7 @@ function aplicarSala(r) {
   try { sessionStorage.setItem('lunaria-token', r.token); } catch (e) {}
   red.otros.clear();
   for (const j of r.jugadores) agregarOtro(j);
+  // Las monedas y compras NO dependen de la sala: son de tu cuenta (o, sin cuenta, de esta pestaña)
   document.body.classList.add('conSala');
   estadoConexion('conectada');
   actualizarSalaHud();
@@ -4463,7 +5272,7 @@ function actualizarSalaHud() {
     const yoLi = document.createElement('li'); yoLi.textContent = `🟢 ${jugador.nombre} (vos)`; lista.appendChild(yoLi);
     for (const o of red.otros.values()) {
       const li = document.createElement('li');
-      li.textContent = `${o.conectado ? '🟢' : '🟡'} ${o.nombre}${o.conectado ? '' : ' (reconectando…)'}${o.escena === 'bosque' ? ' · en el bosque' : o.escena === 'posada' ? ' · en la posada' : ''}`;
+      li.textContent = `${o.conectado ? '🟢' : '🟡'} ${o.nombre}${o.conectado ? '' : ' (reconectando…)'}${o.escena === 'bosque' ? ' · en el bosque' : o.escena === 'posada' ? ' · en la posada' : o.escena === 'armeria' ? ' · en la armería' : ''}`;
       lista.appendChild(li);
     }
     if (red.otros.size === 0) { const li = document.createElement('li'); li.className = 'esperando'; li.textContent = 'Esperando a tu amiga… pasale el código o el link.'; lista.appendChild(li); }
@@ -4881,6 +5690,7 @@ function reiniciarSocial() {
 // Botones de la pantalla de inicio
 function errorSala(texto) { document.getElementById('errorSala').textContent = texto; }
 function entrarConSala(accion) {
+  if (document.getElementById('btnCrearSala').disabled) return;   // todavía se está cargando el progreso de la cuenta
   const nombre = document.getElementById('nombre').value.trim();
   if (!nombre) { document.getElementById('error').textContent = 'Escribí un nombre para tu personaje 🌸'; return; }
   const codigo = document.getElementById('codigoSala').value.trim().toUpperCase();
@@ -4976,6 +5786,7 @@ function dibujar(dt, dtReal) {
   social.cajas = [];                 // se vuelven a anotar en cada cuadro (dónde está cada jugadora en la pantalla)
   if (escena === 'bosque') { dibujarEscenaBosque(dt, dtReal); return; }
   if (escena === 'posada') { dibujarPosada(dt); return; }
+  if (escena === 'armeria') { dibujarArmeria(dt); return; }
   const vistaAncho = innerWidth / zoom, vistaAlto = innerHeight / zoom;
   camara.x = posicionCamara(jugador.x, vistaAncho, MUNDO.ancho);
   camara.y = posicionCamara(jugador.y - 40, vistaAlto, MUNDO.alto);
@@ -5019,6 +5830,9 @@ function dibujar(dt, dtReal) {
   dibujarBanderines(ctx);
   dibujarLuciernagas(ctx);
   if (juegoIniciado) {
+    // cerca de la armería: aviso de cómo entrar
+    if (distancia(jugador.x, jugador.y, puertaArmeria.x, puertaArmeria.y) < 120)
+      dibujarNombre(ctx, '⚔️ Caminá hacia la puerta para entrar', puertaArmeria.x, edificioArmeria.y - 104);
     dibujarNombre(ctx, jugador.nombre, jugador.x, jugador.y - ALTO_PERSONAJE - 14);
     dibujarBurbuja(ctx, jugador, jugador.x, jugador.y - ALTO_PERSONAJE - 28);
     for (const o of red.otros.values()) if (o.escena === 'plaza') {
@@ -5050,6 +5864,7 @@ function bucle(ahora) {
     }
     if (escena === 'bosque') { actualizarRemate(dtReal, dt); actualizarCombate(dt); }
     if (escena === 'posada') actualizarPosada(dt);
+    if (escena === 'armeria') actualizarArmeria(dt);
     moverOtros(dtReal);
     enviarEstado();
     actualizarSocial();
