@@ -1,0 +1,1120 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Lunaria 3D · zona de prueba</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1b1830; font-family: 'Nunito', system-ui, sans-serif; }
+  canvas#lienzo { display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
+  .caja { position: fixed; background: rgba(40, 28, 64, .72); color: #fff3dc; border-radius: 14px; padding: 8px 12px;
+          font-size: 13px; line-height: 1.35; pointer-events: none; backdrop-filter: blur(3px); }
+  #titulo { top: 10px; left: 10px; font-weight: 800; font-size: 16px; }
+  #titulo small { font-weight: 600; opacity: .8; font-size: 12px; display: block; }
+  #ayuda { bottom: 10px; left: 50%; transform: translateX(-50%); text-align: center; max-width: 92vw; }
+  #botones { position: fixed; top: 10px; right: 10px; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  #botones button, #botones a { background: rgba(40, 28, 64, .8); color: #fff3dc; border: 1px solid rgba(255,243,220,.3);
+          border-radius: 12px; padding: 7px 11px; font: 700 13px system-ui, sans-serif; cursor: pointer; text-decoration: none; }
+  #hora { top: 58px; right: 10px; font-weight: 700; }
+  #aviso { top: 22%; left: 50%; transform: translateX(-50%); font-size: 15px; font-weight: 700; text-align: center;
+           opacity: 0; transition: opacity .4s; max-width: 80vw; }
+  #etiqueta { transform: translate(-50%, -100%); padding: 3px 10px; font-size: 12px; font-weight: 800; white-space: nowrap; }
+  #etiqueta small { font-weight: 600; opacity: .75; }
+  #joystick { position: fixed; left: 26px; bottom: 70px; width: 120px; height: 120px; border-radius: 50%;
+              background: rgba(255,243,220,.14); border: 2px solid rgba(255,243,220,.35); display: none; touch-action: none; }
+  #perilla { position: absolute; left: 35px; top: 35px; width: 50px; height: 50px; border-radius: 50%;
+             background: rgba(255,243,220,.55); }
+  body.tactil #joystick { display: block; }
+  #cargando { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff3dc;
+              font-size: 18px; font-weight: 700; background: #1b1830; text-align: center; padding: 20px; }
+  #fps { bottom: 10px; right: 10px; font-size: 11px; padding: 4px 8px; }
+</style>
+<script type="importmap">
+{ "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="lienzo" tabindex="0"></canvas>
+<div id="titulo" class="caja">☾ Lunaria 3D<small>Zona de prueba · modelos provisionales</small><small>Personaje provisional: KayKit Adventurers (CC0)</small></div>
+<div id="botones">
+  <button id="btnHora">🌙 Noche</button>
+  <button id="btnCiclo">⏸ Pausar el reloj</button>
+  <button id="btnCalidad">Calidad: alta</button>
+  <a href="/">← Volver al juego</a>
+</div>
+<div id="hora" class="caja"></div>
+<div id="aviso" class="caja"></div>
+<div id="etiqueta" class="caja">Luna <small>· modelo provisional</small></div>
+<div id="ayuda" class="caja"></div>
+<div id="fps" class="caja"></div>
+<div id="joystick"><div id="perilla"></div></div>
+<div id="cargando">Cargando el mundo 3D…</div>
+
+<script>
+  // Si el motor 3D no carga (sin internet o navegador viejo), se avisa en vez de quedar en negro
+  setTimeout(() => {
+    if (!window.__lunaria3d) document.getElementById('cargando').textContent =
+      'No se pudo cargar el motor 3D (Three.js). Revisá la conexión a internet o probá con otro navegador.';
+  }, 12000);
+</script>
+
+<script type="module">
+/* =====================================================================
+   LUNARIA 3D · ZONA DE PRUEBA
+   Todo lo que se ve está hecho con geometría 3D (volumen, profundidad y colisiones).
+   Nada es una ilustración de fondo. Los modelos son PROVISIONALES: hechos con formas simples.
+   Unidades: metros. El eje Y es la altura. La personaje mide ~1,25 m (proporción chibi).
+   ===================================================================== */
+import * as THREE from 'three';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
+window.__lunaria3d = true;
+
+// ---------- utilidades ----------
+const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+function hash2(x, z) { const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return s - Math.floor(s); }
+function hash3(x, y, z) { const s = Math.sin(x * 127.1 + y * 269.5 + z * 311.7) * 43758.5453; return s - Math.floor(s); }
+function ruido(x, z) {
+  const xi = Math.floor(x), zi = Math.floor(z), xf = x - xi, zf = z - zi;
+  const u = xf * xf * (3 - 2 * xf), v = zf * zf * (3 - 2 * zf);
+  const a = hash2(xi, zi), b = hash2(xi + 1, zi), c = hash2(xi, zi + 1), d = hash2(xi + 1, zi + 1);
+  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+}
+function fbm(x, z) { let t = 0, a = 0.5, f = 1; for (let i = 0; i < 4; i++) { t += a * ruido(x * f, z * f); f *= 2; a *= 0.5; } return t; }
+function azar(semilla) {      // números al azar repetibles (el mundo sale siempre igual)
+  let a = semilla >>> 0;
+  return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+const rnd = azar(20261219);
+const entre = (a, b) => a + rnd() * (b - a);
+const col = (hex) => new THREE.Color(hex);
+
+// ---------- trazado: senderos, arroyo, casas ----------
+const POSADA_POS = { x: 2, z: -7, ang: 0.06 };
+const CABANA_POS = { x: -10, z: 4, ang: 0.55 };
+const SENDEROS = [
+  [[0, 40], [1, 28], [-1, 18], [1, 9], [2, -2.6]],            // del sur hasta la puerta de la Posada Lunar
+  [[1, 9], [7, 6], [11.4, 0.6], [12.4, 0]],                   // hacia el puente
+  [[19.6, 0], [21, -1], [26, -6], [30, -12]],                 // del puente a las ruinas (camino a otra región)
+  [[-1, 18], [-8, 14], [-14, 7], [-18, -2], [-20, -8.5]],     // subida a la colina
+];
+function distSegmento(px, pz, ax, az, bx, bz) {
+  const dx = bx - ax, dz = bz - az, l = dx * dx + dz * dz;
+  const t = l ? clamp(((px - ax) * dx + (pz - az) * dz) / l, 0, 1) : 0;
+  return Math.hypot(px - (ax + dx * t), pz - (az + dz * t));
+}
+function distSendero(x, z) {
+  let m = 1e9;
+  for (const s of SENDEROS) for (let i = 1; i < s.length; i++) m = Math.min(m, distSegmento(x, z, s[i - 1][0], s[i - 1][1], s[i][0], s[i][1]));
+  return m;
+}
+const arroyoX = (z) => 16 + 2.5 * Math.sin(z * 0.1);
+const NIVEL_AGUA = 0.3;
+const cauce = (z) => clamp((37 - Math.abs(z)) / 7, 0, 1);      // el arroyo nace y se pierde entre las lomas del fondo
+const COLINA = { x: -20, z: -10 };
+const RUINAS = { x: 30.5, z: -14 };
+const SECRETO = { x: -30, z: -25 };
+
+function alturaTerreno(x, z) {
+  const dp = distSendero(x, z);
+  let n = fbm(x * 0.06 + 3.1, z * 0.06 + 7.7) * 1.7;
+  const kp = dp < 3 ? 1 - dp / 3 : 0;
+  const dc = Math.min(Math.hypot(x - POSADA_POS.x, z - POSADA_POS.z) / 8.5, Math.hypot(x - CABANA_POS.x, z - CABANA_POS.z) / 6);
+  const kc = dc < 1 ? 1 - dc : 0;
+  n *= 1 - Math.max(kp * 0.75, kc * 0.92);                          // el sendero y las casas quedan casi planos
+  let h = n + 0.6;
+  const dh = Math.hypot(x - COLINA.x, z - COLINA.z); h += 5.5 * Math.exp(-dh * dh / (2 * 8.5 * 8.5));   // colina
+  h += 2.2 * Math.exp(-((x - 4) ** 2 + (z + 29) ** 2) / (2 * 9 * 9));                                  // loma detrás de la posada
+  const borde = Math.max(Math.abs(x), Math.abs(z)); if (borde > 36) h += (borde - 36) ** 2 * 0.09;      // el valle se cierra
+  const ds = Math.abs(x - arroyoX(z)); if (ds < 3.4) { const k = 1 - ds / 3.4; h -= 2.2 * k * k * (3 - 2 * k) * cauce(z); }   // arroyo
+  return h;
+}
+
+// ---------- escena, cámara y luces ----------
+const lienzo = document.getElementById('lienzo');
+const esTactil = matchMedia('(pointer: coarse)').matches;
+if (esTactil) document.body.classList.add('tactil');
+const renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true });
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
+const escena = new THREE.Scene();
+escena.fog = new THREE.Fog('#cfe8ff', 30, 95);
+const camara = new THREE.PerspectiveCamera(55, 1, 0.1, 400);
+
+const hemi = new THREE.HemisphereLight('#cfe8ff', '#5d4a3a', 0.9); escena.add(hemi);
+const sol = new THREE.DirectionalLight('#fff2dc', 2.2);
+sol.castShadow = true; sol.shadow.bias = -0.0006; sol.shadow.normalBias = 0.03;
+Object.assign(sol.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 120 });
+escena.add(sol, sol.target);
+
+// cielo: degradé (arriba / horizonte), estrellas y luna
+const uniformesCielo = { arriba: { value: col('#6fb6ff') }, abajo: { value: col('#cfe8ff') } };
+const cielo = new THREE.Mesh(new THREE.SphereGeometry(250, 32, 16), new THREE.ShaderMaterial({
+  uniforms: uniformesCielo, side: THREE.BackSide, depthWrite: false, fog: false,
+  vertexShader: 'varying vec3 vP; void main(){ vP = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+  fragmentShader: 'uniform vec3 arriba; uniform vec3 abajo; varying vec3 vP; void main(){ float t = clamp(vP.y * 1.6 + 0.15, 0.0, 1.0); gl_FragColor = vec4(mix(abajo, arriba, t), 1.0); }',
+}));
+escena.add(cielo);
+const estrellas = (() => {
+  const n = 600, p = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const a = rnd() * Math.PI * 2, y = 0.12 + rnd() * 0.88, r = Math.sqrt(1 - y * y);
+    p.set([Math.cos(a) * r * 220, y * 220, Math.sin(a) * r * 220], i * 3);
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+  const m = new THREE.PointsMaterial({ color: '#fff8e0', size: 2, sizeAttenuation: false, transparent: true, opacity: 0, fog: false, depthWrite: false });
+  const pts = new THREE.Points(g, m); escena.add(pts); return pts;
+})();
+const luna = new THREE.Mesh(new THREE.CircleGeometry(7, 32), new THREE.MeshBasicMaterial({ color: '#fff4cf', transparent: true, opacity: 0, fog: false }));
+escena.add(luna);
+
+// textura redonda y suave (hojas, luciérnagas, niebla, humo)
+function texturaRedonda(suave = true) {
+  const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d');
+  const g = x.createRadialGradient(32, 32, 0, 32, 32, 32);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(suave ? 0.35 : 0.8, 'rgba(255,255,255,.85)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 64, 64);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const texSuave = texturaRedonda(true), texHoja = texturaRedonda(false);
+
+// ---------- colisiones ----------
+// circulo: troncos, rocas, postes · caja: casas, barandas (con giro)
+const colisiones = [];
+const obstaculosCamara = [];        // lo que la cámara no puede atravesar
+function sumarCirculo(x, z, r) { colisiones.push({ tipo: 'c', x, z, r }); }
+function sumarCaja(x, z, hx, hz, ang) { colisiones.push({ tipo: 'b', x, z, hx, hz, ang, cos: Math.cos(ang), sin: Math.sin(ang) }); }
+
+// ---------- materiales ----------
+const mat = (color, extra = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...extra });
+const M = {
+  madera: mat('#5b3a26'), maderaClara: mat('#8a5a36'), hierro: mat('#2e2a33', { roughness: 0.5, metalness: 0.4 }),
+  piedra: mat('#9a9184', { roughness: 0.95 }), piedraOscura: mat('#77706a', { roughness: 0.95 }),
+  ventana: mat('#ffcf7a', { emissive: '#ffb347', emissiveIntensity: 0.5, roughness: 0.4 }),
+  vidrioFarol: mat('#fff0b0', { emissive: '#ffbe55', emissiveIntensity: 0.2, roughness: 0.3 }),
+};
+function caja(padre, w, h, d, x, y, z, material, sombra = true) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+  m.position.set(x, y, z); m.castShadow = sombra; m.receiveShadow = true; padre.add(m); return m;
+}
+// deforma los vértices según su posición (así las caras compartidas no se separan)
+function abollar(geo, fuerza, escalaRuido = 1.7) {
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const k = 1 + (hash3(Math.round(x * 40) * escalaRuido, Math.round(y * 40) * escalaRuido, Math.round(z * 40) * escalaRuido) - 0.5) * fuerza;
+    p.setXYZ(i, x * k, y * k, z * k);
+  }
+  geo.computeVertexNormals(); return geo;
+}
+function pintarVertices(geo, fn) {
+  const p = geo.attributes.position, n = geo.attributes.normal, c = new Float32Array(p.count * 3), tmp = new THREE.Color();
+  for (let i = 0; i < p.count; i++) { fn(tmp, p.getX(i), p.getY(i), p.getZ(i), n.getY(i)); c.set([tmp.r, tmp.g, tmp.b], i * 3); }
+  geo.setAttribute('color', new THREE.BufferAttribute(c, 3)); return geo;
+}
+
+// ---------- TERRENO ----------
+const PASTO_A = col('#587f35'), PASTO_B = col('#8aa94b'), TIERRA = col('#a08566'), ORILLA = col('#8f8a72'), LECHO = col('#55604c'), OTONO = col('#c8692c');
+const ARBOLES_OTONO = [];   // se llena abajo; las hojas caídas tiñen el pasto
+let terreno;
+function crearTerreno() {
+  const geo = new THREE.PlaneGeometry(100, 100, 200, 200); geo.rotateX(-Math.PI / 2);
+  const p = geo.attributes.position, colores = new Float32Array(p.count * 3), c = new THREE.Color();
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i), h = alturaTerreno(x, z);
+    p.setY(i, h);
+    c.copy(PASTO_A).lerp(PASTO_B, clamp(fbm(x * 0.15, z * 0.15) * 1.3 - 0.2, 0, 1));
+    for (const a of ARBOLES_OTONO) {
+      const d = Math.hypot(x - a.x, z - a.z);
+      if (d < a.r) c.lerp(OTONO, (1 - d / a.r) * 0.75 * clamp(ruido(x * 0.9, z * 0.9) * 1.6 - 0.2, 0, 1));
+    }
+    const dp = distSendero(x, z);
+    if (dp < 1.9) c.lerp(TIERRA, clamp((1.9 - dp) / 0.7, 0, 1) * (0.75 + ruido(x * 2, z * 2) * 0.25));
+    const ds = Math.abs(x - arroyoX(z));
+    if (ds < 3.6) c.lerp(ORILLA, clamp((3.6 - ds) / 1.2, 0, 1) * cauce(z));
+    if (h < NIVEL_AGUA + 0.1) c.lerp(LECHO, 0.8);
+    colores.set([c.r, c.g, c.b], i * 3);
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(colores, 3));
+  geo.computeVertexNormals();
+  terreno = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
+  terreno.receiveShadow = true; escena.add(terreno);
+}
+
+// agua del arroyo: plano que solo se ve donde el terreno baja
+let agua, texAgua;
+function crearAgua() {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
+  x.fillStyle = '#4b8fb4'; x.fillRect(0, 0, 128, 128);
+  for (let i = 0; i < 70; i++) { x.fillStyle = `rgba(255,255,255,${0.05 + rnd() * 0.12})`; x.fillRect(rnd() * 128, rnd() * 128, 2 + rnd() * 10, 1 + rnd() * 2); }
+  texAgua = new THREE.CanvasTexture(c); texAgua.wrapS = texAgua.wrapT = THREE.RepeatWrapping; texAgua.repeat.set(30, 30); texAgua.colorSpace = THREE.SRGBColorSpace;
+  agua = new THREE.Mesh(new THREE.PlaneGeometry(100, 100), new THREE.MeshStandardMaterial({ map: texAgua, transparent: true, opacity: 0.82, roughness: 0.12, metalness: 0.05 }));
+  agua.rotation.x = -Math.PI / 2; agua.position.y = NIVEL_AGUA; escena.add(agua);
+}
+
+// ---------- PUENTE de madera (se camina por arriba; no se puede pasar por el agua) ----------
+const PUENTE = { x0: 12.4, x1: 19.6, z: 0, medio: 1.15 };
+let alturaPuenteA = 0, alturaPuenteB = 0;
+function alturaPuente(x) {
+  const u = (x - PUENTE.x0) / (PUENTE.x1 - PUENTE.x0);
+  return lerp(alturaPuenteA, alturaPuenteB, u) + Math.sin(Math.PI * u) * 0.75;   // empieza y termina al ras del suelo (sin escalón)
+}
+const enPuente = (x, z) => x > PUENTE.x0 && x < PUENTE.x1 && Math.abs(z - PUENTE.z) < PUENTE.medio;
+function crearPuente() {
+  alturaPuenteA = alturaTerreno(PUENTE.x0, 0); alturaPuenteB = alturaTerreno(PUENTE.x1, 0);
+  const g = new THREE.Group(), largo = PUENTE.x1 - PUENTE.x0, n = 16;
+  for (let i = 0; i < n; i++) {
+    const x = PUENTE.x0 + (i + 0.5) * largo / n, y = alturaPuente(x) - 0.06;
+    const t = caja(g, largo / n * 0.92, 0.1, PUENTE.medio * 2 + 0.2, x, y, 0, i % 2 ? M.maderaClara : M.madera);
+    const dydx = (alturaPuente(x + 0.05) - alturaPuente(x - 0.05)) / 0.1; t.rotation.z = Math.atan(dydx);
+  }
+  for (const lado of [-1, 1]) {
+    const z = lado * (PUENTE.medio + 0.05);
+    for (let i = 0; i <= 6; i++) {
+      const x = PUENTE.x0 + i * largo / 6, y = alturaPuente(clamp(x, PUENTE.x0 + 0.01, PUENTE.x1 - 0.01));
+      caja(g, 0.14, 0.9, 0.14, x, y + 0.4, z, M.madera);
+    }
+    for (let i = 0; i < 6; i++) {             // baranda: tramos inclinados siguiendo el arco
+      const xa = PUENTE.x0 + i * largo / 6, xb = xa + largo / 6;
+      const ya = alturaPuente(clamp(xa, PUENTE.x0 + 0.01, PUENTE.x1)) + 0.82, yb = alturaPuente(clamp(xb, PUENTE.x0, PUENTE.x1 - 0.01)) + 0.82;
+      const r = caja(g, Math.hypot(xb - xa, yb - ya), 0.08, 0.1, (xa + xb) / 2, (ya + yb) / 2, z, M.maderaClara);
+      r.rotation.z = Math.atan2(yb - ya, xb - xa);
+    }
+    sumarCaja((PUENTE.x0 + PUENTE.x1) / 2, z + lado * 0.05, largo / 2, 0.12, 0);
+  }
+  escena.add(g); obstaculosCamara.push(g);
+}
+
+// ---------- FAROLES (se encienden al oscurecer) ----------
+const faroles = [];
+function crearFarol(padre, x, y, z, conPoste = true, conLuz = true) {
+  const g = new THREE.Group(); g.position.set(x, y, z);
+  if (conPoste) {
+    const poste = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.1, 2.2, 8), M.hierro); poste.position.y = 1.1; poste.castShadow = true; g.add(poste);
+    caja(g, 0.5, 0.06, 0.06, 0.2, 2.15, 0, M.hierro);
+    sumarCirculo(padre === escena ? x : x, padre === escena ? z : z, 0.25);
+  }
+  const lx = conPoste ? 0.42 : 0, ly = conPoste ? 1.9 : 0;
+  const vidrio = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.34, 0.26), M.vidrioFarol.clone()); vidrio.position.set(lx, ly, 0); g.add(vidrio);
+  caja(g, 0.34, 0.06, 0.34, lx, ly + 0.2, 0, M.hierro); caja(g, 0.3, 0.05, 0.3, lx, ly - 0.19, 0, M.hierro);
+  const techito = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.18, 4), M.hierro); techito.position.set(lx, ly + 0.32, 0); techito.rotation.y = Math.PI / 4; g.add(techito);
+  let luz = null;
+  if (conLuz) { luz = new THREE.PointLight('#ffb85c', 0, 12, 2); luz.position.set(lx, ly, 0); g.add(luz); }
+  padre.add(g); faroles.push({ vidrio, luz, fase: rnd() * 10 });
+  return g;
+}
+
+// ---------- CASAS de cuento (madera y piedra, un poco torcidas) ----------
+function crearCasa({ x, z, ang, w, d, hPared, colorTecho, colorPared, posada }) {
+  const g = new THREE.Group();
+  const yBase = alturaTerreno(x, z) - 0.25;
+  g.position.set(x, yBase, z); g.rotation.y = ang;
+  const pared = mat(colorPared), techo = mat(colorTecho, { roughness: 0.75 });
+  caja(g, w + 0.45, 1.0, d + 0.45, 0, 0.3, 0, M.piedra);                       // zócalo de piedra
+  const y0 = 0.8;
+  caja(g, w, hPared, d, 0, y0 + hPared / 2, 0, pared);                          // paredes
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) caja(g, 0.24, hPared, 0.24, sx * w / 2, y0 + hPared / 2, sz * d / 2, M.madera);
+  for (const sz of [-1, 1]) {
+    caja(g, w + 0.1, 0.2, 0.16, 0, y0 + hPared - 0.05, sz * (d / 2 + 0.02), M.madera);
+    caja(g, w + 0.1, 0.18, 0.16, 0, y0 + 0.1, sz * (d / 2 + 0.02), M.madera);
+  }
+  for (const sx of [-1, 1]) {                                                   // vigas cruzadas a los costados
+    const v = caja(g, 0.14, Math.hypot(d * 0.8, hPared * 0.8), 0.14, sx * (w / 2 + 0.03), y0 + hPared / 2, 0, M.madera);
+    v.rotation.x = Math.atan2(d * 0.8, hPared * 0.8);
+  }
+  // techo a dos aguas, empinado (cumbrera a lo largo de x)
+  const pend = posada ? 0.98 : 0.92, hT = (d / 2) * Math.tan(pend), yTop = y0 + hPared + hT;
+  const hastial = new THREE.Shape(); hastial.moveTo(-d / 2, 0); hastial.lineTo(d / 2, 0); hastial.lineTo(0, hT);
+  for (const sx of [-1, 1]) {
+    const m = new THREE.Mesh(new THREE.ExtrudeGeometry(hastial, { depth: 0.2, bevelEnabled: false }), pared);
+    m.rotation.y = Math.PI / 2; m.position.set(sx * w / 2 - 0.1, y0 + hPared, 0); m.castShadow = m.receiveShadow = true; g.add(m);
+  }
+  const largo = (d / 2 + 0.75) / Math.cos(pend);
+  for (const sz of [-1, 1]) {
+    const f = caja(g, w + 1.3, 0.2, largo, 0, 0, 0, techo);
+    f.rotation.x = sz * pend;
+    f.position.set(0, yTop + 0.12 - Math.sin(pend) * largo / 2, sz * Math.cos(pend) * largo / 2);
+    f.rotation.z = sz * 0.025;                                                  // un poquito torcido, como de cuento
+  }
+  caja(g, w + 1.35, 0.22, 0.3, 0, yTop + 0.14, 0, M.madera).rotation.z = 0.02;
+  // chimenea (inclinada)
+  const ch = caja(g, 0.8, 2.6, 0.8, w * 0.28, yTop - 0.2, -d * 0.18, M.piedraOscura); ch.rotation.z = -0.07;
+  caja(g, 0.95, 0.2, 0.95, w * 0.28 + 0.09, yTop + 1.1, -d * 0.18, M.piedra).rotation.z = -0.07;
+  // puerta con arco
+  const puertaX = 0, zFrente = d / 2;
+  caja(g, 1.5, 2.1, 0.2, puertaX, y0 + 1.0, zFrente + 0.04, M.piedra);
+  const arcoP = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 0.75, 0.2, 18, 1, false, Math.PI / 2, Math.PI).rotateX(Math.PI / 2), M.piedra);
+  arcoP.position.set(puertaX, y0 + 2.05, zFrente + 0.04); g.add(arcoP);
+  caja(g, 1.1, 1.9, 0.14, puertaX, y0 + 0.95, zFrente + 0.12, M.maderaClara);
+  const arcoM = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.55, 0.14, 16, 1, false, Math.PI / 2, Math.PI).rotateX(Math.PI / 2), M.maderaClara);
+  arcoM.position.set(puertaX, y0 + 1.9, zFrente + 0.12); g.add(arcoM);
+  caja(g, 0.08, 0.08, 0.08, puertaX + 0.38, y0 + 1.0, zFrente + 0.22, M.hierro);
+  // ventanas iluminadas con marco y arco
+  const ventana = (vx, vy, vz, rotY) => {
+    const v = new THREE.Group(); v.position.set(vx, vy, vz); v.rotation.y = rotY;
+    caja(v, 0.95, 1.0, 0.1, 0, 0, 0, M.madera);
+    caja(v, 0.75, 0.82, 0.08, 0, 0, 0.04, M.ventana, false);
+    const a = new THREE.Mesh(new THREE.CylinderGeometry(0.375, 0.375, 0.08, 14, 1, false, Math.PI / 2, Math.PI).rotateX(Math.PI / 2), M.ventana);
+    a.position.set(0, 0.41, 0.04); v.add(a);
+    caja(v, 0.06, 1.15, 0.12, 0, 0.1, 0.06, M.madera); caja(v, 0.8, 0.06, 0.12, 0, 0, 0.06, M.madera);
+    caja(v, 1.05, 0.12, 0.3, 0, -0.56, 0.12, M.madera);                         // repisa
+    g.add(v); return v;
+  };
+  const vy = y0 + hPared * 0.52;
+  for (const sx of [-1, 1]) ventana(sx * w * 0.3, vy, zFrente + 0.06, 0);
+  ventana(-w * 0.22, vy, -d / 2 - 0.06, Math.PI); ventana(w * 0.22, vy, -d / 2 - 0.06, Math.PI);
+  for (const sx of [-1, 1]) {
+    ventana(sx * (w / 2 + 0.06), vy, 0, sx * Math.PI / 2);
+    ventana(sx * (w / 2 + 0.16), y0 + hPared + hT * 0.38, 0, sx * Math.PI / 2).scale.setScalar(0.75);   // ventanita del altillo
+  }
+  // jardineras con flores bajo las ventanas del frente
+  const coloresFlor = ['#9b6fd6', '#c79bf0', '#f3d7ff', '#e58fc0'];
+  for (const sx of [-1, 1]) {
+    caja(g, 1.0, 0.25, 0.3, sx * w * 0.3, vy - 0.72, zFrente + 0.25, M.maderaClara);
+    for (let i = 0; i < 7; i++) {
+      const f = new THREE.Mesh(new THREE.IcosahedronGeometry(0.09 + rnd() * 0.05, 0), mat(coloresFlor[i % 4]));
+      f.position.set(sx * w * 0.3 + (i - 3) * 0.13, vy - 0.55 + rnd() * 0.08, zFrente + 0.25 + (rnd() - 0.5) * 0.15); g.add(f);
+    }
+  }
+  // humo de la chimenea
+  const humo = [];
+  for (let i = 0; i < 10; i++) {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: texSuave, color: '#d9d4dc', transparent: true, opacity: 0, depthWrite: false }));
+    s.userData.t = i / 10; g.add(s); humo.push(s);
+  }
+  const salidaHumo = new THREE.Vector3(w * 0.28 + 0.12, yTop + 1.3, -d * 0.18);
+  let cartel = null;
+  if (posada) {
+    // CARTEL CON LA LUNA: cuelga de un brazo de hierro y se mece apenas
+    const brazoZ = zFrente + 0.15, bx = -w / 2 + 0.3;
+    caja(g, 0.1, 0.1, 1.5, bx, y0 + hPared - 0.3, brazoZ + 0.7, M.hierro);
+    cartel = new THREE.Group(); cartel.position.set(bx, y0 + hPared - 0.35, brazoZ + 1.15); g.add(cartel);
+    for (const dz of [-0.25, 0.25]) caja(cartel, 0.03, 0.3, 0.03, 0, -0.15, dz, M.hierro);
+    const disco = new THREE.Mesh(new THREE.CylinderGeometry(0.48, 0.48, 0.08, 28).rotateZ(Math.PI / 2), mat('#3d2b5c'));
+    disco.position.y = -0.75; disco.castShadow = true; cartel.add(disco);
+    const aro = new THREE.Mesh(new THREE.TorusGeometry(0.48, 0.04, 6, 28).rotateY(Math.PI / 2), M.maderaClara); aro.position.y = -0.75; cartel.add(aro);
+    const forma = new THREE.Shape();
+    forma.moveTo(0.3 * Math.cos(1.0), 0.3 * Math.sin(1.0));
+    forma.absarc(0, 0, 0.3, 1.0, Math.PI * 2 - 1.0, false);
+    forma.absarc(0.12, 0, 0.2556, -1.406, 1.406, true);
+    const lunaM = mat('#ffe7a3', { emissive: '#ffd36e', emissiveIntensity: 0.6 });
+    for (const lado of [-1, 1]) {
+      const l = new THREE.Mesh(new THREE.ExtrudeGeometry(forma, { depth: 0.03, bevelEnabled: false }), lunaM);
+      l.rotation.y = lado * Math.PI / 2; l.position.set(lado * 0.05, -0.75, 0.02); cartel.add(l);
+      faroles.push({ vidrio: l, luz: null, fase: 0, luna: true });
+    }
+    // faroles a los costados de la puerta
+    for (const sx of [-1, 1]) crearFarol(g, puertaX + sx * 1.05, y0 + 2.2, zFrente + 0.3, false, true);
+  } else {
+    crearFarol(g, puertaX + 0.95, y0 + 2.1, zFrente + 0.3, false, true);
+  }
+  escena.add(g); obstaculosCamara.push(g);
+  sumarCaja(x, z, (w + 0.45) / 2 + 0.05, (d + 0.45) / 2 + 0.05, ang);
+  // punto delante de la puerta (en el mundo)
+  const frente = new THREE.Vector3(puertaX, 0, zFrente + 1.1).applyAxisAngle(new THREE.Vector3(0, 1, 0), ang).add(new THREE.Vector3(x, 0, z));
+  return { grupo: g, humo, salidaHumo, cartel, frente };
+}
+
+// ---------- ÁRBOLES ANTIGUOS (troncos retorcidos, raíces, copas otoñales o verdes) ----------
+const PALETA_OTONO = ['#d9622b', '#e8892f', '#c4431f', '#f0b23a', '#b2401d'];
+const PALETA_VERDE = ['#5f8a3a', '#78a646', '#4b7531', '#8bb352'];
+const copas = [];
+function crearArbolAntiguo(x, z, s, otono) {
+  const piezasTronco = [], piezasCopa = [];
+  const alto = 4.2 * s, ph = rnd() * 6, ph2 = rnd() * 6, incl = (rnd() - 0.5) * 1.2 * s;
+  const centro = (t) => new THREE.Vector3(Math.sin(t * 2.2 + ph) * 0.55 * s * t + incl * t * t, t * alto, Math.cos(t * 1.7 + ph2) * 0.45 * s * t);
+  const tronco = new THREE.CylinderGeometry(0.32 * s, 0.62 * s, alto, 10, 16);
+  tronco.translate(0, alto / 2, 0);
+  const p = tronco.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    let vx = p.getX(i), vy = p.getY(i), vz = p.getZ(i);
+    const t = clamp(vy / alto, 0, 1), giro = t * 1.4;
+    const ensancha = 1 + 0.7 * (1 - t) ** 5 + (hash3(Math.round(vx * 30), Math.round(vy * 30), Math.round(vz * 30)) - 0.5) * 0.22;
+    const rx = (vx * Math.cos(giro) - vz * Math.sin(giro)) * ensancha, rz = (vx * Math.sin(giro) + vz * Math.cos(giro)) * ensancha;
+    const c = centro(t); p.setXYZ(i, rx + c.x, vy, rz + c.z);
+  }
+  tronco.computeVertexNormals(); piezasTronco.push(tronco);
+  const arriba = new THREE.Vector3(0, 1, 0);
+  const rama = (t0, ang, largo, grosor, subida) => {
+    const base = centro(t0), dir = new THREE.Vector3(Math.cos(ang), subida, Math.sin(ang)).normalize();
+    const geo = new THREE.CylinderGeometry(grosor * 0.45, grosor, largo, 7, 4); geo.translate(0, largo / 2, 0);
+    geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(arriba, dir)); geo.translate(base.x, base.y, base.z);
+    piezasTronco.push(geo); return base.clone().addScaledVector(dir, largo);
+  };
+  const puntasCopa = [centro(1)];
+  const nRamas = 3 + Math.floor(rnd() * 2);
+  for (let i = 0; i < nRamas; i++) puntasCopa.push(rama(0.5 + rnd() * 0.35, i / nRamas * Math.PI * 2 + rnd(), (1.4 + rnd()) * s, 0.2 * s, 0.6 + rnd() * 0.5));
+  for (let i = 0; i < 5; i++) {                                                 // raíces que salen del suelo
+    const a = i / 5 * Math.PI * 2 + rnd() * 0.5, geo = new THREE.CylinderGeometry(0.06 * s, 0.24 * s, 1.5 * s, 6, 2);
+    geo.translate(0, 0.75 * s, 0);
+    geo.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(arriba, new THREE.Vector3(Math.cos(a), -0.35, Math.sin(a)).normalize()));
+    geo.translate(Math.cos(a) * 0.2 * s, 0.45 * s, Math.sin(a) * 0.2 * s); piezasTronco.push(geo);
+  }
+  const paleta = otono ? PALETA_OTONO : PALETA_VERDE;
+  for (const punta of puntasCopa) {
+    const nB = punta === puntasCopa[0] ? 3 : 2;
+    for (let k = 0; k < nB; k++) {
+      // copa redondeada y suave: se unen los vértices repetidos para que no quede facetada
+      const ico = new THREE.IcosahedronGeometry((1.1 + rnd() * 0.8) * s, 3); ico.deleteAttribute('normal'); ico.deleteAttribute('uv');
+      const geo = abollar(mergeVertices(ico), 0.24).toNonIndexed();      // normales suaves calculadas antes de separar
+      geo.scale(1, 0.72, 1);
+      geo.translate(punta.x + (rnd() - 0.5) * 1.4 * s, punta.y + (rnd() - 0.2) * 0.9 * s, punta.z + (rnd() - 0.5) * 1.4 * s);
+      const base = col(paleta[Math.floor(rnd() * paleta.length)]);
+      pintarVertices(geo, (c, vx, vy, vz, ny) => { c.copy(base).multiplyScalar(0.72 + ny * 0.22 + hash3(vx * 3, vy * 3, vz * 3) * 0.16); });
+      piezasCopa.push(geo);
+    }
+  }
+  const yb = alturaTerreno(x, z) - 0.15;
+  const mTronco = new THREE.Mesh(mergeGeometries(piezasTronco), mat('#6a4a33', { roughness: 0.95 }));
+  const mCopa = new THREE.Mesh(mergeGeometries(piezasCopa), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 }));
+  for (const m of [mTronco, mCopa]) { m.position.set(x, yb, z); m.castShadow = true; m.receiveShadow = true; escena.add(m); }
+  copas.push({ malla: mCopa, fase: rnd() * 6 });
+  obstaculosCamara.push(mTronco);
+  sumarCirculo(x, z, 0.85 * s);
+  if (otono) ARBOLES_OTONO.push({ x, z, r: 6 * s });
+  // hongos al pie
+  for (let i = 0; i < 3; i++) if (rnd() < 0.8) {
+    const a = rnd() * Math.PI * 2, d = (1.1 + rnd() * 0.8) * s;
+    crearHongo(x + Math.cos(a) * d, z + Math.sin(a) * d, 0.7 + rnd() * 0.6, false);
+  }
+}
+function crearHongo(x, z, s, brilla) {
+  const g = new THREE.Group(); g.position.set(x, alturaTerreno(x, z) - 0.02, z); g.scale.setScalar(s);
+  const pie = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.07, 0.22, 8), mat('#f3ead8')); pie.position.y = 0.11; g.add(pie);
+  const capM = brilla ? mat('#7fd6ff', { emissive: '#4fc3ff', emissiveIntensity: 0.4 }) : mat('#c9342a');
+  const cap = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), capM); cap.position.y = 0.2; cap.scale.y = 0.75; cap.castShadow = true; g.add(cap);
+  if (!brilla) for (let i = 0; i < 5; i++) {
+    const a = i * 1.3, p = new THREE.Mesh(new THREE.SphereGeometry(0.022, 6, 4), mat('#fff8ee'));
+    p.position.set(Math.cos(a) * 0.09, 0.29, Math.sin(a) * 0.09); g.add(p);
+  }
+  escena.add(g);
+  if (brilla) faroles.push({ vidrio: cap, luz: null, fase: rnd() * 10, hongo: true });
+  return g;
+}
+
+// ---------- ROCAS ----------
+const rocas = [];
+function crearRoca(x, z, s, conChoque = true) {
+  const geo = abollar(new THREE.DodecahedronGeometry(1, 1), 0.45, 1.3); geo.scale(s * 1.2, s * 0.75, s);
+  pintarVertices(geo, (c, vx, vy, vz, ny) => {
+    c.set('#8e8a84').multiplyScalar(0.8 + hash3(vx, vy, vz) * 0.25);
+    if (ny > 0.55) c.lerp(col('#6f8f45'), (ny - 0.55) * 1.6);                   // musgo arriba
+  });
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95 }));
+  m.position.set(x, alturaTerreno(x, z) + s * 0.12, z); m.rotation.y = rnd() * 6; m.castShadow = m.receiveShadow = true;
+  escena.add(m); rocas.push(m);
+  if (conChoque && s > 0.45) { sumarCirculo(x, z, s * 1.05); obstaculosCamara.push(m); }
+}
+
+// ---------- CERCA de madera al costado del sendero ----------
+function crearCerca(puntos) {
+  const g = new THREE.Group();
+  for (let i = 1; i < puntos.length; i++) {
+    const [ax, az] = puntos[i - 1], [bx, bz] = puntos[i];
+    const n = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / 1.8));
+    for (let k = 0; k <= n; k++) {
+      if (k === 0 && i > 1) continue;
+      const px = lerp(ax, bx, k / n), pz = lerp(az, bz, k / n), py = alturaTerreno(px, pz);
+      caja(g, 0.14, 1.0, 0.14, px, py + 0.4, pz, M.madera);
+      if (k < n) {
+        const qx = lerp(ax, bx, (k + 1) / n), qz = lerp(az, bz, (k + 1) / n), qy = alturaTerreno(qx, qz);
+        for (const hy of [0.45, 0.8]) {
+          const r = caja(g, Math.hypot(qx - px, qz - pz, qy - py), 0.08, 0.06, (px + qx) / 2, (py + qy) / 2 + hy, (pz + qz) / 2, M.maderaClara);
+          r.rotation.order = 'YZX'; r.rotation.y = -Math.atan2(qz - pz, qx - px); r.rotation.z = Math.atan2(qy - py, Math.hypot(qx - px, qz - pz));
+        }
+        const largo = Math.hypot(qx - px, qz - pz);
+        sumarCaja((px + qx) / 2, (pz + qz) / 2, largo / 2, 0.1, -Math.atan2(qz - pz, qx - px));
+      }
+    }
+  }
+  escena.add(g);
+}
+
+// ---------- RUINAS: arco antiguo al final del camino (hacia otra región, todavía no construida) ----------
+function crearRuinas() {
+  const g = new THREE.Group(), { x, z } = RUINAS, y = alturaTerreno(x, z) - 0.1;
+  g.position.set(x, y, z); g.rotation.y = -0.65;
+  for (const sx of [-1, 1]) {
+    for (let i = 0; i < 5; i++) {
+      const b = caja(g, 1.0, 0.85, 1.0, sx * 1.9 + (rnd() - 0.5) * 0.08, 0.42 + i * 0.85, (rnd() - 0.5) * 0.08, i % 2 ? M.piedra : M.piedraOscura);
+      b.rotation.y = (rnd() - 0.5) * 0.12;
+    }
+  }
+  const dintel = caja(g, 4.9, 0.7, 1.0, 0.15, 4.6, 0, M.piedra); dintel.rotation.z = 0.05;
+  caja(g, 1.0, 0.8, 1.0, -3.4, 0.3, 0.8, M.piedraOscura).rotation.set(0.3, 0.5, 0.2);
+  caja(g, 0.9, 0.6, 0.9, 3.2, 0.25, -0.9, M.piedra).rotation.set(-0.2, 0.3, 0.4);
+  escena.add(g); obstaculosCamara.push(g);
+  const c = Math.cos(-0.65), s = Math.sin(-0.65);
+  for (const sx of [-1, 1]) sumarCirculo(x + sx * 1.9 * c, z - sx * 1.9 * s, 0.75);
+  // más allá del arco: piedras que cierran el paso por ahora
+  for (let i = 0; i < 5; i++) crearRoca(x + 2.5 + i * 0.9, z - 3.2 + i * 0.4, 0.8 + rnd() * 0.4);
+}
+
+// ---------- PINOS (muchos: se dibujan todos juntos para que ande rápido) ----------
+let pinosCopa;
+function crearPinos(lista) {
+  const conos = [0, 1, 2].map(i => new THREE.ConeGeometry(1.5 - i * 0.38, 1.9, 9).translate(0, 1.6 + i * 1.15, 0));
+  const geoCopa = mergeGeometries(conos), geoTronco = new THREE.CylinderGeometry(0.16, 0.26, 1.8, 7).translate(0, 0.9, 0);
+  pinosCopa = new THREE.InstancedMesh(geoCopa, mat('#ffffff', { roughness: 0.9 }), lista.length);
+  const troncos = new THREE.InstancedMesh(geoTronco, mat('#5a3e2b'), lista.length);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color();
+  lista.forEach((p, i) => {
+    q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6);
+    m.compose(new THREE.Vector3(p.x, alturaTerreno(p.x, p.z) - 0.1, p.z), q, new THREE.Vector3(p.s, p.s * (0.9 + rnd() * 0.4), p.s));
+    pinosCopa.setMatrixAt(i, m); troncos.setMatrixAt(i, m);
+    pinosCopa.setColorAt(i, c.set(['#2f5b3a', '#3b6b40', '#284d36', '#45753f'][i % 4]).multiplyScalar(0.85 + rnd() * 0.3));
+    sumarCirculo(p.x, p.z, 0.32 * p.s);
+  });
+  for (const im of [pinosCopa, troncos]) { im.castShadow = true; im.receiveShadow = true; escena.add(im); }
+  obstaculosCamara.push(troncos);
+}
+
+// ---------- PASTO, FLORES Y PIEDRAS DEL SENDERO ----------
+const viento = { value: 0 };
+function conViento(material, fuerza) {
+  material.onBeforeCompile = (sh) => {
+    sh.uniforms.uViento = viento;
+    sh.vertexShader = 'uniform float uViento;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      #ifdef USE_INSTANCING
+        float fase = instanceMatrix[3].x * 0.7 + instanceMatrix[3].z * 0.45;
+        transformed.x += sin(uViento * 1.7 + fase) * ${fuerza.toFixed(3)} * position.y;
+        transformed.z += cos(uViento * 1.3 + fase) * ${(fuerza * 0.6).toFixed(3)} * position.y;
+      #endif`);
+  };
+  return material;
+}
+function libre(x, z, margenSendero, margenArroyo) {
+  if (distSendero(x, z) < margenSendero || Math.abs(x - arroyoX(z)) < margenArroyo) return false;
+  if (Math.hypot(x - POSADA_POS.x, z - POSADA_POS.z) < 5.8 || Math.hypot(x - CABANA_POS.x, z - CABANA_POS.z) < 4.2) return false;
+  if (enPuente(x, z)) return false;
+  return Math.abs(x) < 40 && Math.abs(z) < 40;
+}
+function crearPastoYFlores() {
+  const hojas = [0, 1, 2].map(i => new THREE.ConeGeometry(0.045, 0.55, 3).translate(0, 0.27, 0).rotateZ((i - 1) * 0.35).rotateY(i * 2.1));
+  const geoPasto = mergeGeometries(hojas), N = 3200;
+  const pasto = new THREE.InstancedMesh(geoPasto, conViento(mat('#ffffff', { roughness: 1 }), 0.16), N);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), c = new THREE.Color();
+  let i = 0;
+  while (i < N) {
+    const x = entre(-40, 40), z = entre(-40, 40);
+    if (!libre(x, z, 1.4, 3.2)) continue;
+    q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6); const s = 0.7 + rnd() * 0.8;
+    m.compose(new THREE.Vector3(x, alturaTerreno(x, z) - 0.03, z), q, new THREE.Vector3(s, s, s));
+    pasto.setMatrixAt(i, m); pasto.setColorAt(i, c.copy(PASTO_A).lerp(PASTO_B, rnd()).multiplyScalar(0.9 + rnd() * 0.25)); i++;
+  }
+  pasto.receiveShadow = true; escena.add(pasto);
+  // flores (más cerca de las casas y del sendero)
+  const NF = 700, geoFlor = mergeGeometries([new THREE.CylinderGeometry(0.012, 0.012, 0.3, 4).translate(0, 0.15, 0).toNonIndexed(),
+    new THREE.IcosahedronGeometry(0.07, 0).translate(0, 0.32, 0)].map(g => { g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; }));
+  const flores = new THREE.InstancedMesh(geoFlor, conViento(mat('#ffffff'), 0.12), NF);
+  const coloresF = ['#a77bdc', '#d6b4ff', '#fff4ff', '#ee9ccc', '#f6d36b'];
+  i = 0;
+  while (i < NF) {
+    let x, z;
+    if (rnd() < 0.5) { const casa = rnd() < 0.6 ? POSADA_POS : CABANA_POS, a = rnd() * 6, d = entre(5.9, 8.5); x = casa.x + Math.cos(a) * d; z = casa.z + Math.sin(a) * d; }
+    else { x = entre(-36, 36); z = entre(-36, 36); }
+    if (!libre(x, z, 1.6, 3.4)) continue;
+    m.compose(new THREE.Vector3(x, alturaTerreno(x, z) - 0.02, z), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6), new THREE.Vector3(1, 0.8 + rnd() * 0.6, 1).multiplyScalar(0.9 + rnd() * 0.5));
+    flores.setMatrixAt(i, m); flores.setColorAt(i, c.set(coloresF[Math.floor(rnd() * coloresF.length)])); i++;
+  }
+  escena.add(flores);
+  // piedras planas del sendero (empedrado)
+  const NP = 900, piedras = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.28, 0.32, 0.08, 6), mat('#ffffff', { roughness: 0.95 }), NP);
+  i = 0;
+  const tramos = []; for (const s of SENDEROS) for (let k = 1; k < s.length; k++) tramos.push([s[k - 1], s[k]]);
+  const largos = tramos.map(([a, b]) => Math.hypot(b[0] - a[0], b[1] - a[1])), total = largos.reduce((a, b) => a + b, 0);
+  while (i < NP) {
+    let r = rnd() * total, k = 0; while (r > largos[k]) { r -= largos[k]; k++; }
+    const [a, b] = tramos[k], t = r / largos[k], nx = -(b[1] - a[1]) / largos[k], nz = (b[0] - a[0]) / largos[k], lado = (rnd() - 0.5) * 2.4;
+    const x = lerp(a[0], b[0], t) + nx * lado, z = lerp(a[1], b[1], t) + nz * lado;
+    if (enPuente(x, z) || Math.abs(x - arroyoX(z)) < 3.3) continue;
+    const s = 0.6 + rnd() * 0.7;
+    m.compose(new THREE.Vector3(x, alturaTerreno(x, z) + 0.01, z), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), rnd() * 6), new THREE.Vector3(s, 1, s * (0.7 + rnd() * 0.5)));
+    piedras.setMatrixAt(i, m); piedras.setColorAt(i, c.set(['#a59a8b', '#8f8578', '#b5aa97', '#9a8f86'][i % 4]).multiplyScalar(0.85 + rnd() * 0.25)); i++;
+  }
+  piedras.receiveShadow = true; escena.add(piedras);
+}
+
+// ---------- NIEBLA BAJA, HOJAS QUE CAEN Y LUCIÉRNAGAS ----------
+const nieblas = [];
+function crearNieblas() {
+  const lugares = [[16, -14], [17, 10], [15, 24], [26, 8], [-26, -22], [-30, 12], [8, -22], [-6, 32], [24, -24]];
+  for (const [x, z] of lugares) {
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: texSuave, color: '#e9ecff', transparent: true, opacity: 0.15, depthWrite: false }));
+    s.position.set(x, alturaTerreno(x, z) + 1.0, z); s.scale.set(16, 4, 1); escena.add(s); nieblas.push({ s, fase: rnd() * 6 });
+  }
+}
+function crearParticulas(n, colores, tam, aditivo) {
+  const pos = new Float32Array(n * 3), colArr = new Float32Array(n * 3), c = new THREE.Color();
+  for (let i = 0; i < n; i++) { pos.set([entre(-20, 20), entre(0, 8), entre(-20, 20)], i * 3); c.set(colores[i % colores.length]); colArr.set([c.r, c.g, c.b], i * 3); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(colArr, 3));
+  const m = new THREE.PointsMaterial({ size: tam, map: aditivo ? texSuave : texHoja, vertexColors: true, transparent: true, depthWrite: false,
+    blending: aditivo ? THREE.AdditiveBlending : THREE.NormalBlending, alphaTest: aditivo ? 0 : 0.2 });
+  const p = new THREE.Points(g, m); p.frustumCulled = false; escena.add(p); return p;
+}
+let hojasCayendo, luciernagas;
+
+// ---------- PERSONAJE PROVISIONAL (formas simples con volumen y animación) ----------
+// Representa a Luna (Maga Lunar). Se reemplaza por un modelo 3D con esqueleto y animaciones reales.
+function crearPersonaje() {
+  const raiz = new THREE.Group();
+  const piel = mat('#ffe0cc'), pelo = mat('#d8c3ff', { roughness: 0.7 }), vestido = mat('#6c4fb3'), capa = mat('#3e2f73', { side: THREE.DoubleSide }),
+        botas = mat('#4a3555'), dorado = mat('#f2c86b', { roughness: 0.4, metalness: 0.3 }), ojos = mat('#2a1d3f', { roughness: 0.3 });
+  const piernas = [], brazos = [];
+  for (const sx of [-1, 1]) {
+    const pierna = new THREE.Group(); pierna.position.set(sx * 0.085, 0.36, 0); raiz.add(pierna);
+    const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.2, 4, 8), mat('#efe3f5')); m.position.y = -0.15; pierna.add(m);
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8), botas); b.scale.set(1, 0.75, 1.35); b.position.set(0, -0.3, 0.03); pierna.add(b);
+    piernas.push(pierna);
+  }
+  const cuerpo = new THREE.Group(); cuerpo.position.y = 0.36; raiz.add(cuerpo);
+  const falda = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.27, 0.42, 14), vestido); falda.position.y = 0.17; cuerpo.add(falda);
+  const cinto = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.025, 6, 16).rotateX(Math.PI / 2), dorado); cinto.position.y = 0.3; cuerpo.add(cinto);
+  const capaM = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.33, 0.55, 16, 1, true, Math.PI * 0.6, Math.PI * 0.8), capa);
+  capaM.position.set(0, 0.12, -0.02); cuerpo.add(capaM);
+  const cabeza = new THREE.Group(); cabeza.position.y = 0.66; cuerpo.add(cabeza);
+  const cara = new THREE.Mesh(new THREE.SphereGeometry(0.26, 20, 16), piel); cabeza.add(cara);
+  const peloAtras = new THREE.Mesh(new THREE.SphereGeometry(0.285, 18, 14), pelo); peloAtras.position.set(0, 0.03, -0.04); peloAtras.scale.set(1, 1, 0.95); cabeza.add(peloAtras);
+  const flequillo = new THREE.Mesh(new THREE.SphereGeometry(0.27, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.42), pelo); flequillo.position.set(0, 0.04, 0.03); flequillo.rotation.x = 0.35; cabeza.add(flequillo);
+  const melena = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.26, 0.42, 14, 1, true, Math.PI * 0.55, Math.PI * 0.9), pelo);
+  melena.position.set(0, -0.2, -0.05); cabeza.add(melena);
+  for (const sx of [-1, 1]) {
+    const o = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 8), ojos); o.scale.set(0.85, 1.25, 0.5); o.position.set(sx * 0.09, -0.02, 0.24); cabeza.add(o);
+    const brillo = new THREE.Mesh(new THREE.SphereGeometry(0.012, 6, 4), mat('#ffffff', { emissive: '#ffffff', emissiveIntensity: 0.5 }));
+    brillo.position.set(sx * 0.09 + 0.012, 0.0, 0.262); cabeza.add(brillo);
+    const mej = new THREE.Mesh(new THREE.CircleGeometry(0.035, 10), mat('#ffb3b8', { transparent: true, opacity: 0.6 }));
+    mej.position.set(sx * 0.15, -0.09, 0.22); mej.rotation.y = sx * 0.5; cabeza.add(mej);
+  }
+  const lunaPelo = new THREE.Mesh(new THREE.TorusGeometry(0.05, 0.018, 6, 12, Math.PI * 1.3), dorado); lunaPelo.position.set(0.17, 0.18, 0.12); lunaPelo.rotation.set(0.3, 0.6, 0.4); cabeza.add(lunaPelo);
+  for (const sx of [-1, 1]) {
+    const brazo = new THREE.Group(); brazo.position.set(sx * 0.17, 0.5, 0); cuerpo.add(brazo);
+    const m = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.18, 4, 8), vestido); m.position.y = -0.12; brazo.add(m);
+    const mano = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), piel); mano.position.y = -0.25; brazo.add(mano);
+    brazo.rotation.z = sx * 0.12; brazos.push(brazo);
+  }
+  raiz.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  escena.add(raiz);
+  let fase = 0, respira = 0;
+  return {
+    raiz, cabeza,
+    animar(dt, velocidad, corriendo) {      // idle · caminar · correr, según la velocidad real
+      const k = clamp(velocidad / 3.2, 0, 1), c = clamp((velocidad - 3.2) / 2.8, 0, 1);
+      fase += dt * (velocidad * 2.4 + 0.0001);
+      respira += dt * 2.2;
+      const amp = k * (0.62 + c * 0.35), s = Math.sin(fase);
+      piernas[0].rotation.x = s * amp; piernas[1].rotation.x = -s * amp;
+      brazos[0].rotation.x = -s * amp * 0.85; brazos[1].rotation.x = s * amp * 0.85;
+      cuerpo.position.y = 0.36 + Math.abs(Math.cos(fase)) * 0.045 * k + Math.sin(respira) * 0.006 * (1 - k);
+      cuerpo.rotation.x = lerp(cuerpo.rotation.x, c * 0.22 + k * 0.04, Math.min(1, dt * 8));
+      cabeza.rotation.y = Math.sin(respira * 0.37) * 0.12 * (1 - k);          // quieta: mira un poco alrededor
+      capaM.rotation.x = -k * 0.25 - c * 0.2 + Math.sin(fase * 2) * 0.03 * k;
+    },
+  };
+}
+
+// =====================================================================
+//   ARMADO DEL MUNDO
+// =====================================================================
+// árboles antiguos (lugares elegidos a mano, lejos de senderos y casas)
+const ANTIGUOS = [
+  [6.5, 22, 1.15, true], [-6.5, 27, 1.2, true], [6, 34, 1.0, true], [-5.5, 9.5, 0.95, true], [8.5, 13, 0.9, false],
+  [-15, 16, 1.1, true], [-26, 3, 1.05, true], [-21.5, -13.5, 1.35, true], [10.5, -12, 1.0, false], [-5, -15, 1.1, true],
+  [-11, -4, 0.9, false], [24, 12, 1.0, true], [-27, -16, 0.95, false],
+];
+for (const [x, z, s, o] of ANTIGUOS) crearArbolAntiguo(x, z, s, o);
+crearTerreno();
+crearAgua();
+crearPuente();
+const posada = crearCasa({ ...POSADA_POS, w: 8, d: 6, hPared: 2.6, colorTecho: '#5a4a72', colorPared: '#f6e3bd', posada: true });
+const cabana = crearCasa({ ...CABANA_POS, w: 5, d: 4, hPared: 2.2, colorTecho: '#9a4b38', colorPared: '#f1e4c8', posada: false });
+crearRuinas();
+// faroles con poste a lo largo de los senderos y en el puente
+for (const [x, z] of [[3.3, 14], [-2.4, 24.5], [11.6, 1.7], [20.4, -1.7], [-15.6, 9.2], [27.5, -7.5], [4.6, 2.5]]) crearFarol(escena, x, alturaTerreno(x, z), z);
+crearCerca([[-2.6, 18.5], [-0.9, 13], [-0.4, 9.6]]);
+crearCerca([[2.6, 26], [3.0, 19], [2.8, 15.5]]);
+// rocas: sueltas, en la orilla del arroyo y en la colina
+for (let i = 0; i < 26; i++) { const x = entre(-36, 36), z = entre(-36, 36); if (libre(x, z, 2.4, 3.6)) crearRoca(x, z, 0.3 + rnd() * 0.9); }
+for (let i = 0; i < 18; i++) { const z = entre(-34, 34), lado = rnd() < 0.5 ? -1 : 1; const x = arroyoX(z) + lado * entre(2.6, 3.6); if (!enPuente(x, z) && Math.abs(z) > 2.5) crearRoca(x, z, 0.35 + rnd() * 0.6); }
+for (let i = 0; i < 6; i++) { const a = rnd() * 6, d = entre(3, 7); crearRoca(COLINA.x + Math.cos(a) * d, COLINA.z + Math.sin(a) * d, 0.5 + rnd() * 0.7); }
+// pinos: del otro lado del arroyo, al fondo y en los bordes
+const listaPinos = [];
+for (let intentos = 0; intentos < 4000 && listaPinos.length < 170; intentos++) {
+  const x = entre(-42, 42), z = entre(-42, 42);
+  const zona = x > 21 || z < -19 || Math.abs(x) > 31 || z > 33 || (x < -24 && z > -10);
+  if (!zona || !libre(x, z, 2.8, 4.2)) continue;
+  if (Math.hypot(x - RUINAS.x, z - RUINAS.z) < 6 || Math.hypot(x - SECRETO.x, z - SECRETO.z) < 4.5) continue;
+  if (ANTIGUOS.some(([ax, az]) => Math.hypot(x - ax, z - az) < 4.5) || listaPinos.some(p => Math.hypot(x - p.x, z - p.z) < 2.6)) continue;
+  listaPinos.push({ x, z, s: 0.8 + rnd() * 0.7 });
+}
+crearPinos(listaPinos);
+crearPastoYFlores();
+crearNieblas();
+// RINCÓN SECRETO: un círculo de hongos que brillan, escondido detrás de la colina
+for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; crearHongo(SECRETO.x + Math.cos(a) * 1.8, SECRETO.z + Math.sin(a) * 1.8, 1.6 + rnd() * 0.5, true); }
+crearRoca(SECRETO.x, SECRETO.z, 0.45, true);
+hojasCayendo = crearParticulas(160, PALETA_OTONO, 0.16, false);
+luciernagas = crearParticulas(70, ['#fff6a0', '#d9ffa0'], 0.28, true);
+luciernagas.material.opacity = 0;
+
+// Primero aparece la figura simple; cuando termina de cargar el modelo 3D, se reemplaza.
+let personaje = crearPersonaje();
+personaje.alto = 1.3;
+
+// ---------- MODELO 3D PROVISIONAL: "Mage" de KayKit Adventurers (Kay Lousberg, licencia CC0) ----------
+// Tiene esqueleto y animaciones reales. Representa a Luna hasta tener su modelo 3D fiel al diseño.
+const ALTO_MODELO = 1.35;
+function crearPersonajeModelo(gltf) {
+  const raiz = new THREE.Group(), modelo = gltf.scene;
+  modelo.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
+  // objetos que trae en las manos: por ahora se esconden (libros, báculo y varita)
+  for (const n of ['Spellbook', 'Spellbook_open', '2H_Staff', '1H_Wand']) { const o = modelo.getObjectByName(n); if (o) o.visible = false; }
+  const mezclador = new THREE.AnimationMixer(modelo);
+  const clip = (n) => THREE.AnimationClip.findByName(gltf.animations, n);
+  const acciones = {};
+  for (const [clave, nombre] of [['quieto', 'Idle'], ['caminar', 'Walking_A'], ['correr', 'Running_A']]) {
+    const c = clip(nombre); if (!c) continue;
+    const a = mezclador.clipAction(c); a.play(); a.setEffectiveWeight(clave === 'quieto' ? 1 : 0); acciones[clave] = a;
+  }
+  mezclador.update(0);
+  modelo.updateMatrixWorld(true);
+  const caja = new THREE.Box3().setFromObject(modelo, true), alto = caja.max.y - caja.min.y;
+  const escala = ALTO_MODELO / (alto || 1);
+  modelo.scale.setScalar(escala); modelo.position.y = -caja.min.y * escala;
+  raiz.add(modelo); escena.add(raiz);
+  let pesoQ = 1, pesoC = 0, pesoR = 0;
+  return {
+    raiz, alto: ALTO_MODELO, modelo: true, acciones,
+    animar(dt, velocidad) {     // mezcla suave: quieta → caminar → correr según la velocidad real
+      const k = clamp(velocidad / 2.2, 0, 1), c = clamp((velocidad - 3.4) / 2.2, 0, 1);
+      const q = 1 - k, w = k * (1 - c), r = k * c, f = Math.min(1, dt * 10);
+      pesoQ = lerp(pesoQ, q, f); pesoC = lerp(pesoC, w, f); pesoR = lerp(pesoR, r, f);
+      acciones.quieto?.setEffectiveWeight(pesoQ);
+      acciones.caminar?.setEffectiveWeight(pesoC); acciones.correr?.setEffectiveWeight(pesoR);
+      if (acciones.caminar) acciones.caminar.timeScale = clamp(velocidad / 2.6, 0.7, 1.4);   // los pies acompañan la velocidad
+      if (acciones.correr) acciones.correr.timeScale = clamp(velocidad / 5.6, 0.8, 1.2);
+      mezclador.update(dt);
+    },
+  };
+}
+const elEtiqueta = document.getElementById('etiqueta');
+import('three/addons/loaders/GLTFLoader.js').then(({ GLTFLoader }) => {
+  new GLTFLoader().load('assets/modelos3d/Mage.glb', (gltf) => {
+    const nuevo = crearPersonajeModelo(gltf);
+    nuevo.raiz.position.copy(personaje.raiz.position); nuevo.raiz.rotation.y = personaje.raiz.rotation.y;
+    escena.remove(personaje.raiz); personaje = nuevo;
+    window.mundo3d.personaje = personaje;
+    elEtiqueta.innerHTML = 'Luna <small>· modelo 3D provisional</small>';
+  }, undefined, (err) => {
+    console.warn('No se pudo cargar el modelo 3D', err);
+    aviso('No se pudo cargar el modelo 3D: se muestra la figura simple', 5);
+  });
+});
+const jugador = { x: 0.8, z: 22, y: 0, angulo: Math.PI, velocidad: 0 };
+jugador.y = alturaTerreno(jugador.x, jugador.z);
+
+// =====================================================================
+//   MOVIMIENTO Y COLISIONES
+// =====================================================================
+const RADIO_JUGADOR = 0.32;
+function alturaSuelo(x, z) { const h = alturaTerreno(x, z); return enPuente(x, z) ? Math.max(h, alturaPuente(x)) : h; }
+function empujarFuera(p) {
+  for (let vuelta = 0; vuelta < 2; vuelta++) for (const c of colisiones) {
+    if (c.tipo === 'c') {
+      const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz), min = c.r + RADIO_JUGADOR;
+      if (d < min && d > 1e-5) { p.x = c.x + dx / d * min; p.z = c.z + dz / d * min; }
+    } else {
+      const dx = p.x - c.x, dz = p.z - c.z;
+      if (Math.abs(dx) > c.hx + c.hz + 1 && Math.abs(dz) > c.hx + c.hz + 1) continue;
+      const lx = dx * c.cos - dz * c.sin, lz = dx * c.sin + dz * c.cos;
+      const qx = clamp(lx, -c.hx, c.hx), qz = clamp(lz, -c.hz, c.hz);
+      let nx = lx, nz = lz;
+      if (qx === lx && qz === lz) {                 // adentro: sale por el lado más cercano
+        const px = c.hx - Math.abs(lx), pz = c.hz - Math.abs(lz);
+        if (px < pz) nx = Math.sign(lx || 1) * (c.hx + RADIO_JUGADOR); else nz = Math.sign(lz || 1) * (c.hz + RADIO_JUGADOR);
+      } else {
+        const ex = lx - qx, ez = lz - qz, d = Math.hypot(ex, ez);
+        if (d >= RADIO_JUGADOR) continue;
+        nx = qx + ex / d * RADIO_JUGADOR; nz = qz + ez / d * RADIO_JUGADOR;
+      }
+      p.x = c.x + nx * c.cos + nz * c.sin; p.z = c.z - nx * c.sin + nz * c.cos;
+    }
+  }
+}
+// ¿se puede pararse ahí? (no en el agua, ni en una pendiente demasiado empinada)
+function sePuedePisar(ax, az, bx, bz) {
+  const hb = alturaTerreno(bx, bz);
+  if (!enPuente(bx, bz) && hb < NIVEL_AGUA + 0.12) return false;
+  const subida = alturaSuelo(bx, bz) - alturaSuelo(ax, az), dist = Math.hypot(bx - ax, bz - az);
+  if (dist > 1e-4 && subida / dist > 0.95) return false;          // más de ~44°: no se sube
+  return Math.max(Math.abs(bx), Math.abs(bz)) < 41;
+}
+function moverJugador(dt, entrada) {
+  const fx = -Math.sin(camaraYaw), fz = -Math.cos(camaraYaw), rx = Math.cos(camaraYaw), rz = -Math.sin(camaraYaw);
+  let mx = fx * entrada.z + rx * entrada.x, mz = fz * entrada.z + rz * entrada.x;
+  const largo = Math.hypot(mx, mz);
+  if (largo > 1) { mx /= largo; mz /= largo; }
+  const fuerza = Math.min(1, largo);
+  const objetivo = fuerza * (entrada.correr ? 6.0 : 3.2);
+  jugador.velocidad = lerp(jugador.velocidad, objetivo, Math.min(1, dt * (objetivo > jugador.velocidad ? 8 : 10)));
+  if (fuerza > 0.05) {
+    const angObj = Math.atan2(mx, mz);
+    let d = angObj - jugador.angulo; d = Math.atan2(Math.sin(d), Math.cos(d));
+    jugador.angulo += d * Math.min(1, dt * 12);
+  }
+  if (jugador.velocidad > 0.01) {
+    const dirX = fuerza > 0.05 ? mx / Math.max(fuerza, 1e-4) : Math.sin(jugador.angulo), dirZ = fuerza > 0.05 ? mz / Math.max(fuerza, 1e-4) : Math.cos(jugador.angulo);
+    const paso = jugador.velocidad * dt, antes = { x: jugador.x, z: jugador.z };
+    const p = { x: jugador.x + dirX * paso, z: jugador.z + dirZ * paso };
+    empujarFuera(p);
+    if (sePuedePisar(antes.x, antes.z, p.x, p.z)) { jugador.x = p.x; jugador.z = p.z; }
+    else {                                            // resbala por el borde (solo x o solo z)
+      const px = { x: jugador.x + dirX * paso, z: jugador.z }, pz = { x: jugador.x, z: jugador.z + dirZ * paso };
+      empujarFuera(px); empujarFuera(pz);
+      if (sePuedePisar(antes.x, antes.z, px.x, px.z)) { jugador.x = px.x; jugador.z = px.z; }
+      else if (sePuedePisar(antes.x, antes.z, pz.x, pz.z)) { jugador.x = pz.x; jugador.z = pz.z; }
+    }
+    const recorrido = Math.hypot(jugador.x - antes.x, jugador.z - antes.z);
+    if (recorrido < paso * 0.2) jugador.velocidad *= 0.5;        // contra una pared no "patina" caminando
+  }
+  const hs = alturaSuelo(jugador.x, jugador.z);
+  jugador.y = lerp(jugador.y, hs, Math.min(1, dt * 18));
+  personaje.raiz.position.set(jugador.x, jugador.y, jugador.z);
+  personaje.raiz.rotation.y = jugador.angulo;
+}
+
+// =====================================================================
+//   CÁMARA EN TERCERA PERSONA (gira alrededor y no atraviesa paredes)
+// =====================================================================
+let camaraYaw = 0, camaraPitch = 0.38, zoom = 7, distanciaActual = 7;
+const objetivoCam = new THREE.Vector3(jugador.x, jugador.y + 1.0, jugador.z);
+const rayo = new THREE.Raycaster();
+function moverCamara(dt) {
+  objetivoCam.lerp(new THREE.Vector3(jugador.x, jugador.y + 1.0, jugador.z), Math.min(1, dt * 10));
+  const dir = new THREE.Vector3(Math.sin(camaraYaw) * Math.cos(camaraPitch), Math.sin(camaraPitch), Math.cos(camaraYaw) * Math.cos(camaraPitch));
+  let deseada = zoom;
+  rayo.set(objetivoCam, dir); rayo.far = zoom + 0.4; rayo.camera = camara;
+  const choque = rayo.intersectObjects(obstaculosCamara, true).find(h => !h.object.isSprite);   // el humo no frena la cámara
+  if (choque) deseada = Math.max(0.9, choque.distance - 0.4);
+  for (let i = 1; i <= 16; i++) {                       // el terreno (colina) tampoco se atraviesa
+    const t = deseada * i / 16, px = objetivoCam.x + dir.x * t, py = objetivoCam.y + dir.y * t, pz = objetivoCam.z + dir.z * t;
+    if (py < alturaTerreno(px, pz) + 0.35) { deseada = Math.max(0.9, deseada * (i - 1) / 16); break; }
+  }
+  distanciaActual = deseada < distanciaActual ? deseada : lerp(distanciaActual, deseada, Math.min(1, dt * 2.5));
+  camara.position.copy(objetivoCam).addScaledVector(dir, distanciaActual);
+  const piso = alturaTerreno(camara.position.x, camara.position.z) + 0.3;
+  if (camara.position.y < piso) camara.position.y = piso;
+  camara.lookAt(objetivoCam);
+}
+
+// =====================================================================
+//   CONTROLES: teclado + mouse en computadora · joystick + arrastrar en celular
+// =====================================================================
+const teclas = new Set();
+addEventListener('keydown', (e) => {
+  teclas.add(e.code);
+  if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+  if (e.code === 'KeyN') cambiarHora();
+});
+addEventListener('keyup', (e) => teclas.delete(e.code));
+addEventListener('blur', () => teclas.clear());
+const joy = { x: 0, z: 0, id: null };
+let arrastre = null;
+lienzo.addEventListener('pointerdown', (e) => {
+  if (arrastre) return;
+  arrastre = { id: e.pointerId, x: e.clientX, y: e.clientY }; lienzo.setPointerCapture(e.pointerId); lienzo.focus();
+});
+lienzo.addEventListener('pointermove', (e) => {
+  if (!arrastre || e.pointerId !== arrastre.id) return;
+  const dx = e.clientX - arrastre.x, dy = e.clientY - arrastre.y; arrastre.x = e.clientX; arrastre.y = e.clientY;
+  const k = e.pointerType === 'touch' ? 0.008 : 0.005;
+  camaraYaw -= dx * k; camaraPitch = clamp(camaraPitch + dy * k * 0.8, 0.05, 1.25);
+});
+const soltar = (e) => { if (arrastre && e.pointerId === arrastre.id) arrastre = null; };
+lienzo.addEventListener('pointerup', soltar); lienzo.addEventListener('pointercancel', soltar);
+lienzo.addEventListener('wheel', (e) => { zoom = clamp(zoom + Math.sign(e.deltaY) * 0.7, 2.5, 13); e.preventDefault(); }, { passive: false });
+lienzo.addEventListener('contextmenu', (e) => e.preventDefault());
+const elJoy = document.getElementById('joystick'), perilla = document.getElementById('perilla');
+elJoy.addEventListener('pointerdown', (e) => { joy.id = e.pointerId; elJoy.setPointerCapture(e.pointerId); moverJoy(e); e.stopPropagation(); });
+elJoy.addEventListener('pointermove', (e) => { if (e.pointerId === joy.id) moverJoy(e); });
+const soltarJoy = (e) => { if (e.pointerId === joy.id) { joy.id = null; joy.x = joy.z = 0; perilla.style.transform = ''; } };
+elJoy.addEventListener('pointerup', soltarJoy); elJoy.addEventListener('pointercancel', soltarJoy);
+function moverJoy(e) {
+  const r = elJoy.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, max = r.width / 2;
+  let dx = (e.clientX - cx) / max, dy = (e.clientY - cy) / max; const l = Math.hypot(dx, dy); if (l > 1) { dx /= l; dy /= l; }
+  joy.x = dx; joy.z = -dy; perilla.style.transform = `translate(${dx * 35}px, ${dy * 35}px)`;
+}
+function leerEntrada() {
+  let x = 0, z = 0;
+  if (teclas.has('KeyW') || teclas.has('ArrowUp')) z += 1;
+  if (teclas.has('KeyS') || teclas.has('ArrowDown')) z -= 1;
+  if (teclas.has('KeyA') || teclas.has('ArrowLeft')) x -= 1;
+  if (teclas.has('KeyD') || teclas.has('ArrowRight')) x += 1;
+  if (teclas.has('KeyQ')) camaraYaw += 0.03;
+  if (teclas.has('KeyE')) camaraYaw -= 0.03;
+  const tecladoCorre = teclas.has('ShiftLeft') || teclas.has('ShiftRight');
+  if (joy.id !== null) { x = joy.x; z = joy.z; }
+  return { x, z, correr: tecladoCorre || (joy.id !== null && Math.hypot(joy.x, joy.z) > 0.9) };
+}
+document.getElementById('ayuda').textContent = esTactil
+  ? 'Joystick: caminar (empujalo a fondo para correr) · Arrastrá en la pantalla: girar la cámara'
+  : 'WASD o flechas: caminar · Shift: correr · Arrastrá con el mouse: girar la cámara · Rueda: acercar o alejar · N: día / noche';
+
+// =====================================================================
+//   DÍA Y NOCHE
+// =====================================================================
+// [hora, cielo arriba, horizonte/niebla, color de la luz, intensidad, intensidad ambiente, faroles]
+const MOMENTOS = [
+  [0, '#0c1236', '#272c5c', '#9aaaff', 0.45, 0.35, 1],
+  [5, '#0c1236', '#272c5c', '#9aaaff', 0.45, 0.35, 1],
+  [6.5, '#5a6fb5', '#f3b27a', '#ffc58a', 1.0, 0.6, 0.4],
+  [9, '#6fb6ff', '#cfe8ff', '#fff2dc', 2.2, 0.9, 0],
+  [16, '#6fb6ff', '#d8ecff', '#fff2dc', 2.2, 0.9, 0],
+  [18.5, '#6a5aa8', '#ff9a6a', '#ff9a5a', 1.1, 0.6, 0.6],
+  [20.5, '#0c1236', '#272c5c', '#9aaaff', 0.45, 0.35, 1],
+  [24, '#0c1236', '#272c5c', '#9aaaff', 0.45, 0.35, 1],
+];
+let hora = 10.5, relojCorre = true;
+const tmpA = new THREE.Color(), tmpB = new THREE.Color();
+function aplicarHora() {
+  let i = 0; while (i < MOMENTOS.length - 2 && hora >= MOMENTOS[i + 1][0]) i++;
+  const a = MOMENTOS[i], b = MOMENTOS[i + 1], t = clamp((hora - a[0]) / (b[0] - a[0]), 0, 1);
+  const mezcla = (ia) => tmpA.set(a[ia]).lerp(tmpB.set(b[ia]), t).clone();
+  uniformesCielo.arriba.value.copy(mezcla(1)); uniformesCielo.abajo.value.copy(mezcla(2));
+  escena.fog.color.copy(uniformesCielo.abajo.value);
+  sol.color.copy(mezcla(3)); sol.intensity = lerp(a[4], b[4], t);
+  hemi.intensity = lerp(a[5], b[5], t); hemi.color.copy(uniformesCielo.abajo.value).lerp(col('#ffffff'), 0.3);
+  const noche = lerp(a[6], b[6], t);
+  escena.fog.near = lerp(30, 14, noche); escena.fog.far = lerp(95, 62, noche);
+  // dirección: el sol de día, la luna de noche
+  const ang = (hora - 6) / 12 * Math.PI, alturaSol = Math.sin(ang);
+  const dir = alturaSol > 0 ? new THREE.Vector3(Math.cos(ang), Math.max(alturaSol, 0.25), 0.45) : new THREE.Vector3(-Math.cos(ang) * 0.6, 0.75, -0.5);
+  dir.normalize(); sol.userData.dir = dir;
+  estrellas.material.opacity = noche; luna.material.opacity = noche;
+  luna.position.copy(new THREE.Vector3(-0.4, 0.55, -0.75).normalize().multiplyScalar(200)); luna.lookAt(0, 0, 0);
+  luciernagas.material.opacity = noche * 0.95;
+  for (const f of faroles) {
+    const titila = 0.92 + Math.sin(reloj * 7 + f.fase) * 0.05 + Math.sin(reloj * 13 + f.fase) * 0.03;
+    if (f.luz) f.luz.intensity = noche * 16 * titila * (calidadAlta || f.luz.parent.parent === escena ? 1 : 0.7);
+    f.vidrio.material.emissiveIntensity = f.luna ? 0.25 + noche * 1.1 : f.hongo ? 0.3 + noche * 1.6 : 0.15 + noche * 2.6 * titila;
+  }
+  M.ventana.emissiveIntensity = 0.35 + noche * 1.9;
+  for (const n of nieblas) n.s.material.opacity = (0.1 + noche * 0.16 + (hora > 5 && hora < 8 ? 0.12 : 0)) * (0.8 + Math.sin(reloj * 0.3 + n.fase) * 0.2);
+  const hh = Math.floor(hora), mm = Math.floor((hora - hh) * 60);
+  document.getElementById('hora').textContent = `${noche > 0.5 ? '🌙' : '☀️'} ${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
+  document.getElementById('btnHora').textContent = noche > 0.5 ? '☀️ Día' : '🌙 Noche';
+}
+function cambiarHora() { const noche = hora < 6 || hora > 19; hora = noche ? 10.5 : 21.5; }
+document.getElementById('btnHora').onclick = (e) => { cambiarHora(); e.currentTarget.blur(); };
+document.getElementById('btnCiclo').onclick = (e) => { relojCorre = !relojCorre; e.currentTarget.textContent = relojCorre ? '⏸ Pausar el reloj' : '▶ Seguir el reloj'; e.currentTarget.blur(); };
+
+// calidad: alta (sombras finas, más resolución) o baja (para celulares)
+let calidadAlta = !esTactil;
+function aplicarCalidad() {
+  renderer.setPixelRatio(Math.min(devicePixelRatio, calidadAlta ? 1.75 : 1));
+  const t = calidadAlta ? 2048 : 1024;
+  if (sol.shadow.mapSize.x !== t) { sol.shadow.mapSize.set(t, t); if (sol.shadow.map) { sol.shadow.map.dispose(); sol.shadow.map = null; } }
+  document.getElementById('btnCalidad').textContent = 'Calidad: ' + (calidadAlta ? 'alta' : 'baja');
+  ajustarTamano();
+}
+document.getElementById('btnCalidad').onclick = (e) => { calidadAlta = !calidadAlta; aplicarCalidad(); e.currentTarget.blur(); };
+function ajustarTamano() { renderer.setSize(innerWidth, innerHeight, false); camara.aspect = innerWidth / innerHeight; camara.updateProjectionMatrix(); }
+addEventListener('resize', ajustarTamano);
+
+// =====================================================================
+//   AVISOS DE LUGARES (puerta de la posada, rincón secreto, ruinas)
+// =====================================================================
+const elAviso = document.getElementById('aviso');
+let avisoHasta = 0, avisoActual = '';
+function aviso(texto, seg = 3.5) { if (avisoActual !== texto) elAviso.textContent = texto; avisoActual = texto; avisoHasta = reloj + seg; }
+const LUGARES = [
+  { x: () => posada.frente.x, z: () => posada.frente.z, r: 1.6, texto: '🚪 Posada Lunar · la entrada al interior se arma en el próximo paso' },
+  { x: () => cabana.frente.x, z: () => cabana.frente.z, r: 1.4, texto: '🏡 Una cabaña del pueblo' },
+  { x: () => SECRETO.x, z: () => SECRETO.z, r: 4, texto: '✨ Encontraste un rincón secreto: un círculo de hongos lunares', unaVez: true },
+  { x: () => RUINAS.x, z: () => RUINAS.z, r: 5, texto: '🏛️ Ruinas antiguas · más allá empieza otra región (todavía no construida)' },
+  { x: () => COLINA.x, z: () => COLINA.z, r: 4, texto: '⛰️ Cima de la colina: desde acá se ve todo el valle', unaVez: true },
+];
+const visitados = new Set();
+function revisarLugares() {
+  for (const l of LUGARES) {
+    if (Math.hypot(jugador.x - l.x(), jugador.z - l.z()) < l.r) {
+      if (l.unaVez && visitados.has(l.texto)) continue;
+      aviso(l.texto, l.unaVez ? 5 : 0.4); if (l.unaVez) visitados.add(l.texto);
+    }
+  }
+  elAviso.style.opacity = reloj < avisoHasta ? 1 : 0;
+  if (reloj >= avisoHasta) avisoActual = '';
+}
+
+// =====================================================================
+//   BUCLE
+// =====================================================================
+const etiqueta = document.getElementById('etiqueta'), elFps = document.getElementById('fps');
+const vTmp = new THREE.Vector3();
+let reloj = 0, ultimo = performance.now(), cuadros = 0, tFps = 0;
+function actualizarEfectos(dt) {
+  viento.value = reloj;
+  for (const c of copas) c.malla.rotation.z = Math.sin(reloj * 0.8 + c.fase) * 0.006;
+  if (posada.cartel) posada.cartel.rotation.z = Math.sin(reloj * 1.1) * 0.06;
+  texAgua.offset.y = -reloj * 0.05; texAgua.offset.x = Math.sin(reloj * 0.2) * 0.01;
+  for (const casa of [posada, cabana]) for (const s of casa.humo) {
+    s.userData.t = (s.userData.t + dt * 0.12) % 1; const t = s.userData.t;
+    s.position.copy(casa.salidaHumo).add(vTmp.set(Math.sin(t * 5 + reloj * 0.3) * 0.3 * t, t * 3.2, t * 0.6));
+    s.scale.setScalar(0.5 + t * 1.6); s.material.opacity = Math.sin(t * Math.PI) * 0.35;
+  }
+  // hojas que caen alrededor de la personaje
+  const ph = hojasCayendo.geometry.attributes.position;
+  for (let i = 0; i < ph.count; i++) {
+    let x = ph.getX(i), y = ph.getY(i), z = ph.getZ(i);
+    y -= dt * (0.5 + (i % 5) * 0.08); x += Math.sin(reloj * 1.3 + i) * dt * 0.4; z += Math.cos(reloj * 0.9 + i * 1.7) * dt * 0.3;
+    if (y < alturaTerreno(x, z) || Math.abs(x - jugador.x) > 22 || Math.abs(z - jugador.z) > 22) {
+      x = jugador.x + entre(-20, 20); z = jugador.z + entre(-20, 20); y = alturaTerreno(x, z) + entre(4, 9);
+    }
+    ph.setXYZ(i, x, y, z);
+  }
+  ph.needsUpdate = true;
+  if (luciernagas.material.opacity > 0.01) {
+    const pl = luciernagas.geometry.attributes.position;
+    for (let i = 0; i < pl.count; i++) {
+      let x = pl.getX(i), z = pl.getZ(i);
+      x += Math.sin(reloj * 0.6 + i * 2.1) * dt * 0.5; z += Math.cos(reloj * 0.5 + i * 1.3) * dt * 0.5;
+      if (Math.abs(x - jugador.x) > 18 || Math.abs(z - jugador.z) > 18) { x = jugador.x + entre(-16, 16); z = jugador.z + entre(-16, 16); }
+      pl.setXYZ(i, x, alturaTerreno(x, z) + 0.6 + Math.sin(reloj * 1.5 + i) * 0.4 + (i % 4) * 0.3, z);
+    }
+    pl.needsUpdate = true;
+  }
+}
+function bucle() {
+  const ahora = performance.now(), dt = Math.min(0.05, (ahora - ultimo) / 1000); ultimo = ahora; reloj += dt;
+  if (relojCorre) hora = (hora + dt / 10) % 24;                 // un día completo dura 4 minutos
+  const entrada = leerEntrada();
+  moverJugador(dt, entrada);
+  personaje.animar(dt, jugador.velocidad, entrada.correr);
+  moverCamara(dt);
+  aplicarHora();
+  const d = sol.userData.dir;
+  sol.position.set(jugador.x + d.x * 50, jugador.y + d.y * 50, jugador.z + d.z * 50); sol.target.position.set(jugador.x, jugador.y, jugador.z);
+  cielo.position.copy(camara.position); estrellas.position.copy(camara.position); luna.position.add(camara.position);
+  actualizarEfectos(dt);
+  revisarLugares();
+  renderer.render(escena, camara);
+  // nombre arriba de la cabeza
+  vTmp.set(jugador.x, jugador.y + personaje.alto + 0.2, jugador.z).project(camara);
+  etiqueta.style.left = ((vTmp.x + 1) / 2 * innerWidth) + 'px'; etiqueta.style.top = ((1 - vTmp.y) / 2 * innerHeight) + 'px';
+  etiqueta.style.display = vTmp.z < 1 ? '' : 'none';
+  cuadros++; tFps += dt; if (tFps > 1) { elFps.textContent = `${Math.round(cuadros / tFps)} cuadros/s`; cuadros = 0; tFps = 0; }
+  requestAnimationFrame(bucle);
+}
+aplicarCalidad();
+camaraYaw = 0;
+document.getElementById('cargando').remove();
+window.mundo3d = { jugador, colisiones, alturaTerreno, alturaSuelo, sePuedePisar, posada, camara: () => ({ yaw: camaraYaw, pitch: camaraPitch, dist: distanciaActual }),
+  setCamara: (y, p, z) => { camaraYaw = y; camaraPitch = p; zoom = z; }, setHora: (h) => { hora = h; }, renderer, teclas,
+  // para pruebas: dibuja un cuadro y devuelve la imagen
+  foto: (esc = 0.6) => { renderer.render(escena, camara); const c = document.createElement('canvas'); c.width = innerWidth * esc; c.height = innerHeight * esc;
+    c.getContext('2d').drawImage(lienzo, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.85); } };
+requestAnimationFrame(bucle);
+</script>
+</body>
+</html>
