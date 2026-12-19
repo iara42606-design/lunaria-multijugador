@@ -20,10 +20,36 @@ function limpiarNombre(valor) {
     .replace(/\s+/g, ' ').trim().slice(0, LARGO_NOMBRE);
 }
 
-// catalogo: public/armeria-catalogo.json · misiones: { id: { animales } } · entorno: 'normal' o 'prueba'
-// ropa: public/boutique-catalogo.json (opcional)
-function crearProgreso({ base, catalogo, ropa = { articulos: [] }, misiones, entorno = 'normal', ahora = () => Date.now() }) {
+// NIVEL: lo calcula SIEMPRE el servidor a partir de la experiencia (nunca se acepta un nivel del navegador).
+// Para pasar del nivel n al n+1 hacen falta xpPorNivel × n puntos.
+function calcularNivel(experiencia, reglas = {}) {
+  const base = Number.isInteger(reglas.xpPorNivel) && reglas.xpPorNivel > 0 ? reglas.xpPorNivel : 100;
+  const maximo = Number.isInteger(reglas.maximo) && reglas.maximo > 1 ? reglas.maximo : 30;
+  const total = (n) => base * n * (n - 1) / 2;          // experiencia acumulada para llegar al nivel n
+  const xp = Math.max(0, Math.floor(Number(experiencia) || 0));
+  let nivel = 1;
+  while (nivel < maximo && xp >= total(nivel + 1)) nivel++;
+  const enNivel = xp - total(nivel);
+  return { nivel, xpEnNivel: enNivel, xpParaSiguiente: nivel >= maximo ? 0 : base * nivel, maximo: nivel >= maximo };
+}
+const PARTIDA_POR_DEFECTO = {
+  niveles: { xpPorNivel: 100, maximo: 30 },
+  zonas: { plaza: { nombre: 'La plaza', segura: true, inicial: true } },
+  misiones: {}, combate: { minimoMs: 5000, venceMs: 30 * 60_000 },
+};
+const leerJson = (texto, siNo) => { try { const v = JSON.parse(texto); return v == null ? siNo : v; } catch (e) { return siNo; } };
+
+// catalogo: public/armeria-catalogo.json · misiones: { id: { animales, escena } } · entorno: 'normal' o 'prueba'
+// ropa: public/boutique-catalogo.json (opcional) · partida: public/partida.json (niveles, zonas, objetivos, combate)
+function crearProgreso({ base, catalogo, ropa = { articulos: [] }, misiones, partida = PARTIDA_POR_DEFECTO, entorno = 'normal', ahora = () => Date.now(),
+  nuevoId = () => require('crypto').randomBytes(12).toString('hex') }) {
   if (!['normal', 'prueba'].includes(entorno)) throw new Error('entorno inválido');
+  // PARTIDA: zonas (las seguras sirven de punto de regreso), objetivos de cada misión y reglas de las peleas
+  const ZONAS = partida.zonas || PARTIDA_POR_DEFECTO.zonas;
+  const ZONA_INICIAL = Object.keys(ZONAS).find(z => ZONAS[z].inicial) || 'plaza';
+  const OBJETIVOS = Object.fromEntries(Object.entries(partida.misiones || {}).map(([id, m]) => [id, (m.objetivos || []).map(o => o.id)]));
+  const COMBATE = Object.assign({}, PARTIDA_POR_DEFECTO.combate, partida.combate || {});
+  const nivelDe = (xp) => calcularNivel(xp, partida.niveles);
   const ARTICULOS = new Map(catalogo.articulos.map(a => [a.id, a]));
   // BOUTIQUE: prendas sueltas y conjuntos. Una prenda solo se vende si ya se puede usar
   // (tiene al menos una adaptación de personaje lista, propia o como parte de un conjunto).
@@ -67,8 +93,13 @@ function crearProgreso({ base, catalogo, ropa = { articulos: [] }, misiones, ent
     const mis = (await tx.query(`select mision, veces, animales from misiones where usuario_id = $1 and entorno = $2`, [uid, entorno])).rows;
     let equipada = {};
     try { equipada = JSON.parse(f.ropa || '{}') || {}; } catch (e) { equipada = {}; }
+    const niv = nivelDe(entero(f.experiencia));
+    const zonas = leerJson(f.zonas, [ZONA_INICIAL]).filter(z => ZONAS[z]);
+    const punto = ZONAS[f.punto_seguro] && ZONAS[f.punto_seguro].segura ? f.punto_seguro : ZONA_INICIAL;
     return {
-      entorno, nombre: f.nombre, conjunto: entero(f.conjunto), mascota: f.mascota, nivel: entero(f.nivel),
+      entorno, nombre: f.nombre, conjunto: entero(f.conjunto), mascota: f.mascota,
+      nivel: niv.nivel, xpEnNivel: niv.xpEnNivel, xpParaSiguiente: niv.xpParaSiguiente, nivelMaximo: niv.maximo,
+      zonas: zonas.length ? zonas : [ZONA_INICIAL], puntoSeguro: punto, objetivos: leerJson(f.objetivos, {}),
       experiencia: entero(f.experiencia), monedas: entero(f.monedas), balas: entero(f.balas), arma: f.arma,
       version: entero(f.version), bonoPrueba: entero(f.bono_prueba),
       armas: inv.filter(i => i.tipo === 'arma').map(i => ARTICULOS.get(i.articulo)?.arma).filter(Boolean),
@@ -183,8 +214,11 @@ function crearProgreso({ base, catalogo, ropa = { articulos: [] }, misiones, ent
       return { ...resultado, progreso: await leer(tx, uid) };
     }),
 
-    // Recompensa de misión: monto del catálogo (nunca del navegador), una sola vez por pedido
-    recompensa: (uid, opId, misionId) => base.transaccion(async (tx) => {
+    // Recompensa de misión: monto del catálogo (nunca del navegador), una sola vez por pedido y por pelea.
+    // La pelea ("encuentro") la abrió el servidor: tiene que estar abierta, ser de esta cuenta y de esta misión,
+    // y haber durado lo mínimo para poder ganarla. Si la pelea se cortó, ese encuentro ya no paga.
+    // La experiencia y el NIVEL los calcula el servidor; la subida de nivel queda guardada en la misma transacción.
+    recompensa: (uid, opId, misionId, encuentroId) => base.transaccion(async (tx) => {
       if (typeof opId !== 'string' || !OP_ID.test(opId)) return { ok: false, error: 'Pedido inválido.' };
       const m = typeof misionId === 'string' && Object.prototype.hasOwnProperty.call(misiones, misionId) ? misiones[misionId] : null;
       if (!m) return { ok: false, error: 'Esa misión no existe.' };
@@ -192,19 +226,86 @@ function crearProgreso({ base, catalogo, ropa = { articulos: [] }, misiones, ent
       const previa = await operacionPrevia(tx, uid, opId);
       if (previa) return { ...previa, repetida: true, progreso: await leer(tx, uid) };
       const t = ahora();
+      const enc = typeof encuentroId === 'string' && OP_ID.test(encuentroId)
+        ? (await tx.query(`select * from encuentros where usuario_id = $1 and entorno = $2 and id = $3`, [uid, entorno, encuentroId])).rows[0] : null;
+      if (!enc || enc.mision !== misionId)
+        return { ok: false, motivo: 'sin-pelea', error: 'Esta pelea no quedó registrada en el servidor: no se puede cobrar.', progreso: await leer(tx, uid) };
+      if (enc.resultado !== 'abierto')
+        return { ok: false, motivo: 'pelea-cerrada', error: enc.resultado === 'ganado' ? 'Esta pelea ya se cobró.' : 'Esta pelea se interrumpió: no da recompensa.', progreso: await leer(tx, uid) };
+      if (t - entero(enc.empezado) < COMBATE.minimoMs)
+        return { ok: false, motivo: 'muy-rapido', error: 'Esa victoria fue demasiado rápida para ser válida.', progreso: await leer(tx, uid) };
+      if (t - entero(enc.empezado) > COMBATE.venceMs)
+        return { ok: false, motivo: 'pelea-vencida', error: 'Esa pelea quedó abierta demasiado tiempo.', progreso: await leer(tx, uid) };
       if (t - entero(fila.ultima_recompensa) < RECOMPENSA_MINIMO_MS)
         return { ok: false, motivo: 'espera', error: 'Hay que esperar un poco entre victorias para cobrar.', progreso: await leer(tx, uid) };
+      const antes = nivelDe(entero(fila.experiencia)), despues = nivelDe(entero(fila.experiencia) + EXPERIENCIA);
       await tx.query(
-        `update jugadores set monedas = monedas + $3, experiencia = experiencia + $4, ultima_recompensa = $5, version = version + 1, actualizado = $5
-         where usuario_id = $1 and entorno = $2`, [uid, entorno, RECOMPENSA, EXPERIENCIA, t]);
+        `update jugadores set monedas = monedas + $3, experiencia = experiencia + $4, nivel = $6, ultima_recompensa = $5, version = version + 1, actualizado = $5
+         where usuario_id = $1 and entorno = $2`, [uid, entorno, RECOMPENSA, EXPERIENCIA, t, despues.nivel]);
+      await tx.query(`update encuentros set resultado = 'ganado', terminado = $4 where usuario_id = $1 and entorno = $2 and id = $3`, [uid, entorno, enc.id, t]);
       const animales = numero(m.animales);
       const sube = await tx.query(`update misiones set veces = veces + 1, animales = animales + $4 where usuario_id = $1 and entorno = $2 and mision = $3`,
         [uid, entorno, misionId, animales]);
       if (sube.cambios === 0)
         await tx.query(`insert into misiones (usuario_id, entorno, mision, veces, animales) values ($1, $2, $3, 1, $4)`, [uid, entorno, misionId, animales]);
-      const resultado = { ok: true, monedas: RECOMPENSA, experiencia: EXPERIENCIA, animales };
+      // misión completa: los objetivos parciales vuelven a empezar para la próxima vez
+      const objetivos = leerJson(fila.objetivos, {}); objetivos[misionId] = [];
+      await tx.query(`update jugadores set objetivos = $3 where usuario_id = $1 and entorno = $2`, [uid, entorno, JSON.stringify(objetivos)]);
+      const resultado = { ok: true, monedas: RECOMPENSA, experiencia: EXPERIENCIA, animales, nivel: despues.nivel, subioNivel: despues.nivel > antes.nivel };
       await anotar(tx, uid, opId, 'recompensa', misionId, resultado);
       return { ...resultado, progreso: await leer(tx, uid) };
+    }),
+
+    // Empieza una pelea: el servidor abre un "encuentro" nuevo (repetir el pedido devuelve el mismo).
+    // Puede haber varios abiertos a la vez (la misma cuenta en dos dispositivos); se cierran los muy viejos.
+    empezarEncuentro: (uid, opId, misionId) => base.transaccion(async (tx) => {
+      if (typeof opId !== 'string' || !OP_ID.test(opId)) return { ok: false, error: 'Pedido inválido.' };
+      if (typeof misionId !== 'string' || !Object.prototype.hasOwnProperty.call(misiones, misionId)) return { ok: false, error: 'Esa misión no existe.' };
+      await asegurar(tx, uid);
+      const previa = await operacionPrevia(tx, uid, opId);
+      if (previa) return { ...previa, repetida: true };
+      const t = ahora();
+      await tx.query(`update encuentros set resultado = 'abandonado', terminado = $3 where usuario_id = $1 and entorno = $2 and resultado = 'abierto' and empezado < $4`,
+        [uid, entorno, t, t - COMBATE.venceMs]);
+      const abiertos = (await tx.query(`select id from encuentros where usuario_id = $1 and entorno = $2 and resultado = 'abierto' order by empezado desc`, [uid, entorno])).rows;
+      for (const e of abiertos.slice(3))                       // como mucho 4 peleas abiertas por cuenta
+        await tx.query(`update encuentros set resultado = 'abandonado', terminado = $4 where usuario_id = $1 and entorno = $2 and id = $3`, [uid, entorno, e.id, t]);
+      const id = 'e-' + nuevoId();
+      await tx.query(`insert into encuentros (usuario_id, entorno, id, mision, empezado, resultado) values ($1, $2, $3, $4, $5, 'abierto')`, [uid, entorno, id, misionId, t]);
+      const resultado = { ok: true, encuentro: id, mision: misionId };
+      await anotar(tx, uid, opId, 'encuentro', misionId, resultado);
+      return resultado;
+    }),
+
+    // La pelea se cortó (recargó, cerró la pestaña o se fue la conexión): ese encuentro ya no paga nada.
+    abandonarEncuentro: (uid, encuentroId) => base.transaccion(async (tx) => {
+      if (typeof encuentroId !== 'string' || !OP_ID.test(encuentroId)) return { ok: false, error: 'Pedido inválido.' };
+      await asegurar(tx, uid);
+      const r = await tx.query(`update encuentros set resultado = 'abandonado', terminado = $4 where usuario_id = $1 and entorno = $2 and id = $3 and resultado = 'abierto'`,
+        [uid, entorno, encuentroId, ahora()]);
+      return { ok: true, abandonado: r.cambios === 1 };
+    }),
+
+    // Llegó a una zona: queda desbloqueada; si es segura, pasa a ser su punto de regreso;
+    // si es donde ocurre una misión, se marca el objetivo "llegar". Se guarda enseguida (solo si cambió algo).
+    llegarA: (uid, zona) => base.transaccion(async (tx) => {
+      if (typeof zona !== 'string' || !Object.prototype.hasOwnProperty.call(ZONAS, zona)) return { ok: false, error: 'Esa zona no existe.' };
+      const { fila } = await asegurar(tx, uid);
+      const zonas = leerJson(fila.zonas, [ZONA_INICIAL]).filter(z => ZONAS[z]);
+      const objetivos = leerJson(fila.objetivos, {});
+      let cambio = false;
+      if (!zonas.includes(zona)) { zonas.push(zona); cambio = true; }
+      const punto = ZONAS[zona].segura ? zona : fila.punto_seguro;
+      if (punto !== fila.punto_seguro) cambio = true;
+      for (const [id, m] of Object.entries(misiones)) {
+        if (m.escena !== zona || !(OBJETIVOS[id] || []).includes('llegar')) continue;
+        const hechos = Array.isArray(objetivos[id]) ? objetivos[id] : [];
+        if (!hechos.includes('llegar')) { objetivos[id] = [...hechos, 'llegar']; cambio = true; }
+      }
+      if (cambio)
+        await tx.query(`update jugadores set zonas = $3, punto_seguro = $4, objetivos = $5, version = version + 1, actualizado = $6 where usuario_id = $1 and entorno = $2`,
+          [uid, entorno, JSON.stringify(zonas), punto, JSON.stringify(objetivos), ahora()]);
+      return { ok: true, cambio, progreso: await leer(tx, uid) };
     }),
 
     // Paquete de munición del mapa: cada uno se cobra una vez cada 10 minutos (el servidor decide cuántas balas)
@@ -271,4 +372,4 @@ function basePostgres(url) {
   };
 }
 
-module.exports = { crearProgreso, basePostgres, OP_ID };
+module.exports = { crearProgreso, basePostgres, calcularNivel, OP_ID };

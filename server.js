@@ -71,6 +71,8 @@ const MAX_GRUPO = MAX_JUGADORES;
 const MISIONES = {
   'bosque-zarzor': { nombre: 'Liberar el bosque de Zarzor', objetivo: 'Vencer a Zarzor y liberar a los animales que encerró', dificultad: 'Media', escena: 'bosque', animales: 3 },
 };
+// PARTIDAS: niveles, zonas seguras, objetivos de cada misión y reglas de las peleas (archivo central)
+const PARTIDA = require('./public/partida.json');
 const listaMisiones = () => Object.entries(MISIONES).map(([id, m]) => ({ id, nombre: m.nombre, objetivo: m.objetivo, dificultad: m.dificultad }));
 
 // ---------------------------------------------------------------------
@@ -87,10 +89,10 @@ let progreso = null;
 if (GUARDADO_ACTIVO) {
   const { crearProgreso, basePostgres } = require('./progreso');
   const base = basePostgres(DATABASE_URL);
-  progreso = crearProgreso({ base, catalogo: CATALOGO, ropa: BOUTIQUE, misiones: MISIONES, entorno: MODO_PRUEBA ? 'prueba' : 'normal' });
+  progreso = crearProgreso({ base, catalogo: CATALOGO, ropa: BOUTIQUE, misiones: MISIONES, partida: PARTIDA, entorno: MODO_PRUEBA ? 'prueba' : 'normal' });
   // crea las tablas si todavía no existen (no borra ni pisa nada)
   const leerSql = (archivo) => require('fs').readFileSync(path.join(__dirname, 'db', archivo), 'utf8');
-  base.ejecutar(leerSql('001_progreso.sql')).then(() => base.ejecutar(leerSql('002_ropa.sql')))
+  base.ejecutar(leerSql('001_progreso.sql')).then(() => base.ejecutar(leerSql('002_ropa.sql'))).then(() => base.ejecutar(leerSql('003_partida.sql')))
     .then(() => console.log(`Guardado permanente listo (${progreso.entorno})`))
     .catch((e) => console.error('No se pudieron preparar las tablas:', e.message));
 } else {
@@ -146,7 +148,7 @@ function conCuenta(hacer) {
       res.json(r);
     } catch (e) {
       console.error('Base de datos:', e.message);       // la transacción se deshizo: no quedó nada a medias
-      res.status(503).json({ ok: false, error: 'No se pudo guardar. No se cambió nada: probá de nuevo.' });
+      res.status(503).json({ ok: false, error: req.method === 'GET' ? 'No se pudo leer la base de datos. No se borró ni se cambió nada.' : 'No se pudo guardar. No se cambió nada: probá de nuevo.' });
     }
   };
 }
@@ -159,7 +161,10 @@ app.get('/api/progreso', conCuenta((uid) => progreso.cargar(uid)));
 app.post('/api/perfil', conCuenta((uid, b) => progreso.guardarPerfil(uid, b)));
 app.post('/api/comprar', conCuenta((uid, b) =>   // armería o boutique, según el artículo
   (typeof b.articulo === 'string' && BOUTIQUE.articulos.some(a => a.id === b.articulo) ? progreso.comprarRopa(uid, b.opId, b.articulo) : progreso.comprar(uid, b.opId, b.articulo))));
-app.post('/api/recompensa', conCuenta((uid, b) => progreso.recompensa(uid, b.opId, b.mision)));
+app.post('/api/recompensa', conCuenta((uid, b) => progreso.recompensa(uid, b.opId, b.mision, b.encuentro)));
+app.post('/api/encuentro', conCuenta((uid, b) => progreso.empezarEncuentro(uid, b.opId, b.mision)));            // empieza una pelea
+app.post('/api/encuentro/abandonar', conCuenta((uid, b) => progreso.abandonarEncuentro(uid, b.encuentro)));   // la pelea se cortó
+app.post('/api/lugar', conCuenta((uid, b) => progreso.llegarA(uid, b.zona)));                                // zona desbloqueada y punto seguro
 app.post('/api/municion', conCuenta((uid, b) => progreso.recogerMunicion(uid, b.paquete)));
 app.post('/api/balas', conCuenta((uid, b) => progreso.usarBalas(uid, b.opId, b.gastadas)));
 

@@ -1,0 +1,29 @@
+{
+  "_nota": "REGLAS CENTRALES DE LA PARTIDA. Las lee el servidor (que es quien calcula y guarda) y el juego (solo para mostrarlas). Cambiar un número acá cambia las dos cosas.",
+  "niveles": {
+    "_nota": "Para pasar del nivel n al n+1 hacen falta xpPorNivel × n puntos de experiencia (nivel 2: 100 · nivel 3: 300 en total · nivel 4: 600…).",
+    "xpPorNivel": 100,
+    "maximo": 30
+  },
+  "zonas": {
+    "plaza":   { "nombre": "La plaza",              "segura": true,  "inicial": true },
+    "posada":  { "nombre": "Posada Lunar",          "segura": true },
+    "armeria": { "nombre": "Armería Lunar",         "segura": true },
+    "bosque":  { "nombre": "El bosque de Zarzor",   "segura": false }
+  },
+  "misiones": {
+    "bosque-zarzor": {
+      "nombre": "Liberar el bosque de Zarzor",
+      "objetivos": [
+        { "id": "llegar",  "texto": "Llegar al bosque" },
+        { "id": "vencer",  "texto": "Vencer a Zarzor" },
+        { "id": "liberar", "texto": "Liberar a los 3 animales" }
+      ]
+    }
+  },
+  "combate": {
+    "_nota": "Una pelea es un 'encuentro' que abre el servidor. La recompensa se cobra una sola vez por encuentro, y solo si duró lo mínimo para poder ganarla de verdad.",
+    "minimoMs": 5000,
+    "venceMs": 1800000
+  }
+}

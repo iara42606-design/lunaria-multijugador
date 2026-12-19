@@ -310,6 +310,16 @@
   #chipGuardado { display: block; margin-top: 3px; padding: 1px 8px; border-radius: 999px; border: 1px solid #ddd0ee; background: #f5effc;
     font: inherit; font-size: 11.5px; font-weight: 800; color: #5b4685; cursor: default; white-space: nowrap; }
   #chipGuardado:empty { display: none; }
+  #btnGuardarAhora { display: block; margin-top: 3px; padding: 1px 8px; border-radius: 999px; border: 1px solid #ddd0ee; background: #fff;
+    font: inherit; font-size: 11.5px; font-weight: 800; color: #5b4685; cursor: pointer; }
+  #btnGuardarAhora[hidden] { display: none; }
+  #btnGuardarAhora:disabled { opacity: .6; cursor: default; }
+  #continuarPartida { margin-top: 8px; padding: 10px 12px; border-radius: 14px; background: #fff; border: 2px solid #e8c47a; }
+  #continuarPartida h3 { margin: 0 0 4px; font-family: "Cinzel Decorative", Georgia, serif; font-size: 16px; color: #5b4685; }
+  #resumenPartida { margin: 0 0 4px; font-size: 13.5px; font-weight: 700; line-height: 1.45; color: #4a3870; }
+  #misionesPartida { margin: 0 0 6px; padding-left: 18px; font-size: 12.5px; line-height: 1.45; color: #5b4685; }
+  #avisoPelea { margin: 0 0 6px; font-size: 12.5px; font-weight: 700; color: #9a4a12; background: #fff4e0; border-radius: 10px; padding: 6px 8px; }
+  #btnContinuar { width: 100%; margin: 4px 0 0; }
   #chipGuardado.ok { color: #23774a; border-color: #bfe8cf; background: #eefaf2; }
   #chipGuardado.error { color: #fff; background: #c2416e; border-color: #c2416e; cursor: pointer; }
   /* ---------- Armería Lunar ---------- */
@@ -574,6 +584,14 @@
         <button type="button" id="btnReintentarCarga" hidden>Reintentar</button>
         <button type="button" id="btnSalirCuenta" class="suave">Cerrar sesión</button>
       </div>
+      <!-- CONTINUAR PARTIDA: aparece cuando la cuenta ya tiene progreso guardado -->
+      <div id="continuarPartida" hidden>
+        <h3>Continuar partida</h3>
+        <p id="resumenPartida"></p>
+        <ul id="misionesPartida"></ul>
+        <p id="avisoPelea" hidden></p>
+        <button type="button" class="grande" id="btnContinuar">▶ Continuar partida</button>
+      </div>
     </div>
 
     <label for="nombre">¿Cómo se llama tu personaje?</label>
@@ -604,7 +622,7 @@
 <!-- Arriba a la izquierda: tu personaje -->
 <div id="perfil">
   <canvas id="retrato"></canvas>
-  <div><b id="hudNombre">—</b><span id="hudModo">Jugando sola</span> <span id="chipConexion"></span><span id="hudRecursos">⭐ 0 XP · 🪙 0</span><button type="button" id="chipGuardado" disabled></button></div>
+  <div><b id="hudNombre">—</b><span id="hudModo">Jugando sola</span> <span id="chipConexion"></span><span id="hudRecursos">⭐ 0 XP · 🪙 0</span><button type="button" id="chipGuardado" disabled></button><button type="button" id="btnGuardarAhora" hidden>💾 Guardar ahora</button></div>
 </div>
 
 <!-- Menú de abajo -->
@@ -1842,8 +1860,11 @@ function empezarJuego() {
   document.getElementById('inicio').style.display = 'none';
   document.body.classList.add('jugando');
   juegoIniciado = true;
+  // PARTIDA: con cuenta, aparece en su último punto seguro y puede guardar a mano (no es obligatorio)
+  btnGuardarAhora.hidden = !conCuenta();
   if (opciones.musica) musica.iniciar();   // la música empieza al tocar "Jugar" (nunca se duplica)
   mostrarAviso(`¡Hola, ${nombre}! Llevás: ${ARMAS[jugador.arma] ? ARMAS[jugador.arma].nombre : 'Espada Lunar'}`);
+  if (conCuenta()) irAPuntoSeguro(cuenta.progreso.puntoSeguro);
 }
 document.getElementById('entrar').onclick = empezarJuego;
 document.getElementById('nombre').addEventListener('keydown', (e) => { if (e.key === 'Enter') empezarJuego(); });
@@ -2011,6 +2032,7 @@ function reiniciarCombate() {
   mascota.x = jugador.x - 34; mascota.y = jugador.y + 10;
   ocultarResultado();
   actualizarBarras();
+  peleaEmpezada();                                   // con cuenta: el servidor abre la pelea (y cierra la anterior si no se ganó)
 }
 
 // --- Luna ataca con el arma equipada ---
@@ -2183,6 +2205,7 @@ function ganar() {
 
 function perder() {
   combate.estado = 'perdido'; combate.fin = tiempo;
+  abandonarPelea();                                   // perdió: esa pelea no paga nada
   jugador.congelado = true;
   mostrarResultado('derrota');
 }
@@ -2451,7 +2474,8 @@ function actualizarBarras() {
   document.getElementById('vidaZarzorTxt').textContent = `${zarzor.vida} / ${maxZ}`;
 }
 function actualizarRecursos() {
-  document.getElementById('hudRecursos').textContent = `⭐ ${jugador.experiencia} XP · 🪙 ${jugador.monedas}`;
+  const n = datosNivel();
+  document.getElementById('hudRecursos').textContent = `Nv ${n.nivel} · ⭐ ${n.xpParaSiguiente ? n.xpEnNivel + '/' + n.xpParaSiguiente : n.xpEnNivel} · 🪙 ${jugador.monedas}`;
 }
 
 const panelResultado = document.getElementById('panelResultado');
@@ -5237,13 +5261,22 @@ const perfilActual = () => ({
 });
 
 // ---------- Recompensa, munición del mapa y balas usadas ----------
-function cobrarRecompensa(mision, opId = idDeCompra('r')) {
-  guardarEnServidor('recompensa', { mision, opId })
+// La recompensa va atada a la pelea que abrió el servidor (pelea.id). Si se reintenta, mismo id: nunca paga dos veces.
+function cobrarRecompensa(mision, opId = idDeCompra('r'), promesa = pelea.promesa) {
+  pelea.cobrando = true;
+  (promesa || Promise.resolve(null))
+    .then((encuentro) => guardarEnServidor('recompensa', { mision, opId, encuentro }))
     .then((r) => {
       if (r.progreso) aplicarProgreso(r.progreso);
-      if (!r.ok) mostrarAviso(r.error || 'Esta vez no se sumó la recompensa.');
+      if (r.ok || r.repetida) { pelea.cobrada = true; olvidarPelea(); }
+      if (!r.ok && !r.repetida) mostrarAviso(r.error || 'Esta vez no se sumó la recompensa.');
+      if (r.subioNivel) {
+        mostrarAviso(`🎉 ¡Subiste al nivel ${r.nivel}! (guardado)`);
+        efectos.push({ tipo: 'texto', x: jugador.x, y: jugador.y - ALTO_PERSONAJE - 46, texto: `¡Nivel ${r.nivel}!`, color: '#ffe08a', t: 0, dur: 1.6 });
+        sonido.tocar('victoria');
+      }
     })
-    .catch(() => estadoGuardado('error', () => cobrarRecompensa(mision, opId)));   // mismo id: nunca paga dos veces
+    .catch(() => estadoGuardado('error', () => cobrarRecompensa(mision, opId, promesa)));
 }
 function recogerMunicionGuardada(i) {
   guardarEnServidor('municion', { paquete: i })
@@ -5254,13 +5287,23 @@ function recogerMunicionGuardada(i) {
     })
     .catch(() => estadoGuardado('error', () => recogerMunicionGuardada(i)));
 }
-// Cada 1,5 s: guarda el perfil si cambió y avisa las balas usadas (no hace falta cerrar la pestaña)
+// Cada 1,5 s: guarda el perfil si cambió y avisa las balas usadas (no hace falta cerrar la pestaña).
+// No escribe nada si no cambió nada. Las compras, recompensas y subidas de nivel NO esperan a esto: van al instante.
 async function guardarAutomatico() {
   if (!conCuenta() || cuenta.autoEnCurso || Date.now() < cuenta.esperarHasta) return;
+  try { await guardarPendientes(); }
+  catch (e) {
+    cuenta.esperarHasta = Date.now() + 10_000;               // si la base falla, reintenta solo cada 10 s
+    estadoGuardado('error', guardarAutomatico);
+  }
+}
+// Manda lo que falte (balas usadas, perfil, zona). Si algo falla, avisa con un error.
+async function guardarPendientes() {
   const perfil = perfilActual(), clave = JSON.stringify(perfil);
-  if (clave === cuenta.perfilGuardado && !cuenta.disparos && !cuenta.opBalas) return;
+  if (clave === cuenta.perfilGuardado && !cuenta.disparos && !cuenta.opBalas && !partida.zonaPendiente) return;
   cuenta.autoEnCurso = true;
   try {
+    if (partida.zonaPendiente) await reportarLugar(partida.zonaPendiente, true);
     if (cuenta.disparos > 0 || cuenta.opBalas) {
       if (!cuenta.opBalas) cuenta.opBalas = { opId: idDeCompra('b'), gastadas: cuenta.disparos };
       const op = cuenta.opBalas;
@@ -5273,13 +5316,176 @@ async function guardarAutomatico() {
       cuenta.perfilGuardado = clave;
       if (r.progreso) aplicarProgreso(r.progreso);
     }
-  } catch (e) {
-    cuenta.esperarHasta = Date.now() + 10_000;               // si la base falla, reintenta solo cada 10 s
-    estadoGuardado('error', guardarAutomatico);
   } finally { cuenta.autoEnCurso = false; }
 }
 setInterval(guardarAutomatico, 1500);
 document.addEventListener('visibilitychange', () => { if (document.hidden) guardarAutomatico(); });
+
+/* =====================================================================
+   ARCHIVO FUTURO: js/partida.js
+   PARTIDAS GUARDADAS: nivel, zonas, último punto seguro, peleas y "Continuar partida".
+   - Todo lo calcula y lo guarda el servidor (public/partida.json tiene las reglas).
+   - Una pelea es un "encuentro" que abre el servidor: la recompensa se cobra una vez por encuentro.
+     Si la pelea se corta (recarga, pestaña cerrada, conexión), ese encuentro se abandona: no paga,
+     las balas ya gastadas no vuelven, y al volver empezás en tu punto seguro con la pelea de cero.
+   - La vida de Zarzor nunca se guarda.
+   ===================================================================== */
+const reglasPartida = { datos: null };
+const partida = { ultimaEscena: null, zonaPendiente: null, peleaInterrumpida: false, nueva: false };
+let pelea = { id: null, promesa: null, cobrando: false, cobrada: false };
+fetch('partida.json', { cache: 'no-store' }).then(r => (r.ok ? r.json() : null))
+  .then((d) => { if (d) { reglasPartida.datos = d; actualizarRecursos(); pintarContinuar(); } }).catch(() => {});
+const zonaInfo = (z) => (reglasPartida.datos && reglasPartida.datos.zonas[z]) || null;
+const nombreZona = (z) => (zonaInfo(z) ? zonaInfo(z).nombre : z);
+// Sin cuenta se muestra igual (calculado acá, con las mismas reglas), pero no se guarda
+function nivelLocal(xp) {
+  const N = (reglasPartida.datos && reglasPartida.datos.niveles) || { xpPorNivel: 100, maximo: 30 };
+  const total = (n) => N.xpPorNivel * n * (n - 1) / 2;
+  let nivel = 1; while (nivel < N.maximo && xp >= total(nivel + 1)) nivel++;
+  return { nivel, xpEnNivel: xp - total(nivel), xpParaSiguiente: nivel >= N.maximo ? 0 : N.xpPorNivel * nivel };
+}
+function datosNivel() {
+  const p = cuenta.progreso;
+  return p && Number.isInteger(p.nivel) ? p : nivelLocal(jugador.experiencia);
+}
+const guardarIdPelea = (id) => { try { id ? sessionStorage.setItem('lunaria-pelea', id) : sessionStorage.removeItem('lunaria-pelea'); } catch (e) {} };
+const idPeleaGuardado = () => { try { return sessionStorage.getItem('lunaria-pelea'); } catch (e) { return null; } };
+const esperar = (ms) => new Promise(r => setTimeout(r, ms));
+
+// ---------- Peleas ----------
+function abrirEncuentro() {
+  if (!conCuenta()) return;
+  const opId = idDeCompra('e'), esta = { id: null, promesa: null, cobrando: false, cobrada: false };
+  esta.promesa = (async () => {
+    for (let i = 0; i < 3; i++) {                            // mismo id en cada intento: nunca abre dos
+      try {
+        const r = await api('encuentro', { opId, mision: 'bosque-zarzor' });
+        if (!r.ok) return null;
+        esta.id = r.encuentro;
+        if (pelea === esta) guardarIdPelea(r.encuentro);
+        return r.encuentro;
+      } catch (e) { if (e.estado === 401) return null; await esperar(1500 * (i + 1)); }
+    }
+    return null;
+  })();
+  pelea = esta;
+}
+// Se fue del bosque, perdió o empezó otra: esa pelea ya no paga nada (si no se ganó)
+function abandonarPelea() {
+  const vieja = pelea;
+  pelea = { id: null, promesa: null, cobrando: false, cobrada: false };
+  if (!vieja.promesa || vieja.cobrando || vieja.cobrada) return;
+  vieja.promesa.then((id) => {
+    if (!id) return;
+    return api('encuentro/abandonar', { encuentro: id }).then(() => { if (idPeleaGuardado() === id) guardarIdPelea(null); });
+  }).catch(() => {});                                         // si falla, se abandona al volver a cargar
+}
+function olvidarPelea() { guardarIdPelea(null); }
+function peleaEmpezada() {                                    // lo llama reiniciarCombate()
+  abandonarPelea();
+  setTimeout(() => { if (escena === 'bosque' && combate.estado === 'peleando' && !modoPrueba.activo) abrirEncuentro(); }, 0);
+}
+
+// ---------- Zonas y punto seguro (se guardan al llegar, solo si cambia algo) ----------
+async function reportarLugar(zona, lanzarError = false) {
+  if (!conCuenta() || !zona) return;
+  const p = cuenta.progreso, info = zonaInfo(zona);
+  if (reglasPartida.datos && !info) return;                  // escena que no es una zona (no debería pasar)
+  const falta = !p.zonas || !p.zonas.includes(zona) || (info && info.segura && p.puntoSeguro !== zona) ||
+    (zona === 'bosque' && !((p.objetivos || {})['bosque-zarzor'] || []).includes('llegar'));
+  if (!falta) { if (partida.zonaPendiente === zona) partida.zonaPendiente = null; return; }
+  try {
+    const r = await guardarEnServidor('lugar', { zona });
+    if (partida.zonaPendiente === zona) partida.zonaPendiente = null;
+    if (r.progreso) aplicarProgreso(r.progreso);
+  } catch (e) {
+    partida.zonaPendiente = zona;                             // se reintenta con el guardado automático
+    if (lanzarError) throw e;
+    estadoGuardado('error', guardarAutomatico);
+  }
+}
+setInterval(() => {
+  if (!juegoIniciado || escena === partida.ultimaEscena) return;
+  const antes = partida.ultimaEscena;
+  partida.ultimaEscena = escena;
+  if (antes === 'bosque') abandonarPelea();
+  reportarLugar(escena);
+}, 300);
+// Al iniciar: aparece en su último punto seguro
+function irAPuntoSeguro(zona) {
+  if (zona === 'posada') entrarAPosada();
+  else if (zona === 'armeria') entrarAArmeria();
+  if (zona && zona !== 'plaza') setTimeout(() => mostrarAviso(`📍 Continuás en: ${nombreZona(zona)} (tu último punto seguro)`), 50);
+}
+
+// ---------- Si se cerró la página en plena pelea ----------
+// Se avisa al servidor (con "keepalive", llega aunque la página se cierre) las balas usadas y que la pelea se cortó.
+addEventListener('pagehide', () => {
+  if (!conCuenta() || !cuenta.sesion) return;
+  const enviar = (ruta, cuerpo) => { try { fetch('/api/' + ruta, { method: 'POST', keepalive: true,
+    headers: { Authorization: 'Bearer ' + cuenta.sesion.access_token, 'Content-Type': 'application/json' }, body: JSON.stringify(cuerpo) }); } catch (e) {} };
+  if (cuenta.disparos > 0 && !cuenta.opBalas) { cuenta.opBalas = { opId: idDeCompra('b'), gastadas: cuenta.disparos }; }
+  if (cuenta.opBalas) enviar('balas', cuenta.opBalas);
+  if (pelea.id && !pelea.cobrando && !pelea.cobrada) enviar('encuentro/abandonar', { encuentro: pelea.id });
+});
+// Al cargar: si la pestaña quedó con una pelea abierta, esa pelea ya no existe → se abandona
+async function revisarPeleaInterrumpida() {
+  const id = idPeleaGuardado();
+  if (!id) return;
+  partida.peleaInterrumpida = true;
+  try { await api('encuentro/abandonar', { encuentro: id }); guardarIdPelea(null); } catch (e) {}
+}
+
+// ---------- Otra sesión de la misma cuenta (otro dispositivo): cada 30 s se trae lo último confirmado ----------
+setInterval(async () => {
+  if (!conCuenta() || cuenta.pendientes || cuenta.autoEnCurso || cuenta.disparos || document.hidden) return;
+  try { const r = await api('progreso'); if (r.ok && r.progreso && !cuenta.pendientes) aplicarProgreso(r.progreso); } catch (e) {}
+}, 30_000);
+
+// ---------- Guardar ahora (respaldo: las compras y recompensas ya se guardan solas) ----------
+const btnGuardarAhora = document.getElementById('btnGuardarAhora');
+btnGuardarAhora.onclick = async () => {
+  if (!conCuenta()) { mostrarAviso('Sin cuenta no se guarda: iniciá sesión en la pantalla de inicio.'); return; }
+  btnGuardarAhora.disabled = true; btnGuardarAhora.textContent = 'Guardando…';
+  try {
+    for (let i = 0; i < 40 && cuenta.autoEnCurso; i++) await esperar(100);
+    cuenta.perfilGuardado = null;                            // fuerza a escribir el perfil (y comprobar la base)
+    if (!partida.zonaPendiente && cuenta.progreso.puntoSeguro !== escena && zonaInfo(escena) && zonaInfo(escena).segura) partida.zonaPendiente = escena;
+    await guardarPendientes();
+    cuenta.esperarHasta = 0;
+    estadoGuardado('ok'); mostrarAviso('✓ Guardado: el servidor confirmó tu progreso');
+  } catch (e) {
+    estadoGuardado('error', () => btnGuardarAhora.click());
+    mostrarAviso('No se pudo guardar ahora (' + e.message + '). Lo ya confirmado sigue guardado.');
+  } finally { btnGuardarAhora.disabled = false; btnGuardarAhora.textContent = '💾 Guardar ahora'; }
+};
+
+// ---------- "Continuar partida" en la pantalla de inicio ----------
+function pintarContinuar() {
+  const caja = document.getElementById('continuarPartida');
+  const p = cuenta.progreso;
+  if (!p || cuenta.estado !== 'lista' || partida.nueva) { caja.hidden = true; return; }
+  const n = datosNivel();
+  document.getElementById('resumenPartida').textContent =
+    `${p.nombre || 'Tu personaje'} · Nivel ${n.nivel}` + (n.xpParaSiguiente ? ` (⭐ ${n.xpEnNivel}/${n.xpParaSiguiente} para el ${n.nivel + 1})` : ' (nivel máximo)') +
+    ` · 🪙 ${p.monedas} · 🔫 ${p.balas} balas · Última zona segura: ${nombreZona(p.puntoSeguro)}`;
+  const lista = document.getElementById('misionesPartida'); lista.textContent = '';
+  const misiones = reglasPartida.datos ? reglasPartida.datos.misiones : {};
+  for (const [id, m] of Object.entries(misiones)) {
+    const hecha = (p.misiones && p.misiones[id]) || { veces: 0 };
+    const parciales = ((p.objetivos || {})[id] || []);
+    const li = crear('li', null, `${m.nombre}: ` + (hecha.veces ? `completada ${hecha.veces} ${hecha.veces === 1 ? 'vez' : 'veces'}` : 'sin completar'));
+    if (parciales.length) li.append(' · en curso: ' + m.objetivos.filter(o => parciales.includes(o.id)).map(o => '✓ ' + o.texto).join(', '));
+    lista.appendChild(li);
+  }
+  const zonas = (p.zonas || []).map(nombreZona);
+  lista.appendChild(crear('li', null, `Zonas desbloqueadas: ${zonas.join(', ')}`));
+  const aviso = document.getElementById('avisoPelea');
+  aviso.hidden = !partida.peleaInterrumpida;
+  aviso.textContent = partida.peleaInterrumpida ? '⚠️ Tu última pelea se cortó. Volvés a tu punto seguro y la pelea empieza de nuevo: las balas usadas no se devuelven y esa pelea no da recompensa.' : '';
+  caja.hidden = false;
+}
+document.getElementById('btnContinuar').onclick = () => empezarJuego();
 
 // ---------- Pantalla de inicio: iniciar sesión, crear cuenta, cargar ----------
 const formCuenta = document.getElementById('formCuenta');
@@ -5315,12 +5521,15 @@ async function cargarProgreso() {
     // cuenta nueva: se queda con lo que elegiste en esta pantalla (y se guarda enseguida)
     aplicarProgreso(r.progreso, !r.nueva);
     cuenta.perfilGuardado = r.nueva ? null : JSON.stringify(perfilActual());
+    partida.nueva = !!r.nueva;
+    await revisarPeleaInterrumpida();                    // ¿esta pestaña se cerró en plena pelea?
     cuenta.estado = 'lista';
     bloquearJugar(false); mostrarAccionesCuenta(true, false);
     const correo = cuenta.sesion && cuenta.sesion.user ? cuenta.sesion.user.email : '';
     textoCuenta(`✓ Progreso cargado${correo ? ' · ' + correo : ''}${r.nueva ? ' · cuenta nueva' : ''}` +
       (r.progreso.entorno === 'prueba' ? ' · MODO PRUEBA (monedas de desarrollo, separadas de tu cuenta normal)' : ''));
     estadoGuardado('ok');
+    pintarContinuar();
   } catch (e) {
     // NO se reemplaza nada con datos vacíos: se queda esperando a que reintentes
     if (e.estado === 401) {                                // la sesión venció: hay que volver a iniciar sesión

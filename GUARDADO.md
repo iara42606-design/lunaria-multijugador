@@ -20,7 +20,11 @@ Ahora el progreso es de tu **cuenta**, no de la conexión ni de la sala:
 |---|---|
 | Nombre, personaje (ropa), mascota, arma equipada | `jugadores` |
 | Experiencia, monedas, balas (munición) | `jugadores` |
-| Nivel | `jugadores.nivel`. Todavía no hay sistema de niveles en el juego: queda en 1 hasta que exista. |
+| Nivel y progreso hacia el siguiente | Lo **calcula el servidor** a partir de la experiencia (reglas en `public/partida.json`) y queda en `jugadores.nivel` en la misma transacción de la recompensa. |
+| Zonas desbloqueadas y último punto seguro | `jugadores.zonas` y `jugadores.punto_seguro`. Se guardan al llegar a una zona. Puntos seguros: la plaza, la Posada y la Armería (el bosque no). |
+| Objetivos parciales de cada misión | `jugadores.objetivos` (por ejemplo "Llegar al bosque"). Al completar la misión vuelven a empezar. |
+| Ropa comprada y ropa puesta | `inventario` (tipo `ropa`) y `jugadores.ropa` |
+| Peleas ("encuentros") | `encuentros`. Cada pelea la abre el servidor y paga **una sola vez**. Si se corta, queda abandonada y no paga. |
 | Armas compradas (y, cuando existan, escudos, ropa y objetos) | `inventario` |
 | Misiones completadas y animales rescatados | `misiones` |
 | Cada compra o recompensa ya cobrada (contra duplicados) | `operaciones` |
@@ -29,9 +33,10 @@ Ahora el progreso es de tu **cuenta**, no de la conexión ni de la sala:
 
 | Archivo | Para qué |
 |---|---|
-| `server.js` | Verifica la sesión con Supabase y expone `/api/progreso`, `/api/comprar`, `/api/recompensa`, `/api/municion`, `/api/balas` y `/api/perfil`. |
+| `server.js` | Verifica la sesión con Supabase y expone `/api/progreso`, `/api/comprar`, `/api/recompensa`, `/api/encuentro`, `/api/encuentro/abandonar`, `/api/lugar`, `/api/municion`, `/api/balas` y `/api/perfil`. |
 | `progreso.js` | Todas las operaciones de la base de datos (transacciones, duplicados, saldo inicial). |
-| `db/001_progreso.sql` | El esquema de la base de datos. El servidor lo corre solo al arrancar. |
+| `db/001_progreso.sql`, `002_ropa.sql`, `003_partida.sql` | El esquema de la base de datos. El servidor los corre solos al arrancar, en orden; **nunca borran datos**. |
+| `public/partida.json` | Reglas de la partida: experiencia por nivel, zonas, puntos seguros, objetivos y duración mínima de una pelea. |
 | `package.json` | Se agregó la biblioteca `pg` (para conectarse a PostgreSQL). |
 | `public/index.html` | Inicio de sesión, "Cargando progreso…", "Guardando…", "Progreso guardado", "No se pudo guardar. Reintentar". |
 | `public/armeria-catalogo.json` | Precios, recompensas, saldo inicial y bono de prueba. |
@@ -112,10 +117,22 @@ Después tocá *Commit changes*. Render se actualiza solo en unos minutos.
 1. En Render → *Logs* tiene que aparecer **`Guardado permanente listo (normal)`**.
    - Si dice `Guardado permanente APAGADO`, falta alguna variable.
    - Si dice `No se pudieron preparar las tablas`, revisá `DATABASE_URL` (la contraseña, y que sea el *Session pooler*).
-2. En Supabase → *Table Editor* tienen que aparecer las tablas `jugadores`, `inventario`, `operaciones` y `misiones`.
-   - Si no aparecen: *SQL Editor* → pegá el contenido de `db/001_progreso.sql` → *Run*.
+2. En Supabase → *Table Editor* tienen que aparecer las tablas `jugadores`, `inventario`, `operaciones`, `misiones` y `encuentros`.
+   - Si no aparecen: *SQL Editor* → pegá el contenido de `db/001_progreso.sql` → *Run*; después lo mismo con `002_ropa.sql` y `003_partida.sql`.
 3. Abrí el juego y creá una cuenta.
 4. Hacé las pruebas de la lista de abajo **en el sitio real**. Recién ahí podés dar el guardado por funcionando.
+
+## Cuándo se guarda
+- **Al instante:** compras, recompensas, subidas de nivel, llegada a una zona (zona desbloqueada, punto seguro, objetivo "llegar").
+- **Cada 1,5 segundos, solo si cambió algo:** nombre, personaje, ropa, mascota, arma equipada y balas usadas. Nunca se escribe en cada fotograma.
+- **Al cerrar o recargar la página:** se mandan las balas usadas y se avisa que la pelea se cortó. No hace falta cerrar la pestaña para guardar.
+- **"Guardar ahora":** botón de respaldo arriba a la izquierda. No es obligatorio.
+- "✓ Progreso guardado" aparece **solo** cuando el servidor confirmó que la base guardó.
+
+## Continuar partida
+Al iniciar sesión, el juego carga el progreso **antes** de dejar jugar y muestra "Continuar partida" con el nivel, la experiencia, las monedas, las balas, la última zona segura, las misiones y las zonas. Al continuar, aparecés en tu último punto seguro.
+
+Si la página se cerró en plena pelea: lo ya confirmado queda, las balas gastadas no vuelven, esa pelea no da recompensa y volvés al punto seguro con la pelea de cero. La vida de Zarzor no se guarda nunca.
 
 ## Pruebas para hacer en el sitio publicado
 1. Ganarle a Zarzor → comprar munición → **recargar**: las monedas y las balas siguen.
@@ -125,6 +142,9 @@ Después tocá *Commit changes*. Render se actualiza solo en unos minutos.
 5. Doble o triple clic en "Comprar": cobra una sola vez.
 6. Si un día la base no responde: aparece "No se pudo guardar. Reintentar" y no se cobra nada.
 7. Otra cuenta (otro correo): empieza en 0, separada.
+8. Ganar dos veces (con 40 s entre victorias): sube al **nivel 2**. Recargar: sigue en nivel 2.
+9. Entrar a la Posada, recargar y tocar *Continuar partida*: aparecés en la Posada.
+10. Entrar con la misma cuenta desde el celular y la compu a la vez: lo que comprás en uno aparece en el otro en menos de 30 segundos.
 
 ## Si algo falla
 - **"No se pudo cargar tu progreso" al entrar:** no se borra nada. Tocá *Reintentar*. Si sigue, mirá Render → *Logs*.
