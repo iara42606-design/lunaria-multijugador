@@ -41,7 +41,7 @@ const ESTADO_MINIMO_MS = 40;        // máximo ~25 actualizaciones de posición 
 
 const MUNDO = { ancho: 1600, alto: 1240 };   // mismo tamaño que la plaza del juego
 const DIRECCIONES = ['abajo', 'arriba', 'izquierda', 'derecha'];
-const ESCENAS = ['plaza', 'bosque', 'posada', 'armeria'];
+const ESCENAS = ['plaza', 'bosque', 'posada', 'armeria', 'mundo3d'];   // mundo3d: está en la página 3D (/mundo3d.html)
 // POSADA LUNAR: sillas que se pueden ocupar (mismos nombres que en el juego) y bebidas (todas gratis)
 // Asientos de la posada (los mismos ids que SILLAS en public/index.html)
 const SILLAS = ['medio-izq', 'suelta', 'medio-der', 'der-izq', 'der-der', 'borde-izq', 'banqueta-1', 'banqueta-2', 'banqueta-3'];
@@ -532,6 +532,7 @@ io.on('connection', (socket) => {
     const otra = typeof datos.para === 'string' ? sala.jugadores.get(datos.para) : null;
     if (!tipo || !otra || otra.id === jugador.id) return responder(ack, { ok: false, error: 'No se encontró a esa jugadora en la sala.' });
     if (!otra.conectado) return responder(ack, { ok: false, error: `${otra.nombre} está desconectada.` });
+    if (otra.estado.escena === 'mundo3d' || jugador.estado.escena === 'mundo3d') return responder(ack, { ok: false, error: `En el mundo 3D todavía no hay invitaciones. Escribile por el chat de la sala.` });
     const ahora = Date.now();
     if (ahora - jugador.ultimaInvitacion < INVITAR_MINIMO_MS) return responder(ack, { ok: false, error: 'Esperá un momento antes de invitar de nuevo.' });
     const pendientes = [...sala.invitaciones.values()];

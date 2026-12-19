@@ -28,7 +28,86 @@
   #cargando { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; color: #fff3dc;
               font-size: 18px; font-weight: 700; background: #1b1830; text-align: center; padding: 20px; }
   #fps { bottom: 10px; right: 10px; font-size: 11px; padding: 4px 8px; }
+
+  /* ---------- CHAT: mismo diseño que en el juego 2D (tarjeta crema, cinta violeta, Nunito) ---------- */
+  :root { --violeta: #7b5cc4; --violeta-oscuro: #4e3772; --crema: #fbf6ef; --borde: #e6d6c2; --lila-suave: #efe6fb; --dorado: #e8c47a;
+          --teclado: 0px; --alto-visible: 100vh; }
+  .cinta { display: inline-block; background: linear-gradient(#8d6fd6, #6c4fb3); color: #fff7e6; padding: 6px 22px; border-radius: 10px;
+           font-weight: 800; font-size: 17px; box-shadow: 0 3px 0 #523a92; letter-spacing: .5px; }
+  .cinta::before { content: "✦  "; color: var(--dorado); }
+  .cinta::after  { content: "  ✦"; color: var(--dorado); }
+  .tarjeta { background: var(--crema); border: 3px solid var(--borde); border-radius: 24px; box-shadow: 0 10px 30px rgba(78, 55, 114, 0.28); }
+  #panelChat { position: fixed; right: 14px; bottom: calc(52px + var(--teclado)); width: 340px; padding: 12px 14px 14px; z-index: 20;
+               font-family: "Nunito", "Trebuchet MS", "Segoe UI", sans-serif; color: var(--violeta-oscuro); text-align: left; }
+  [hidden] { display: none !important; }
+  #panelChat .cabecera { display: flex; align-items: center; gap: 6px; cursor: default; }
+  #panelChat .cinta { flex: 1; text-align: center; font-size: 15px; padding: 5px 10px; }
+  #panelChat .icono { width: 30px; height: 30px; border-radius: 50%; border: none; background: var(--lila-suave); color: var(--violeta-oscuro);
+                      font: 800 16px "Nunito", sans-serif; cursor: pointer; flex: none; }
+  #panelChat .icono:focus-visible, #panelChat button:focus-visible, #btnChat:focus-visible { outline: 3px solid var(--dorado); outline-offset: 2px; }
+  #panelChat.minimizado { width: 250px; padding-bottom: 12px; }
+  #panelChat.minimizado #cuerpoChat { display: none; }
+  #panelChat .insignia { background: #c25b8a; color: #fff; border-radius: 10px; padding: 0 7px; font-size: 12px; margin-left: 4px; }
+  #salaJugadoras { list-style: none; padding: 0; margin: 10px 2px 6px; font-weight: 800; font-size: 14px; }
+  #salaJugadoras li { padding: 2px 0; }
+  #salaJugadoras li.esperando { font-weight: 600; color: #8a76a8; font-size: 13px; }
+  .filaLink { display: flex; align-items: center; gap: 6px; margin-bottom: 8px; }
+  .filaLink small { flex: 1; font-size: 11px; color: #8a76a8; overflow-wrap: anywhere; user-select: text; }
+  .filaLink button, #sinSala .chico { border: 2px solid #ddd0ee; background: var(--lila-suave); border-radius: 10px; padding: 4px 8px; font-weight: 800;
+                     color: var(--violeta-oscuro); cursor: pointer; font-family: inherit; }
+  #mensajes { height: 200px; max-height: calc(var(--alto-visible) - 250px); min-height: 70px; overflow-y: auto; background: #fff;
+              border: 2px solid #eee4f7; border-radius: 12px; padding: 8px; font-size: 14px; user-select: text; margin-top: 8px; }
+  .mensaje { margin: 3px 0; line-height: 1.35; overflow-wrap: anywhere; }
+  .mensaje .quien { font-weight: 800; }
+  .mensaje.mio .quien { color: #7b5cc4; }
+  .mensaje.otro .quien { color: #c25b8a; }
+  .mensaje.sistema { color: #8a76a8; font-size: 12.5px; font-style: italic; }
+  #formChat { display: flex; gap: 6px; margin-top: 8px; }
+  #formChat input, #sinSala input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 12px; border: 2px solid #ddd0ee;
+                    user-select: text; color: var(--violeta-oscuro); background: #fff; }
+  #formChat input:focus, #sinSala input:focus { outline: none; border-color: var(--violeta); }
+  #formChat button, #sinSala .principal { border: none; border-radius: 12px; padding: 0 14px; background: var(--violeta); color: #fff7e6;
+                     font: 800 14px "Nunito", sans-serif; cursor: pointer; min-height: 38px; }
+  #formChat button:disabled { opacity: .5; cursor: default; }
+  #sinSala p { font-size: 12.5px; color: #8a76a8; margin: 8px 0; }
+  #sinSala .fila { display: flex; gap: 6px; margin-top: 6px; }
+  .secundario { display: block; margin: 10px auto 0; border: none; background: none; color: #8a76a8; font: 700 13px "Nunito", sans-serif;
+                text-decoration: underline; cursor: pointer; }
+  #chipConexion { font-size: 11px; font-weight: 800; }
+  /* botón para abrir el chat (también en el celular) */
+  #btnChat { position: fixed; right: 14px; bottom: 10px; z-index: 19; border: 3px solid var(--borde); background: var(--crema); color: var(--violeta-oscuro);
+             border-radius: 18px; padding: 6px 14px; font: 800 14px "Nunito", sans-serif; cursor: pointer; box-shadow: 0 4px 14px rgba(78,55,114,.3);
+             min-height: 40px; }
+  #btnChat .insignia { background: #c25b8a; color: #fff; border-radius: 10px; padding: 0 7px; font-size: 12px; margin-left: 4px; }
+  #btnChat[hidden], .insignia[hidden] { display: none; }
+  #fps { right: 140px; }
+  /* globo arriba de la cabeza (texto seguro: se pone con textContent) */
+  #burbuja { position: fixed; transform: translate(-50%, -100%); background: rgba(255,255,255,.95); color: #4e3772; border-radius: 10px;
+             padding: 5px 10px; font: 700 12px "Nunito", sans-serif; max-width: 190px; text-align: center; pointer-events: none; display: none;
+             overflow-wrap: anywhere; }
+  #burbuja::after { content: ""; position: absolute; left: 50%; bottom: -7px; margin-left: -6px; border: 6px solid transparent; border-top-color: rgba(255,255,255,.95); border-bottom: 0; }
+  #btnSaludar { position: fixed; left: 160px; bottom: 82px; display: none; width: 52px; height: 52px; border-radius: 50%; border: 2px solid rgba(255,243,220,.4);
+                background: rgba(40,28,64,.6); font-size: 24px; touch-action: manipulation; }
+  body.tactil #btnSaludar { display: block; }
+  /* celular: el panel ocupa el ancho y sube cuando aparece el teclado */
+  @media (max-width: 600px) {
+    #panelChat { left: 8px; right: 8px; width: auto; bottom: calc(8px + var(--teclado)); }
+    #panelChat.minimizado { left: auto; width: 230px; }
+    #btnChat { bottom: 12px; right: 10px; }
+    #ayuda { display: none; }
+    #fps { display: none; }
+    #titulo { font-size: 14px; padding: 6px 10px; top: 8px; left: 8px; }
+    #titulo small { display: none; }
+    #botones { top: 46px; left: 8px; right: 8px; justify-content: flex-start; gap: 5px; }
+    #botones button, #botones a { padding: 5px 8px; font-size: 12px; }
+    #hora { top: 8px; right: 8px; }
+  }
+  body.chateando #joystick, body.chateando #btnSaludar { visibility: hidden; }
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<!-- multijugador: lo entrega el servidor del juego (en Render). Abierto sin servidor, el chat avisa que no hay conexión. -->
+<script src="/socket.io/socket.io.js"></script>
 <script type="importmap">
 { "imports": {
     "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
@@ -51,6 +130,37 @@
 <div id="ayuda" class="caja"></div>
 <div id="fps" class="caja"></div>
 <div id="joystick"><div id="perilla"></div></div>
+<button id="btnSaludar" aria-label="Saludar">👋</button>
+<div id="burbuja"></div>
+
+<!-- CHAT DE LA SALA (el mismo del juego 2D: llega a las demás jugadoras de la sala) -->
+<button id="btnChat" aria-label="Abrir el chat" aria-controls="panelChat">💬 Chat<span class="insignia" id="noLeidos" hidden>0</span></button>
+<section id="panelChat" class="tarjeta" role="dialog" aria-labelledby="tituloChat" hidden>
+  <div class="cabecera">
+    <div class="cinta" id="tituloChat">Chat</div>
+    <button class="icono" id="minimizarChat" aria-label="Minimizar el chat" title="Minimizar">–</button>
+    <button class="icono" id="cerrarChat" aria-label="Cerrar el chat" title="Cerrar (Esc)">✕</button>
+  </div>
+  <div id="cuerpoChat">
+    <div id="sinSala">
+      <p id="notaSala">Para chatear con otra jugadora, creá una sala o unite con su código.</p>
+      <div class="fila"><input id="nombreSala" maxlength="12" placeholder="Tu nombre" aria-label="Tu nombre" autocomplete="off"></div>
+      <div class="fila"><button class="principal" id="btnCrearSala">Crear sala</button>
+        <input id="codigoSala" maxlength="4" placeholder="Código" aria-label="Código de sala" autocomplete="off" style="text-transform:uppercase">
+        <button class="chico" id="btnUnirse">Unirse</button></div>
+    </div>
+    <div id="conSala" hidden>
+      <ul id="salaJugadoras"></ul>
+      <div class="filaLink"><small id="salaLink"></small><button id="btnCopiarLink">Copiar link</button></div>
+    </div>
+    <div id="mensajes" aria-live="polite"></div>
+    <form id="formChat" autocomplete="off">
+      <input id="textoChat" maxlength="160" placeholder="Escribí un mensaje…" aria-label="Mensaje" enterkeyhint="send">
+      <button type="submit" id="btnEnviar">Enviar</button>
+    </form>
+    <button class="secundario" id="btnSalirSala" hidden>Salir de la sala</button>
+  </div>
+</section>
 <div id="cargando">Cargando el mundo 3D…</div>
 
 <script>
@@ -762,36 +872,80 @@ luciernagas.material.opacity = 0;
 let personaje = crearPersonaje();
 personaje.alto = 1.3;
 
-// ---------- MODELO 3D PROVISIONAL: "Mage" de KayKit Adventurers (Kay Lousberg, licencia CC0) ----------
-// Tiene esqueleto y animaciones reales. Representa a Luna hasta tener su modelo 3D fiel al diseño.
-const ALTO_MODELO = 1.35;
-function crearPersonajeModelo(gltf) {
-  const raiz = new THREE.Group(), modelo = gltf.scene;
+// =====================================================================
+//   PERSONAJES 3D (archivos .glb / .gltf con esqueleto y animaciones)
+//   Para sumar un personaje nuevo: copiar su archivo a assets/modelos3d/ y agregar una ficha acá.
+//   · alto: metros que mide en el juego (todos se escalan a ese tamaño, sin importar cómo vino el archivo)
+//   · giro: radianes para corregir hacia dónde mira (el juego espera que mire hacia +Z)
+//   · animaciones: nombre de cada animación DENTRO del archivo. Si falta alguna, se busca por parecido
+//     (idle / walk / run…). Las de movimiento se mezclan según la velocidad; las demás son acciones.
+// =====================================================================
+const PERSONAJES_3D = {
+  luna: {
+    nombre: 'Luna', archivo: 'assets/modelos3d/Mage.glb', alto: 1.35, giro: 0,
+    provisional: true, origen: 'Mage · KayKit Adventurers (Kay Lousberg, licencia CC0)',
+    esconder: ['Spellbook', 'Spellbook_open', '2H_Staff', '1H_Wand'],     // objetos en las manos, por ahora ocultos
+    animaciones: { quieto: 'Idle', caminar: 'Walking_A', correr: 'Running_A',
+                   saludar: 'Cheer', hechizo: 'Spellcast_Shoot', golpe: 'Hit_A', saltar: 'Jump_Full_Short', agarrar: 'PickUp' },
+  },
+};
+const PERSONAJE_ELEGIDO = 'luna';
+// si el archivo usa otros nombres, se prueban estos parecidos
+const PARECIDOS = { quieto: /idle|breath|stand/i, caminar: /walk/i, correr: /run|sprint/i, saludar: /wave|cheer|greet|hello/i,
+                    hechizo: /spell|cast|magic/i, golpe: /hit|hurt|damage/i, saltar: /jump/i, agarrar: /pick|grab|interact/i };
+const MOVIMIENTOS = ['quieto', 'caminar', 'correr'];
+
+function buscarClip(gltf, ficha, clave) {
+  const exacto = ficha.animaciones?.[clave] && THREE.AnimationClip.findByName(gltf.animations, ficha.animaciones[clave]);
+  if (exacto) return exacto;
+  return gltf.animations.find(c => PARECIDOS[clave]?.test(c.name) && !/back|strafe|left|right|pose/i.test(c.name)) || null;
+}
+function crearPersonajeModelo(gltf, ficha) {
+  const raiz = new THREE.Group(), modelo = gltf.scene, pivote = new THREE.Group();
   modelo.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
-  // objetos que trae en las manos: por ahora se esconden (libros, báculo y varita)
-  for (const n of ['Spellbook', 'Spellbook_open', '2H_Staff', '1H_Wand']) { const o = modelo.getObjectByName(n); if (o) o.visible = false; }
+  for (const n of ficha.esconder || []) { const o = modelo.getObjectByName(n); if (o) o.visible = false; }
   const mezclador = new THREE.AnimationMixer(modelo);
-  const clip = (n) => THREE.AnimationClip.findByName(gltf.animations, n);
-  const acciones = {};
-  for (const [clave, nombre] of [['quieto', 'Idle'], ['caminar', 'Walking_A'], ['correr', 'Running_A']]) {
-    const c = clip(nombre); if (!c) continue;
-    const a = mezclador.clipAction(c); a.play(); a.setEffectiveWeight(clave === 'quieto' ? 1 : 0); acciones[clave] = a;
+  const acciones = {}, faltan = [];
+  for (const clave of Object.keys(PARECIDOS)) {
+    const c = buscarClip(gltf, ficha, clave);
+    if (!c) { faltan.push(clave); continue; }
+    const a = mezclador.clipAction(c);
+    if (MOVIMIENTOS.includes(clave)) { a.play(); a.setEffectiveWeight(clave === 'quieto' ? 1 : 0); }
+    else { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = false; }
+    acciones[clave] = a;
   }
   mezclador.update(0);
   modelo.updateMatrixWorld(true);
   const caja = new THREE.Box3().setFromObject(modelo, true), alto = caja.max.y - caja.min.y;
-  const escala = ALTO_MODELO / (alto || 1);
+  const escala = ficha.alto / (alto || 1);
   modelo.scale.setScalar(escala); modelo.position.y = -caja.min.y * escala;
-  raiz.add(modelo); escena.add(raiz);
-  let pesoQ = 1, pesoC = 0, pesoR = 0;
+  pivote.rotation.y = ficha.giro || 0;
+  pivote.add(modelo); raiz.add(pivote); escena.add(raiz);
+  let pesoQ = 1, pesoC = 0, pesoR = 0, unica = null;      // unica: acción de una sola vez (saludar, hechizo…)
   return {
-    raiz, alto: ALTO_MODELO, modelo: true, acciones,
+    raiz, alto: ficha.alto, modelo: true, acciones, faltan, ficha,
+    ocupado: () => !!unica,
+    hacer(clave) {                    // devuelve false si el modelo no tiene esa animación
+      const a = acciones[clave]; if (!a || MOVIMIENTOS.includes(clave)) return false;
+      if (unica) unica.accion.stop();
+      a.reset(); a.setEffectiveWeight(0); a.play();
+      unica = { accion: a, t: 0, dur: a.getClip().duration };
+      return true;
+    },
     animar(dt, velocidad) {     // mezcla suave: quieta → caminar → correr según la velocidad real
       const k = clamp(velocidad / 2.2, 0, 1), c = clamp((velocidad - 3.4) / 2.2, 0, 1);
       const q = 1 - k, w = k * (1 - c), r = k * c, f = Math.min(1, dt * 10);
       pesoQ = lerp(pesoQ, q, f); pesoC = lerp(pesoC, w, f); pesoR = lerp(pesoR, r, f);
-      acciones.quieto?.setEffectiveWeight(pesoQ);
-      acciones.caminar?.setEffectiveWeight(pesoC); acciones.correr?.setEffectiveWeight(pesoR);
+      let pu = 0;
+      if (unica) {
+        unica.t += dt;
+        pu = Math.min(1, unica.t / 0.15, (unica.dur - unica.t) / 0.2);
+        if (velocidad > 1 || unica.t >= unica.dur) { unica.accion.stop(); unica = null; pu = 0; }   // si empieza a caminar, se corta
+        else unica.accion.setEffectiveWeight(Math.max(0, pu));
+      }
+      const base = 1 - Math.max(0, pu);
+      acciones.quieto?.setEffectiveWeight(pesoQ * base);
+      acciones.caminar?.setEffectiveWeight(pesoC * base); acciones.correr?.setEffectiveWeight(pesoR * base);
       if (acciones.caminar) acciones.caminar.timeScale = clamp(velocidad / 2.6, 0.7, 1.4);   // los pies acompañan la velocidad
       if (acciones.correr) acciones.correr.timeScale = clamp(velocidad / 5.6, 0.8, 1.2);
       mezclador.update(dt);
@@ -799,18 +953,34 @@ function crearPersonajeModelo(gltf) {
   };
 }
 const elEtiqueta = document.getElementById('etiqueta');
-import('three/addons/loaders/GLTFLoader.js').then(({ GLTFLoader }) => {
-  new GLTFLoader().load('assets/modelos3d/Mage.glb', (gltf) => {
-    const nuevo = crearPersonajeModelo(gltf);
-    nuevo.raiz.position.copy(personaje.raiz.position); nuevo.raiz.rotation.y = personaje.raiz.rotation.y;
-    escena.remove(personaje.raiz); personaje = nuevo;
-    window.mundo3d.personaje = personaje;
-    elEtiqueta.innerHTML = 'Luna <small>· modelo 3D provisional</small>';
-  }, undefined, (err) => {
-    console.warn('No se pudo cargar el modelo 3D', err);
-    aviso('No se pudo cargar el modelo 3D: se muestra la figura simple', 5);
+function cargarPersonaje(id) {
+  const ficha = PERSONAJES_3D[id];
+  import('three/addons/loaders/GLTFLoader.js').then(({ GLTFLoader }) => {
+    new GLTFLoader().load(ficha.archivo, (gltf) => {
+      if (!gltf.animations.length) {                 // sin animaciones no se puede mover de verdad: se avisa y queda la figura simple
+        aviso(`El modelo de ${ficha.nombre} no trae animaciones: se muestra la figura simple`, 6); return;
+      }
+      const nuevo = crearPersonajeModelo(gltf, ficha);
+      if (nuevo.faltan.some(f => MOVIMIENTOS.includes(f))) console.warn('Al modelo le faltan animaciones de movimiento:', nuevo.faltan);
+      nuevo.raiz.position.copy(personaje.raiz.position); nuevo.raiz.rotation.y = personaje.raiz.rotation.y;
+      escena.remove(personaje.raiz); personaje = nuevo;
+      window.mundo3d.personaje = personaje;
+      elEtiqueta.textContent = '';
+      elEtiqueta.append(ficha.nombre + ' ');
+      const sub = document.createElement('small'); sub.textContent = ficha.provisional ? '· modelo 3D provisional' : ''; elEtiqueta.append(sub);
+    }, undefined, (err) => {
+      console.warn('No se pudo cargar el modelo 3D', err);
+      aviso('No se pudo cargar el modelo 3D: se muestra la figura simple', 5);
+    });
   });
-});
+}
+cargarPersonaje(PERSONAJE_ELEGIDO);
+// acciones del jugador (por ahora: saludar). Nunca se disparan mientras se escribe en el chat.
+function accionJugador(clave) {
+  if (!personaje.hacer) return;
+  if (jugador.velocidad > 0.6) return;            // se hace quieta
+  personaje.hacer(clave);
+}
 const jugador = { x: 0.8, z: 22, y: 0, angulo: Math.PI, velocidad: 0 };
 jugador.y = alturaTerreno(jugador.x, jugador.z);
 
@@ -912,12 +1082,26 @@ function moverCamara(dt) {
 //   CONTROLES: teclado + mouse en computadora · joystick + arrastrar en celular
 // =====================================================================
 const teclas = new Set();
+// ¿hay un campo de texto con el cursor? (chat, nombre o código) → el teclado es para escribir, no para jugar
+const escribiendo = () => { const a = document.activeElement; return !!a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA' || a.isContentEditable); };
 addEventListener('keydown', (e) => {
+  if (escribiendo()) {                                    // escribiendo: nada mueve a la personaje ni dispara acciones
+    if (e.key === 'Escape') { e.preventDefault(); cerrarChat(); }
+    return;
+  }
+  if (e.key === 'Enter' && !e.repeat) { e.preventDefault(); abrirChat(true); return; }
+  if (e.key === 'Escape' && estadoChat() !== 'cerrado') { e.preventDefault(); cerrarChat(); return; }
+  if (e.target && e.target.tagName === 'BUTTON' && (e.code === 'Space')) return;   // la barra en un botón lo aprieta (accesible)
   teclas.add(e.code);
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
-  if (e.code === 'KeyN') cambiarHora();
+  if (e.code === 'KeyN' && !e.repeat) cambiarHora();
+  if (e.code === 'KeyF' && !e.repeat) accionJugador('saludar');
 });
 addEventListener('keyup', (e) => teclas.delete(e.code));
+document.addEventListener('focusin', () => { if (escribiendo()) { teclas.clear(); soltarTodo(); document.body.classList.add('chateando'); } });
+document.addEventListener('focusout', () => setTimeout(() => { if (!escribiendo()) document.body.classList.remove('chateando'); }, 0));
+function soltarTodo() { joy.id = null; joy.x = joy.z = 0; perilla.style.transform = ''; }
+document.getElementById('btnSaludar').addEventListener('click', () => accionJugador('saludar'));
 addEventListener('blur', () => teclas.clear());
 const joy = { x: 0, z: 0, id: null };
 let arrastre = null;
@@ -958,8 +1142,193 @@ function leerEntrada() {
   return { x, z, correr: tecladoCorre || (joy.id !== null && Math.hypot(joy.x, joy.z) > 0.9) };
 }
 document.getElementById('ayuda').textContent = esTactil
-  ? 'Joystick: caminar (empujalo a fondo para correr) · Arrastrá en la pantalla: girar la cámara'
-  : 'WASD o flechas: caminar · Shift: correr · Arrastrá con el mouse: girar la cámara · Rueda: acercar o alejar · N: día / noche';
+  ? 'Joystick: caminar (empujalo a fondo para correr) · Arrastrá en la pantalla: girar la cámara · 👋 saludar'
+  : 'WASD o flechas: caminar · Shift: correr · Arrastrá: girar la cámara · Rueda: zoom · F: saludar · N: día / noche · Enter: chat';
+
+// =====================================================================
+//   CHAT DE LA SALA — el mismo del juego 2D y el mismo servidor (Socket.IO en Render)
+//   · El servidor valida, limpia y limita cada mensaje (160 letras, ráfaga de 5, uno cada 2 s).
+//   · Acá los mensajes se muestran SIEMPRE como texto (textContent), nunca como HTML.
+//   · A la jugadora se la identifica con el token que da el servidor, no con su nombre.
+// =====================================================================
+const panelChat = document.getElementById('panelChat'), btnChat = document.getElementById('btnChat');
+const listaMensajes = document.getElementById('mensajes'), textoChat = document.getElementById('textoChat');
+const elBurbuja = document.getElementById('burbuja');
+const red = { socket: null, sala: null, yo: null, token: null, nombre: '', otros: new Map(), noLeidos: 0, conectando: false };
+const redDisponible = () => typeof window.io === 'function';
+const leer = (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
+const guardar = (k, v) => { try { if (v == null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {} };
+red.token = leer('lunaria-token');
+let burbujaPropia = null;
+
+function estadoChat() { return panelChat.hidden ? 'cerrado' : panelChat.classList.contains('minimizado') ? 'minimizado' : 'abierto'; }
+function abrirChat(enfocar = true) {
+  panelChat.hidden = false; panelChat.classList.remove('minimizado');
+  btnChat.hidden = true;
+  red.noLeidos = 0; pintarSala();
+  listaMensajes.scrollTop = listaMensajes.scrollHeight;
+  if (enfocar) setTimeout(() => (red.sala ? textoChat : (document.getElementById('nombreSala').value ? document.getElementById('codigoSala') : document.getElementById('nombreSala'))).focus(), 30);
+}
+function minimizarChat() {
+  if (estadoChat() === 'minimizado') { abrirChat(false); return; }
+  panelChat.classList.add('minimizado'); document.activeElement?.blur?.(); lienzo.focus();
+}
+function cerrarChat() {           // se cierra la ventana; el historial y la sala siguen
+  panelChat.hidden = true; panelChat.classList.remove('minimizado'); btnChat.hidden = false;
+  document.activeElement?.blur?.(); lienzo.focus(); pintarSala();
+}
+btnChat.addEventListener('click', () => abrirChat(true));
+document.getElementById('minimizarChat').addEventListener('click', minimizarChat);
+document.getElementById('cerrarChat').addEventListener('click', cerrarChat);
+panelChat.querySelector('.cabecera').addEventListener('click', (e) => { if (e.target.closest('button') == null && estadoChat() === 'minimizado') abrirChat(false); });
+// la rueda y los toques dentro del panel no mueven la cámara
+for (const ev of ['wheel', 'pointerdown', 'touchstart']) panelChat.addEventListener(ev, (e) => e.stopPropagation(), { passive: true });
+
+function agregarFila(clase, partes) {
+  const fila = document.createElement('div'); fila.className = 'mensaje ' + clase;
+  for (const [cl, texto] of partes) { const s = document.createElement('span'); s.className = cl; s.textContent = texto; fila.appendChild(s); }
+  const alFinal = listaMensajes.scrollHeight - listaMensajes.scrollTop - listaMensajes.clientHeight < 40;
+  listaMensajes.appendChild(fila);
+  while (listaMensajes.children.length > 120) listaMensajes.firstChild.remove();
+  if (alFinal || clase === 'mio') listaMensajes.scrollTop = listaMensajes.scrollHeight;   // si estabas leyendo arriba, no te salta
+}
+const agregarMensaje = (nombre, texto, esMio) => agregarFila(esMio ? 'mio' : 'otro', [['quien', nombre + ': '], ['texto', texto]]);
+const mensajeSistema = (texto) => agregarFila('sistema', [['texto', texto]]);
+
+function linkDeSala() { return `${location.origin}/mundo3d.html?sala=${red.sala}`; }
+function pintarSala() {
+  const enSala = !!red.sala;
+  document.getElementById('sinSala').hidden = enSala;
+  document.getElementById('conSala').hidden = !enSala;
+  document.getElementById('btnSalirSala').hidden = !enSala;
+  document.getElementById('formChat').hidden = !enSala;
+  const titulo = document.getElementById('tituloChat');
+  titulo.textContent = enSala ? `Sala ${red.sala}` : 'Chat';
+  if (red.noLeidos && estadoChat() === 'minimizado') { const n = document.createElement('span'); n.className = 'insignia'; n.textContent = red.noLeidos > 9 ? '9+' : red.noLeidos; titulo.append(n); }
+  const lista = document.getElementById('salaJugadoras'); lista.textContent = '';
+  if (enSala) {
+    const yo = document.createElement('li'); yo.textContent = `🟢 ${red.nombre} (vos) · en el mundo 3D`; lista.append(yo);
+    for (const o of red.otros.values()) {
+      const li = document.createElement('li');
+      const donde = { plaza: ' · en la plaza', bosque: ' · en el bosque', posada: ' · en la posada', armeria: ' · en la armería', mundo3d: ' · en el mundo 3D' }[o.escena] || '';
+      li.textContent = `${o.conectado ? '🟢' : '🟡'} ${o.nombre}${o.conectado ? '' : ' (reconectando…)'}${donde}`;
+      lista.append(li);
+    }
+    if (red.otros.size === 0) { const li = document.createElement('li'); li.className = 'esperando'; li.textContent = 'Esperando a tu amiga… pasale el código o el link.'; lista.append(li); }
+    document.getElementById('salaLink').textContent = linkDeSala();
+  }
+  const ins = document.getElementById('noLeidos');
+  ins.textContent = red.noLeidos > 9 ? '9+' : String(red.noLeidos); ins.hidden = red.noLeidos === 0;
+}
+
+function conectarSala(accion, codigo) {
+  if (!redDisponible()) { mensajeSistema('El chat con otras jugadoras funciona en la versión publicada (en el servidor). Abierto en esta compu sin servidor, no hay con quién conectarse.'); return; }
+  if (red.conectando || red.socket) return;
+  const nombre = (document.getElementById('nombreSala').value || '').trim();
+  if (accion !== 'volver' && !nombre) { mensajeSistema('Escribí tu nombre para entrar a una sala.'); document.getElementById('nombreSala').focus(); return; }
+  red.conectando = true;
+  mensajeSistema(accion === 'crear' ? 'Creando la sala…' : accion === 'unirse' ? `Entrando a la sala ${codigo}…` : `Volviendo a la sala ${codigo}…`);
+  const socket = window.io({ reconnection: true, reconnectionDelay: 1000, reconnectionDelayMax: 5000, timeout: 15000 });
+  red.socket = socket;
+  let primeraVez = true;
+  const estado3d = { escena: 'mundo3d', x: 800, y: 900, dir: 'abajo', caminando: false };
+  const fallo = (msg) => {
+    red.conectando = false; socket.disconnect(); red.socket = null; mensajeSistema(msg);
+    if (accion === 'volver') { guardar('lunaria-sala', null); document.getElementById('codigoSala').value = codigo; pintarSala(); }
+  };
+  socket.on('connect', () => {
+    if (primeraVez) {
+      primeraVez = false;
+      const evento = accion === 'crear' ? 'crear-sala' : accion === 'unirse' ? 'unirse-sala' : 'volver-sala';
+      socket.emit(evento, { nombre, codigo, token: red.token, sesion: null, apariencia: {}, estado: estado3d }, (r) => {
+        if (!r || !r.ok) return fallo(r ? r.error : 'No se pudo conectar.');
+        red.conectando = false;
+        aplicarSala(r, accion === 'volver' ? (leer('lunaria-nombre') || nombre) : nombre);
+        socket.emit('estado', { ...estado3d, apariencia: {} });     // así en el juego 2D no aparece parada en la plaza
+        mensajeSistema(accion === 'crear' ? `Sala ${r.codigo} creada. Pasale el código a tu amiga.` : `Estás en la sala ${r.codigo}.`);
+      });
+    } else if (red.sala) {
+      socket.emit('volver-sala', { codigo: red.sala, token: red.token, sesion: null }, (r) => {
+        if (r && r.ok) { aplicarSala(r, red.nombre); socket.emit('estado', { ...estado3d, apariencia: {} }); mensajeSistema('Volviste a conectarte.'); }
+        else { mensajeSistema(r ? r.error : 'No se pudo volver a la sala.'); salirDeLaSala(false); }
+      });
+    }
+  });
+  socket.on('connect_error', () => { if (primeraVez) fallo('No se pudo conectar con el servidor. Si recién lo abriste, esperá unos segundos y probá de nuevo.'); });
+  socket.on('disconnect', () => { if (red.sala) mensajeSistema('Se cortó la conexión. Intentando reconectar…'); });
+  socket.on('jugador-entro', (j) => { red.otros.set(j.id, { id: j.id, nombre: j.nombre, conectado: true, escena: j.estado?.escena }); mensajeSistema(`${j.nombre} entró a la sala.`); aviso(`👋 ${j.nombre} se conectó`, 3); pintarSala(); });
+  socket.on('jugador-desconectado', (d) => { const o = red.otros.get(d.id); if (o) o.conectado = false; mensajeSistema(`${d.nombre} perdió la conexión. Intentando reconectar…`); pintarSala(); });
+  socket.on('jugador-volvio', (d) => { const o = red.otros.get(d.id); if (o) o.conectado = true; mensajeSistema(`${d.nombre} volvió a conectarse.`); pintarSala(); });
+  socket.on('jugador-salio', (d) => { red.otros.delete(d.id); mensajeSistema(d.motivo === 'tiempo' ? `${d.nombre} no pudo reconectarse y salió de la sala.` : `${d.nombre} salió de la sala.`); pintarSala(); });
+  socket.on('estado', (d) => { const o = red.otros.get(d.id); if (o && d.estado && o.escena !== d.estado.escena) { o.escena = d.estado.escena; pintarSala(); } });
+  socket.on('chat', (m) => {
+    if (!m || typeof m.texto !== 'string' || typeof m.nombre !== 'string') return;
+    const esMio = m.id === red.yo;
+    agregarMensaje(m.nombre, m.texto, esMio);
+    if (esMio) burbujaPropia = { texto: m.texto, hasta: reloj + 5 };
+    if (!esMio && estadoChat() !== 'abierto') { red.noLeidos++; pintarSala(); if (estadoChat() === 'cerrado') aviso(`💬 ${m.nombre}: ${m.texto.slice(0, 40)}${m.texto.length > 40 ? '…' : ''}`, 3); }
+  });
+}
+function aplicarSala(r, nombre) {
+  red.sala = r.codigo; red.yo = r.yo; red.token = r.token; red.nombre = nombre;
+  guardar('lunaria-token', r.token); guardar('lunaria-sala', r.codigo); guardar('lunaria-nombre', nombre);
+  red.otros.clear();
+  for (const j of r.jugadores || []) red.otros.set(j.id, { id: j.id, nombre: j.nombre, conectado: j.conectado !== false, escena: j.estado?.escena });
+  pintarSala();
+}
+function salirDeLaSala(avisar = true) {
+  if (red.socket) { if (avisar) red.socket.emit('salir'); red.socket.disconnect(); }
+  red.socket = null; red.sala = null; red.yo = null; red.otros.clear(); red.noLeidos = 0; red.conectando = false;
+  guardar('lunaria-sala', null);
+  pintarSala();
+}
+document.getElementById('btnCrearSala').addEventListener('click', () => conectarSala('crear'));
+document.getElementById('btnUnirse').addEventListener('click', () => {
+  const codigo = document.getElementById('codigoSala').value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4);
+  if (codigo.length !== 4) { mensajeSistema('El código de la sala tiene 4 letras o números.'); return; }
+  conectarSala('unirse', codigo);
+});
+document.getElementById('codigoSala').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); document.getElementById('btnUnirse').click(); } });
+document.getElementById('nombreSala').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); document.getElementById('codigoSala').value ? document.getElementById('btnUnirse').click() : document.getElementById('btnCrearSala').click(); } });
+document.getElementById('btnSalirSala').addEventListener('click', () => { salirDeLaSala(true); mensajeSistema('Saliste de la sala.'); });
+document.getElementById('btnCopiarLink').addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(linkDeSala()); aviso('🔗 Link copiado', 2); } catch (e) { aviso('Copiá este link: ' + linkDeSala(), 5); }
+});
+const btnEnviar = document.getElementById('btnEnviar');
+document.getElementById('formChat').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const texto = textoChat.value.replace(/\s+/g, ' ').trim().slice(0, 160);
+  if (!texto) { textoChat.blur(); lienzo.focus(); return; }       // Enter con el campo vacío: vuelve a jugar
+  if (!red.socket || !red.socket.connected) { mensajeSistema('No hay conexión con el servidor. Probá de nuevo en un momento.'); return; }
+  btnEnviar.disabled = true;
+  red.socket.timeout(8000).emit('chat', { texto }, (err, r) => {
+    btnEnviar.disabled = false;
+    if (err) return mensajeSistema('El servidor no respondió. El mensaje no se envió.');
+    if (r && r.ok) textoChat.value = '';
+    else mensajeSistema(r ? r.error : 'No se pudo enviar.');
+  });
+});
+// celular: cuando aparece el teclado, el panel sube y los mensajes se achican para que se vea todo
+if (window.visualViewport) {
+  const ajustar = () => {
+    const vv = window.visualViewport, tapado = Math.max(0, innerHeight - vv.height - vv.offsetTop);
+    document.documentElement.style.setProperty('--teclado', tapado + 'px');
+    document.documentElement.style.setProperty('--alto-visible', vv.height + 'px');
+    if (escribiendo()) listaMensajes.scrollTop = listaMensajes.scrollHeight;
+  };
+  visualViewport.addEventListener('resize', ajustar); visualViewport.addEventListener('scroll', ajustar); ajustar();
+}
+// al abrir: nombre guardado, código del link (?sala=XXXX) o volver a la sala de esta pestaña
+(() => {
+  const nombre = leer('lunaria-nombre'); if (nombre) document.getElementById('nombreSala').value = nombre;
+  const delLink = new URLSearchParams(location.search).get('sala');
+  const codigoLink = delLink ? delLink.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4) : '';
+  const salaGuardada = leer('lunaria-sala');
+  if (salaGuardada && red.token && redDisponible() && (!codigoLink || codigoLink === salaGuardada)) conectarSala('volver', salaGuardada);
+  else if (codigoLink) { document.getElementById('codigoSala').value = codigoLink; abrirChat(true); mensajeSistema(`Te invitaron a la sala ${codigoLink}. Escribí tu nombre y tocá "Unirse".`); }
+  if (!redDisponible()) mensajeSistema('Sin conexión al servidor: el chat entre jugadoras funciona en la versión publicada.');
+  pintarSala();
+})();
 
 // =====================================================================
 //   DÍA Y NOCHE
@@ -1103,6 +1472,13 @@ function bucle() {
   vTmp.set(jugador.x, jugador.y + personaje.alto + 0.2, jugador.z).project(camara);
   etiqueta.style.left = ((vTmp.x + 1) / 2 * innerWidth) + 'px'; etiqueta.style.top = ((1 - vTmp.y) / 2 * innerHeight) + 'px';
   etiqueta.style.display = vTmp.z < 1 ? '' : 'none';
+  // globo del último mensaje propio, arriba del nombre (texto seguro)
+  if (burbujaPropia && reloj < burbujaPropia.hasta && vTmp.z < 1) {
+    if (elBurbuja.textContent !== burbujaPropia.texto) elBurbuja.textContent = burbujaPropia.texto;
+    elBurbuja.style.display = 'block'; elBurbuja.style.left = etiqueta.style.left;
+    elBurbuja.style.top = (parseFloat(etiqueta.style.top) - etiqueta.offsetHeight - 6) + 'px';
+    elBurbuja.style.opacity = Math.min(1, (burbujaPropia.hasta - reloj) / 0.4);
+  } else elBurbuja.style.display = 'none';
   cuadros++; tFps += dt; if (tFps > 1) { elFps.textContent = `${Math.round(cuadros / tFps)} cuadros/s`; cuadros = 0; tFps = 0; }
   requestAnimationFrame(bucle);
 }

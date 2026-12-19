@@ -6324,7 +6324,7 @@ function aplicarSala(r) {
   social.bloqueados = new Set(Array.isArray(r.bloqueados) ? r.bloqueados : []);
   for (const j of r.jugadores) social.estados[j.id] = j.social || 'disponible';
   red.asientos = r.asientos || {};
-  try { sessionStorage.setItem('lunaria-token', r.token); } catch (e) {}
+  try { sessionStorage.setItem('lunaria-token', r.token); sessionStorage.setItem('lunaria-sala', r.codigo); sessionStorage.setItem('lunaria-nombre', jugador.nombre); } catch (e) {}   // el mundo 3D vuelve a esta misma sala
   red.otros.clear();
   for (const j of r.jugadores) agregarOtro(j);
   // Las monedas y compras NO dependen de la sala: son de tu cuenta (o, sin cuenta, de esta pestaña)
@@ -6350,6 +6350,7 @@ function agregarOtro(j) {
 function salirDeLaSala(avisarServidor = true) {
   if (red.socket) { if (avisarServidor) red.socket.emit('salir'); red.socket.disconnect(); }
   red.socket = null; red.sala = null; red.yo = null; red.otros.clear(); red.noLeidos = 0; red.asientos = {};
+  try { sessionStorage.removeItem('lunaria-sala'); } catch (e) {}
   reiniciarSocial();
   document.body.classList.remove('conSala');
   estadoConexion('sola');
@@ -6440,7 +6441,7 @@ function actualizarSalaHud() {
     const yoLi = document.createElement('li'); yoLi.textContent = `🟢 ${jugador.nombre} (vos)`; lista.appendChild(yoLi);
     for (const o of red.otros.values()) {
       const li = document.createElement('li');
-      li.textContent = `${o.conectado ? '🟢' : '🟡'} ${o.nombre}${o.conectado ? '' : ' (reconectando…)'}${o.escena === 'bosque' ? ' · en el bosque' : o.escena === 'posada' ? ' · en la posada' : o.escena === 'armeria' ? ' · en la armería' : ''}`;
+      li.textContent = `${o.conectado ? '🟢' : '🟡'} ${o.nombre}${o.conectado ? '' : ' (reconectando…)'}${o.escena === 'bosque' ? ' · en el bosque' : o.escena === 'posada' ? ' · en la posada' : o.escena === 'armeria' ? ' · en la armería' : o.escena === 'mundo3d' ? ' · en el mundo 3D' : ''}`;
       lista.appendChild(li);
     }
     if (red.otros.size === 0) { const li = document.createElement('li'); li.className = 'esperando'; li.textContent = 'Esperando a tu amiga… pasale el código o el link.'; lista.appendChild(li); }
