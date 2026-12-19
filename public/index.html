@@ -257,6 +257,43 @@
     body.enPosada .panel { top: auto; bottom: 76px; left: 8px; right: 8px; width: auto; max-height: 46vh; overflow-y: auto; }
     body.enPosada.conPanel #accionesPosada { display: none !important; }
   }
+  /* ---------- Boutique de Ropa y vestidor ---------- */
+  #boutique { display: none; z-index: 11; right: 12px; top: 90px; bottom: 90px; width: 440px; padding: 14px 14px 18px; flex-direction: column; }
+  #boutique.abierta { display: flex; }
+  #pestanasBoutique { display: flex; gap: 6px; overflow-x: auto; padding: 8px 0; flex: none; scrollbar-width: thin; }
+  #pestanasBoutique button { flex: none; font: inherit; font-size: 13px; font-weight: 800; color: #fff7e6; cursor: pointer; white-space: nowrap;
+    background: rgba(255,255,255,.07); border: 1px solid rgba(232,196,122,.45); border-radius: 999px; padding: 6px 11px; }
+  #pestanasBoutique button[aria-selected="true"] { background: linear-gradient(#f0d28f, #c99a3c); color: #3b2550; border-color: #f6e2b0; }
+  #listaBoutique { overflow-y: auto; flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 8px; padding-right: 2px; }
+  #listaBoutique .articulo { grid-template-columns: 84px 1fr; }
+  #listaBoutique .foto { width: 84px; height: 84px; }
+  #listaBoutique .foto img { max-width: 78px; max-height: 78px; }
+  .estadoPrenda { font-size: 11.5px; font-weight: 800; border-radius: 8px; padding: 2px 7px; background: rgba(0,0,0,.28); color: #ffd9a0; }
+  .estadoPrenda.listo { color: #b9f2c4; }
+  #probador { display: none; gap: 10px; align-items: center; padding: 8px; margin-top: 8px; border-radius: 14px;
+    background: rgba(255,255,255,.06); border: 1px solid rgba(232,196,122,.35); flex: none; }
+  #probador.abierto { display: flex; }
+  #probador canvas { width: 96px; height: 120px; flex: none; border-radius: 12px; background: radial-gradient(circle at 50% 60%, #f3e3ff33, #ffffff08); }
+  #probador img { width: 96px; height: 120px; object-fit: contain; flex: none; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
+  #probador p { margin: 0; font-size: 12.5px; line-height: 1.4; color: #e9dcff; flex: 1; }
+  #probador p b { color: #ffe9b8; }
+  #probador .col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+  .fantasia #probador button.accion { width: auto; margin: 0; padding: 6px 12px; align-self: flex-start; }
+  body.cinematica #boutique { display: none !important; }
+  #vestidor { margin-top: 10px; text-align: left; border-top: 2px dashed #e4d7f5; padding-top: 8px; }
+  #vestidor h4 { margin: 0 0 6px; color: #5b4685; }
+  .espacioVestidor { display: flex; align-items: center; gap: 6px; margin: 4px 0; font-size: 13px; }
+  .espacioVestidor b { width: 112px; flex: none; color: #5b4685; }
+  .espacioVestidor select { flex: 1; min-width: 0; font: inherit; font-size: 13px; padding: 4px 6px; border-radius: 10px; border: 2px solid #ddd0ee; }
+  .espacioVestidor select:disabled { opacity: .6; }
+  #avisoVestidor { font-size: 12.5px; color: #6a5390; margin: 6px 0; line-height: 1.4; }
+  #btnAspectoOriginal { font: inherit; font-weight: 800; font-size: 13px; border-radius: 12px; padding: 6px 12px; cursor: pointer;
+    color: var(--violeta-oscuro); background: var(--lila-suave); border: 2px solid #ddd0ee; }
+  @media (max-width: 640px) {
+    #boutique { left: 8px; right: 8px; width: auto; top: 120px; bottom: 76px; }
+    #probador canvas, #probador img { width: 64px; height: 80px; }
+    #notaBoutique { font-size: 11.5px; max-height: 4.4em; overflow-y: auto; }
+  }
   /* ---------- Cuenta y guardado ---------- */
   #cuenta { margin: 10px 0 4px; padding: 10px 12px; border-radius: 14px; background: #f5effc; border: 2px solid #e4d7f5; text-align: left; }
   #estadoCuenta { margin: 0; font-size: 13.5px; font-weight: 700; color: #5b4685; line-height: 1.4; }
@@ -588,7 +625,14 @@
   <div class="cinta">Tu estilo</div>
   <canvas id="vistaPrevia"></canvas>
   <div class="grilla" id="panelRopa"></div>
-  <p>Atajo: teclas 1, 2 y 3</p>
+  <p>Atajo: teclas 1 a 6</p>
+  <!-- VESTIDOR: ropa comprada en la Boutique, por espacio -->
+  <div id="vestidor">
+    <h4>Vestidor</h4>
+    <div id="espaciosVestidor"></div>
+    <p id="avisoVestidor"></p>
+    <button type="button" id="btnAspectoOriginal">Volver al aspecto original</button>
+  </div>
 </div>
 
 <!-- Panel "Tu mascota" -->
@@ -656,6 +700,7 @@
   <button class="grande destino" data-destino="plaza">🏡 La plaza</button>
   <button class="grande destino" data-destino="posada">🌙 Posada Lunar</button>
   <button class="grande destino" data-destino="armeria">⚔️ Armería Lunar</button>
+  <button class="grande destino" data-destino="boutique">👗 Boutique de Ropa</button>
   <button class="grande destino" data-destino="bosque">🌲 El bosque de Zarzor</button>
   <p>Podés volver a la plaza cuando quieras.</p>
 </div>
@@ -693,6 +738,15 @@
   <div id="categoriasTienda" role="tablist" aria-label="Categorías"></div>
   <div id="listaTienda"></div>
   <p class="nota" id="notaTienda"></p>
+</div>
+<!-- BOUTIQUE DE ROPA -->
+<div id="boutique" class="fantasia" role="dialog" aria-labelledby="tituloBoutique">
+  <button class="x" id="cerrarBoutique" aria-label="Cerrar la boutique">✕</button>
+  <div class="cabeceraTienda"><h3 class="titulo" id="tituloBoutique">Boutique de Ropa</h3><span class="saldo" id="saldoBoutique"></span></div>
+  <div id="probador"></div>
+  <div id="pestanasBoutique" role="tablist" aria-label="Secciones"></div>
+  <div id="listaBoutique"></div>
+  <p class="nota" id="notaBoutique"></p>
 </div>
 <div id="confirmarCompra" class="fantasia" role="alertdialog" aria-labelledby="tituloConfirmar">
   <h3 class="titulo" id="tituloConfirmar"></h3>
@@ -782,6 +836,8 @@ const CONJUNTOS = [
       izquierda: [1, 2, 3, 4, 5, 6].map(n => `assets/poses/pj-arco-izq-${n}.png`),
     } },
 ];
+
+const BASE_CONJUNTOS = CONJUNTOS.length;   // personajes para elegir (los dibujos de ropa de la Boutique se agregan después, ocultos)
 
 // Tamaño del personaje en la plaza (alto en píxeles del mapa). El ancho se calcula
 // solo, respetando la proporción de la imagen: nunca se estira ni se deforma.
@@ -976,7 +1032,7 @@ const arco = { x: 800, y: 282, abertura: 80 };     // la entrada al bosque
 
 const edificios = [
   { x: 200,  y: 340, ancho: 300, alto: 160, pared: '#fbeff2', viga: '#9a76b8', techo: '#d38bb6', techoSombra: '#b56f9b',
-    cartel: ['Boutique', 'de Ropa'], vidriera: true },
+    cartel: ['Boutique', 'de Ropa'], vidriera: true, puerta: 'boutique' },   // BOUTIQUE DE ROPA: se entra por su puerta
   { x: 1100, y: 340, ancho: 280, alto: 150, pared: '#f2edfa', viga: '#7f73b5', techo: '#9d8dd8', techoSombra: '#7f6fc0',
     cartel: ['Posada', 'Lunar'], vidriera: false },
   // ARMERÍA LUNAR: se entra caminando hacia su puerta
@@ -985,6 +1041,8 @@ const edificios = [
 ];
 const edificioArmeria = edificios.find(e => e.puerta === 'armeria');
 const puertaArmeria = { x: edificioArmeria.x + edificioArmeria.ancho / 2, y: edificioArmeria.y + edificioArmeria.alto };
+const edificioBoutique = edificios.find(e => e.puerta === 'boutique');
+const puertaBoutique = { x: edificioBoutique.x + edificioBoutique.ancho - 71, y: edificioBoutique.y + edificioBoutique.alto };   // la puerta está a la derecha de la vidriera
 const puesto = { x: 1240, y: 805 };    // puestito de cristales
 const faroles = [ { x: 600, y: 520 }, { x: 1000, y: 520 }, { x: 600, y: 830 }, { x: 1000, y: 830 } ];
 const bancos = [ { x: 430, y: 615 }, { x: 1150, y: 610 } ];
@@ -1021,6 +1079,7 @@ const luciernagas = Array.from({ length: 14 }, () => ({ x: 640 + azar() * 320, y
 
 // ¿Hay algo sólido en este punto? (para que el personaje no atraviese cosas)
 let tocoElBosque = false;
+let tocoBoutique = false;   // caminó hacia la puerta de la boutique
 let tocoArmeria = false, saliDeArmeria = false;     // caminó hacia la puerta de la armería / bajó por la alfombra de salida
 function chocaConAlgo(x, y) {
   const r = jugador.radio;
@@ -1033,6 +1092,7 @@ function chocaConAlgo(x, y) {
   for (const e of edificios) {
     if (x > e.x - r && x < e.x + e.ancho + r && y > e.y - r && y < e.y + e.alto + r) {
       if (e.puerta === 'armeria' && Math.abs(x - (e.x + e.ancho / 2)) < 22 && y > e.y + e.alto - 8) tocoArmeria = true;
+      if (e.puerta === 'boutique' && Math.abs(x - puertaBoutique.x) < 22 && y > e.y + e.alto - 8) tocoBoutique = true;
       return true;
     }
   }
@@ -1423,7 +1483,7 @@ function moverJugador(dt) {
 
   // Probamos moverse en X y en Y por separado: así "resbala" por las paredes.
   const choca = escena === 'bosque' ? chocaEnBosque : escena === 'posada' ? chocaEnPosada : escena === 'armeria' ? chocaEnArmeria : chocaConAlgo;
-  tocoElBosque = false; saliDelBosque = false; tocoArmeria = false; saliDeArmeria = false;
+  tocoElBosque = false; saliDelBosque = false; tocoArmeria = false; saliDeArmeria = false; tocoBoutique = false;
   // en la posada y la armería los personajes se ven más grandes: caminan proporcionalmente más rápido
   const vel = jugador.velocidad * (escena === 'posada' ? altoEnPosada(jugador.y) / ALTO_PERSONAJE
     : escena === 'armeria' ? altoEnArmeria(jugador.y) / ALTO_PERSONAJE : 1);
@@ -1434,6 +1494,7 @@ function moverJugador(dt) {
   if (tocoElBosque) { entrarAlBosque(); return; }      // cruzó el arco
   if (saliDelBosque) { volverALaPlaza(); return; }    // bajó por el sendero
   if (tocoArmeria) { entrarAArmeria(); return; }      // caminó hacia la puerta de la armería
+  if (tocoBoutique) { entrarABoutique(); return; }    // caminó hacia la puerta de la boutique
   if (saliDeArmeria) { volverALaPlaza(); return; }    // bajó por la alfombra de la salida
 
   // Hacia dónde mira
@@ -1579,7 +1640,7 @@ addEventListener('keydown', (e) => {
   }
   teclas.add(k);
   const numero = Number(k);
-  if (!e.repeat && numero >= 1 && numero <= CONJUNTOS.length) cambiarRopa(numero - 1);
+  if (!e.repeat && numero >= 1 && numero <= BASE_CONJUNTOS) cambiarRopa(numero - 1);
 });
 addEventListener('keyup', (e) => teclas.delete(e.key.toLowerCase()));
 addEventListener('blur', () => teclas.clear());
@@ -1639,6 +1700,7 @@ function lienzoChico(ancho, alto) {
 const tarjetasRopa = [];
 function crearTarjetasRopa(contenedor) {
   CONJUNTOS.forEach((conjunto, i) => {
+    if (conjunto.oculto || i >= BASE_CONJUNTOS) return;   // los dibujos de ropa de la Boutique no son personajes para elegir
     const boton = document.createElement('button');
     boton.className = 'opcion' + (i === 0 ? ' elegida' : '');
     const { cv, c } = lienzoChico(84, 104);
@@ -1690,6 +1752,8 @@ function cambiarRopa(i) {
   tarjetasRopa.forEach(t => t.boton.classList.toggle('elegida', t.i === i));
   dibujarRetrato();
   if (juegoIniciado) mostrarAviso(`✨ Ahora vestís: ${CONJUNTOS[i].nombre}`);
+  pintarVestidor();
+  if (boutiqueEl.classList.contains('abierta')) pintarBoutique();
 }
 function elegirMascota(tipo) {
   if (mascota.tipo === tipo) return;
@@ -1705,9 +1769,9 @@ function dibujarRetrato() {
   const c = retrato.getContext('2d');
   c.setTransform(DPR_UI, 0, 0, DPR_UI, 0, 0);
   c.clearRect(0, 0, 56, 56);
-  const img = cargarImagen(CONJUNTOS[jugador.conjunto].imagen);
+  const img = cargarImagen(CONJUNTOS[miVisual()].imagen);
   if (img && img.lista) {
-    const k = CONJUNTOS[jugador.conjunto].cara;
+    const k = CONJUNTOS[miVisual()].cara;
     c.drawImage(img, k.x - k.tamano / 2, k.y - k.tamano / 2, k.tamano, k.tamano, 0, 0, 56, 56);
   } else {
     c.fillStyle = '#7b5cc4'; c.font = `800 22px ${LETRA}`; c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -1722,7 +1786,7 @@ document.getElementById('vistaPrevia').replaceWith(vistaPrevia.cv);
 function dibujarVistaPrevia() {
   const c = vistaPrevia.c;
   c.clearRect(0, 0, 240, 200);
-  dibujarPersonaje(c, 100, 194, jugador.conjunto, 186);
+  dibujarPersonaje(c, 100, 194, miVisual(), 186);
   dibujarMascota(c, { tipo: mascota.tipo, x: 182, y: 194 }, 84);
 }
 
@@ -1754,6 +1818,7 @@ document.querySelectorAll('#panelMapa .destino').forEach(b => b.onclick = () => 
   else if (d === 'bosque') entrarAlBosque();
   else if (d === 'posada') entrarAPosada();
   else if (d === 'armeria') entrarAArmeria();
+  else if (d === 'boutique') irABoutique();
 });
 document.querySelectorAll('[data-cerrar]').forEach(b => b.onclick = cerrarPaneles);
 
@@ -2339,15 +2404,15 @@ function dibujarEscenaBosque(dt, dtReal) {
     const protegida = tiempo < jugador.invulnerableHasta;
     ctx.globalAlpha = protegida && Math.floor(tiempo * 12) % 2 ? 0.35 : 1;   // titila mientras está protegida
     const dir = direccionLuna(), lx = jugador.x + pose.dx, ly = jugador.y + pose.dy;
-    const animE = CONJUNTOS[jugador.conjunto].animEspada;
+    const animE = CONJUNTOS[miVisual()].animEspada;
     if (jugador.anim && jugador.anim.arma === 'espada' && animE) {
       // si ataca hacia arriba o abajo, se usa la pelea de perfil del lado hacia donde apunta
       const dirAnim = animE[dir] ? dir : (Math.cos(jugador.anim.ang) >= 0 ? 'derecha' : 'izquierda');
       if (animE[dirAnim] && dibujarImagenLuna(ctx, lx, ly, animE[dirAnim][cuadroEspada(pose.p)])) { ctx.globalAlpha = 1; return; }
     }
-    const tienePose = !!(pose.nombre && CONJUNTOS[jugador.conjunto].poses && CONJUNTOS[jugador.conjunto].poses[pose.nombre]);
+    const tienePose = !!(pose.nombre && CONJUNTOS[miVisual()].poses && CONJUNTOS[miVisual()].poses[pose.nombre]);
     if (dir === 'arriba' && !tienePose) dibujarArmaEnMano(ctx, lx, ly, pose, dir);      // de espaldas: el arma queda detrás
-    const usoPose = dibujarPersonaje(ctx, lx, ly, jugador.conjunto, ALTO_PERSONAJE, true, pose.nombre, dir);
+    const usoPose = dibujarPersonaje(ctx, lx, ly, miVisual(), ALTO_PERSONAJE, true, pose.nombre, dir);
     if (!usoPose && dir !== 'arriba') dibujarArmaEnMano(ctx, lx, ly, pose, dir);
     ctx.globalAlpha = 1;
   } });
@@ -3015,7 +3080,7 @@ function datosPistola(x, y, pose, mano = 30) {
 }
 
 // Dibuja el arma que Luna tiene en la mano, según su pose
-function dibujarArmaEnMano(c, x, y, pose, dir = 'abajo', numConjunto = jugador.conjunto) {
+function dibujarArmaEnMano(c, x, y, pose, dir = 'abajo', numConjunto = miVisual()) {
   pose = pose || { arma: jugador.arma, fase: 'quieta', p: 0, ang: 0 };
   if (pose.arma === 'espada' && CONJUNTOS[numConjunto] && CONJUNTOS[numConjunto].armaPropia) return;   // ya tiene su arma dibujada
   const mano = separacionMano(dir);
@@ -3199,7 +3264,7 @@ function velocidadRemate(tl) {
   return mezclar(V[i][1], V[i + 1][1], (tl - V[i][0]) / (V[i + 1][0] - V[i][0]));
 }
 function poseRemateEspada(tl) { const P = REMATE_ESPADA.poses; let f = 0; while (f + 1 < P.length && tl >= P[f + 1]) f++; return f; }
-function tipoRemateEspada() { return CONJUNTOS[jugador.conjunto].animEspada ? 'espadaCaida' : 'espada'; }
+function tipoRemateEspada() { return CONJUNTOS[miVisual()].animEspada ? 'espadaCaida' : 'espada'; }
 
 function actualizarRemateEspada(dtReal, dt) {
   const r = remate, R = REMATE_ESPADA, Cm = camaraCine;
@@ -3490,25 +3555,25 @@ function posePistolaRemate(t) {
 function dibujarLunaRemate(c) {
   const r = remate, e = estadoLunaRemate(r.t);
   if (r.tipo === 'espadaCaida') {
-    const dir = r.lado > 0 ? 'derecha' : 'izquierda', animE = CONJUNTOS[jugador.conjunto].animEspada;
+    const dir = r.lado > 0 ? 'derecha' : 'izquierda', animE = CONJUNTOS[miVisual()].animEspada;
     const f = poseRemateEspada(r.tl);
     if (animE && animE[dir] && dibujarImagenLuna(c, jugador.x, jugador.y, animE[dir][f])) return;   // sin espada extra
     const fases = ['prepara', 'prepara', 'prepara', 'corta', 'recupera', 'recupera'];
-    dibujarPersonaje(c, jugador.x, jugador.y, jugador.conjunto, ALTO_PERSONAJE, true, null, dir);
+    dibujarPersonaje(c, jugador.x, jugador.y, miVisual(), ALTO_PERSONAJE, true, null, dir);
     dibujarArmaEnMano(c, jugador.x, jugador.y, { arma: 'espada', fase: fases[f], p: [0.1, 0.2, 0.28, 0.45, 0.7, 0.95][f], ang: r.lado > 0 ? 0 : Math.PI }, dir);
     return;
   }
   if (r.tipo === 'caida') {
     const dir = direccionLuna();
     if (dir === 'arriba') dibujarArmaEnMano(c, jugador.x, jugador.y, null, dir);
-    dibujarPersonaje(c, jugador.x, jugador.y, jugador.conjunto, ALTO_PERSONAJE, true, null, dir);
+    dibujarPersonaje(c, jugador.x, jugador.y, miVisual(), ALTO_PERSONAJE, true, null, dir);
     if (dir !== 'arriba') dibujarArmaEnMano(c, jugador.x, jugador.y, null, dir);
     return;
   }
   if (r.tipo === 'pistola') {
     const dir = r.lado > 0 ? 'derecha' : 'izquierda';
     sombra(c, e.x, e.y, ALTO_PERSONAJE * 0.16, ALTO_PERSONAJE * 0.05);
-    dibujarPersonaje(c, e.x, e.y - e.z, jugador.conjunto, ALTO_PERSONAJE, false, null, dir);
+    dibujarPersonaje(c, e.x, e.y - e.z, miVisual(), ALTO_PERSONAJE, false, null, dir);
     c.save();
     if (r.t >= LINEA_REMATE.acerca && r.t < LINEA_REMATE.prepara && !opciones.efectosSuaves) { c.shadowColor = 'rgba(230,210,255,0.95)'; c.shadowBlur = 14; }
     dibujarArmaEnMano(c, e.x, e.y - e.z, posePistolaRemate(r.t), dir);
@@ -3517,11 +3582,11 @@ function dibujarLunaRemate(c) {
   }
   for (const f of r.fantasmas) {                                   // imágenes "fantasma" del envión
     const k = 1 - (relojReal - f.t) / 0.35; if (k <= 0) continue;
-    c.globalAlpha = 0.28 * k; dibujarPersonaje(c, f.x, f.y, jugador.conjunto, ALTO_PERSONAJE, false, null, r.lado > 0 ? 'derecha' : 'izquierda'); c.globalAlpha = 1;
+    c.globalAlpha = 0.28 * k; dibujarPersonaje(c, f.x, f.y, miVisual(), ALTO_PERSONAJE, false, null, r.lado > 0 ? 'derecha' : 'izquierda'); c.globalAlpha = 1;
   }
   const escalaSombra = 1 - Math.min(0.5, e.z / 100);
   sombra(c, e.x, e.y, ALTO_PERSONAJE * 0.16 * escalaSombra, ALTO_PERSONAJE * 0.05 * escalaSombra);
-  const animE = CONJUNTOS[jugador.conjunto].animEspada;
+  const animE = CONJUNTOS[miVisual()].animEspada;
   const cuadro = cuadroRemate(r.t);
   const listaRemate = animE && animE[r.lado > 0 ? 'derecha' : 'izquierda'];
   if (listaRemate && cuadro !== null) {
@@ -3531,7 +3596,7 @@ function dibujarLunaRemate(c) {
     c.restore();
     if (ok) return;
   }
-  const usoPose = dibujarPersonaje(c, e.x, e.y - e.z, jugador.conjunto, ALTO_PERSONAJE, false, e.nombre, r.lado > 0 ? 'derecha' : 'izquierda');
+  const usoPose = dibujarPersonaje(c, e.x, e.y - e.z, miVisual(), ALTO_PERSONAJE, false, e.nombre, r.lado > 0 ? 'derecha' : 'izquierda');
   if (!usoPose) dibujarEspadaEn(c, e.ax, e.ay, e.ang, 64, e.brillo, r.t >= LINEA_REMATE.prepara && r.t < LINEA_REMATE.golpe + 0.05);
 }
 
@@ -3863,9 +3928,9 @@ function pedirBebida(id) {
   posada.anim = null;
   // si está sentada y para la nueva bebida no hay dibujo con ese vaso, se levanta (nunca se muestra otro recipiente)
   const sillaActual = sillaPorId(posada.silla);
-  if (sillaActual && !poseSentadaDe(jugador.conjunto, sillaActual, id)) {
+  if (sillaActual && !poseSentadaDe(miVisual(), sillaActual, id)) {
     levantarse(true);
-    setTimeout(() => mostrarAviso(motivoParaNoSentarse(jugador.conjunto, sillaActual, id)), 1700);
+    setTimeout(() => mostrarAviso(motivoParaNoSentarse(miVisual(), sillaActual, id)), 1700);
   }
   try { localStorage.setItem('lunaria-pedido', id); } catch (e) {}
   actualizarPedidoHud();
@@ -3879,10 +3944,10 @@ function pedirBebida(id) {
 function llevarAMesa() {
   dialogoCelia.classList.remove('abierto');
   if (posada.silla) { actualizarAccionesPosada(); return; }
-  const libre = SILLAS.filter(s => sillaLibre(s.id) && !motivoParaNoSentarse(jugador.conjunto, s, posada.pedido))
+  const libre = SILLAS.filter(s => sillaLibre(s.id) && !motivoParaNoSentarse(miVisual(), s, posada.pedido))
     .sort((a, b) => distancia(a.x, a.piso, jugador.x, jugador.y) - distancia(b.x, b.piso, jugador.x, jugador.y))[0];
   if (!libre) {
-    const motivo = SILLAS.map(s => motivoParaNoSentarse(jugador.conjunto, s, posada.pedido)).find(m => m);
+    const motivo = SILLAS.map(s => motivoParaNoSentarse(miVisual(), s, posada.pedido)).find(m => m);
     mostrarAviso(motivo && SILLAS.some(s => sillaLibre(s.id)) ? motivo : 'Asiento ocupado: no quedan sillas libres');
     actualizarAccionesPosada(); return;
   }
@@ -3904,7 +3969,7 @@ function actualizarPedidoHud() {
 function elegirSilla(s) {
   if (posada.silla) return;
   if (!sillaLibre(s.id)) { mostrarAviso('Asiento ocupado'); return; }
-  const motivo = motivoParaNoSentarse(jugador.conjunto, s, posada.pedido);
+  const motivo = motivoParaNoSentarse(miVisual(), s, posada.pedido);
   if (motivo) { mostrarAviso(motivo); return; }
   posada.sillaElegida = null;
   sentarse(s.id);
@@ -3969,7 +4034,7 @@ const DURACION_SENTARSE = 0.7, DURACION_LEVANTARSE = 0.55;
 function sentarse(id) {
   const s = sillaPorId(id); if (!s || posada.silla) return;
   if (!sillaLibre(id)) { mostrarAviso('Asiento ocupado'); return; }
-  const motivo = motivoParaNoSentarse(jugador.conjunto, s, posada.pedido);
+  const motivo = motivoParaNoSentarse(miVisual(), s, posada.pedido);
   if (motivo) { mostrarAviso(motivo); return; }
   const reservar = () => {
     posada.silla = id; posada.sillaElegida = null; posada.anim = null; posada.conversando = false;
@@ -3991,7 +4056,7 @@ function llegarASilla() {
   jugador.mirando = 'lado'; jugador.lado = s.mira === 'derecha' ? 1 : -1;
   posada.fase = 'sentandose'; posada.faseT = 0;
   posada.proximoSorbo = tiempo + 4;
-  if (!poseSentadaDe(jugador.conjunto, s, posada.pedido))
+  if (!poseSentadaDe(miVisual(), s, posada.pedido))
     mostrarAviso('🪑 Pose provisional: falta el dibujo sentado de este personaje con esta bebida');
   red.ultimoPaquete = ''; actualizarAccionesPosada();
 }
@@ -4183,8 +4248,8 @@ function actualizarPosada(dt) {
     }
     jugador.caminando = false;
     // cambió de ropa/personaje estando sentada y no hay dibujo para esa combinación: se levanta (nunca se inventa)
-    if (posada.fase === 'sentada' && !poseSentadaDe(jugador.conjunto, sillaPorId(posada.silla), posada.pedido)) {
-      const motivo = motivoParaNoSentarse(jugador.conjunto, sillaPorId(posada.silla), posada.pedido);
+    if (posada.fase === 'sentada' && !poseSentadaDe(miVisual(), sillaPorId(posada.silla), posada.pedido)) {
+      const motivo = motivoParaNoSentarse(miVisual(), sillaPorId(posada.silla), posada.pedido);
       levantarse(true); if (motivo) mostrarAviso(motivo); return;
     }
     if (posada.fase === 'sentada' && posada.auto && posada.pedido && !posada.anim && tiempo > posada.proximoSorbo) {
@@ -4238,7 +4303,7 @@ function zonaLibrePosada(W, H) {
 function marcoSentada() {
   const s = sillaPorId(posada.silla);
   if (!s || posada.fase === 'acercando') return null;
-  const p = poseSentadaDe(jugador.conjunto, s, posada.pedido);
+  const p = poseSentadaDe(miVisual(), s, posada.pedido);
   if (!p) return null;
   const img = cargarImagen(p.cuadros[0]), altoImg = img && img.lista ? img.height : 500;
   const k = altoEnPosada(s.piso) * p.alto / altoImg;
@@ -4277,7 +4342,7 @@ function dibujarPosada(dt) {
   // sillas libres brillando cuando hay que elegir una
   if (!posada.silla && posada.sillaElegida) {
     for (const silla of SILLAS) {
-      if (!sillaLibre(silla.id) || motivoParaNoSentarse(jugador.conjunto, silla, posada.pedido)) continue;
+      if (!sillaLibre(silla.id) || motivoParaNoSentarse(miVisual(), silla, posada.pedido)) continue;
       const elegida = posada.sillaElegida === silla.id;
       const t = silla.toque, k = elegida ? 0.55 + Math.sin(tiempo * 4) * 0.2 : 0.22;
       ctx.save(); ctx.globalAlpha = k; ctx.strokeStyle = '#ffe9a8'; ctx.lineWidth = elegida ? 5 : 3;
@@ -4294,14 +4359,14 @@ function dibujarPosada(dt) {
   const miU = !miSilla ? 0 : posada.fase === 'sentada' ? 1 : posada.fase === 'sentandose' ? Math.min(1, posada.faseT / DURACION_SENTARSE)
     : posada.fase === 'levantandose' ? Math.max(0, 1 - posada.faseT / DURACION_LEVANTARSE) : 0;
   const miEst = miSilla && posada.fase !== 'acercando' ? estadoSentado(posada, dt) : null;
-  if (miEst) dibujarBebidaEnMesa(ctx, miSilla, jugador.conjunto, posada.pedido, miEst);
+  if (miEst) dibujarBebidaEnMesa(ctx, miSilla, miVisual(), posada.pedido, miEst);
   cosas.push({ y: miSilla && miU > 0 ? miSilla.piso : jugador.y + 0.5, dibujar: () => {
     if (miEst) {
-      const r = dibujarEnSilla(ctx, posada, miSilla, jugador.conjunto, posada.pedido, miEst, miU, jugador.x, jugador.y);
+      const r = dibujarEnSilla(ctx, posada, miSilla, miVisual(), posada.pedido, miEst, miU, jugador.x, jugador.y);
       etiquetas.push([jugador, jugador.nombre, r.x, r.cabeza]);
     } else {
       const alto = altoEnPosada(jugador.y);
-      dibujarPersonaje(ctx, jugador.x, jugador.y, jugador.conjunto, alto, true, null, direccionLuna());
+      dibujarPersonaje(ctx, jugador.x, jugador.y, miVisual(), alto, true, null, direccionLuna());
       etiquetas.push([jugador, jugador.nombre, jugador.x, jugador.y - alto]);
     }
   } });
@@ -4315,17 +4380,17 @@ function dibujarPosada(dt) {
     const kO = altoEnPosada(o.mascota.y) / ALTO_PERSONAJE;
     cosas.push({ y: o.mascota.y, dibujar: () => dibujarMascota(ctx, o.mascota, ALTO_MASCOTA * kO) });
     const estO = silla && (enSuLugar || o.sentadaU > 0) ? estadoSentado(o, dt) : null;
-    if (estO) dibujarBebidaEnMesa(ctx, silla, o.apariencia.conjunto, o.bebida, estO);
+    if (estO) dibujarBebidaEnMesa(ctx, silla, visualDe(o.apariencia), o.bebida, estO);
     cosas.push({ y: estO && o.sentadaU > 0 ? silla.piso : o.y, dibujar: () => {
       ctx.save(); if (!o.conectado) ctx.globalAlpha = 0.5;
       const nombre = o.nombre + (o.conectado ? '' : ' ⚠');
       if (estO) {
-        const r = dibujarEnSilla(ctx, o, silla, o.apariencia.conjunto, o.bebida, estO, o.sentadaU, o.x, o.y);
+        const r = dibujarEnSilla(ctx, o, silla, visualDe(o.apariencia), o.bebida, estO, o.sentadaU, o.x, o.y);
         etiquetas.push([o, nombre, r.x, r.cabeza]);
         cajaEnPosada(o, r.x - 45, r.cabeza - 20, r.x + 45, silla.piso + 10);
       } else {
         const alto = altoEnPosada(o.y);
-        dibujarPersonaje(ctx, o.x, o.y, o.apariencia.conjunto, alto, true, null, o.dir);
+        dibujarPersonaje(ctx, o.x, o.y, visualDe(o.apariencia), alto, true, null, o.dir);
         etiquetas.push([o, nombre, o.x, o.y - alto]);
         cajaEnPosada(o, o.x - alto * 0.3, o.y - alto - 20, o.x + alto * 0.3, o.y + 6);
       }
@@ -4370,7 +4435,7 @@ lienzoJuego.addEventListener('mousemove', (e) => {
 function interactuarEnPosada() {
   if (escena !== 'posada' || posada.silla) return;
   if (jugador.y < 520 && jugador.x > 700 && jugador.x < 1120) { hablarConCelia(); return; }
-  const cerca = SILLAS.filter(s => sillaLibre(s.id) && !motivoParaNoSentarse(jugador.conjunto, s, posada.pedido)).map(s => [s, distancia(s.x, s.piso, jugador.x, jugador.y)])
+  const cerca = SILLAS.filter(s => sillaLibre(s.id) && !motivoParaNoSentarse(miVisual(), s, posada.pedido)).map(s => [s, distancia(s.x, s.piso, jugador.x, jugador.y)])
     .sort((a, b) => a[1] - b[1])[0];
   if (cerca && cerca[1] < 200) elegirSilla(cerca[0]);
   else mostrarAviso('Acercate a Celia (en la barra) o a una silla');
@@ -4736,7 +4801,7 @@ function dibujarArmeria(dt) {
   cosas.push({ y: mascota.y, dibujar: () => dibujarMascota(ctx, mascota, ALTO_MASCOTA * kM) });
   cosas.push({ y: jugador.y + 0.5, dibujar: () => {
     const alto = altoEnArmeria(jugador.y);
-    dibujarConArma(ctx, jugador.x, jugador.y, jugador.conjunto, direccionLuna(), null, alto);
+    dibujarConArma(ctx, jugador.x, jugador.y, miVisual(), direccionLuna(), null, alto);
     etiquetas.push([jugador, jugador.nombre, jugador.x, jugador.y - alto]);
   } });
   for (const o of red.otros.values()) if (o.escena === 'armeria') {         // otras jugadoras REALES
@@ -4745,7 +4810,7 @@ function dibujarArmeria(dt) {
     cosas.push({ y: o.y, dibujar: () => {
       const alto = altoEnArmeria(o.y);
       ctx.save(); if (!o.conectado) ctx.globalAlpha = 0.5;
-      dibujarConArma(ctx, o.x, o.y, o.apariencia.conjunto, o.dir, { arma: o.apariencia.arma, fase: 'quieta', p: 0, ang: 0 }, alto);
+      dibujarConArma(ctx, o.x, o.y, visualDe(o.apariencia), o.dir, { arma: o.apariencia.arma, fase: 'quieta', p: 0, ang: 0 }, alto);
       ctx.restore();
       etiquetas.push([o, o.nombre + (o.conectado ? '' : ' ⚠'), o.x, o.y - alto]);
       cajaEnArmeria(o, o.x - alto * 0.3, o.y - alto - 20, o.x + alto * 0.3, o.y + 6);
@@ -4772,6 +4837,268 @@ lienzoJuego.addEventListener('mousemove', (e) => {
   if (dentroDe(puntoEnArmeria(e.clientX, e.clientY), ARMERIA.bruno.toque)) lienzoJuego.style.cursor = 'pointer';
 });
 
+
+/* =====================================================================
+   ARCHIVO FUTURO: js/boutique.js
+   BOUTIQUE DE ROPA Y VESTIDOR
+   - Catálogo central: boutique-catalogo.json (precios entre 25 y 50, qué incluye cada conjunto).
+   - Los personajes son dibujos completos (ropa y pelo incluidos), así que una prenda se puede
+     poner solo cuando existe su "adaptación": ese personaje dibujado con esa ropa, en todas sus poses.
+     Nunca se pega una prenda encima de un personaje que ya tiene otra ropa.
+   - Sin adaptación: "Diseño disponible" → se puede mirar y probar el diseño, pero NO comprar.
+   - La compra la valida y la guarda el servidor (cuenta). La ropa es estética: no cambia nada del combate.
+   ===================================================================== */
+const boutique = { catalogo: null, error: null, pestana: 'todo', probando: null, comprando: false };
+const VISUALES = {};                 // id de artículo → { personaje: índice del dibujo en CONJUNTOS }
+const ESPACIOS_VESTIDOR = [['cabello', 'Cabello / peluca'], ['ropa', 'Ropa principal'], ['capa', 'Capa'], ['botas', 'Botas'], ['accesorio', 'Accesorios']];
+jugador.ropa = {};                   // espacio → id de la prenda puesta
+const boutiqueEl = document.getElementById('boutique');
+
+fetch('boutique-catalogo.json', { cache: 'no-store' })
+  .then(r => (r.ok ? r.json() : Promise.reject(new Error(r.status))))
+  .then(aplicarBoutique)
+  .catch(() => { boutique.error = 'No se pudo cargar el catálogo de la boutique. Recargá la página.'; if (boutiqueEl.classList.contains('abierta')) pintarBoutique(); });
+function aplicarBoutique(c) {
+  boutique.catalogo = c;
+  // cada adaptación lista se suma como un dibujo más (oculto: no aparece entre los personajes para elegir)
+  for (const a of c.articulos) for (const [p, dibujo] of Object.entries(a.adaptaciones || {})) {
+    const n = Number(p), base = CONJUNTOS[n];
+    if (!base || n >= BASE_CONJUNTOS || !dibujo || !dibujo.imagen) continue;
+    CONJUNTOS.push(Object.assign({ cara: base.cara, armaPropia: base.armaPropia }, dibujo, { nombre: `${base.nombre} · ${a.nombre}`, oculto: true }));
+    (VISUALES[a.id] = VISUALES[a.id] || {})[n] = CONJUNTOS.length - 1;
+  }
+  pintarVestidor(); dibujarRetrato();
+  if (boutiqueEl.classList.contains('abierta')) pintarBoutique();
+}
+const articuloRopa = (id) => (boutique.catalogo ? boutique.catalogo.articulos.find(a => a.id === id) : null);
+const prendasMias = () => new Set(cuenta.progreso && Array.isArray(cuenta.progreso.prendas) ? cuenta.progreso.prendas : []);
+const nombreEspacio = (e) => (ESPACIOS_VESTIDOR.find(x => x[0] === e) || [e, e])[1];
+function loTengoRopa(a) { const m = prendasMias(); return a.tipo === 'conjunto' ? a.piezas.every(p => m.has(p)) : m.has(a.id); }
+const usable = (a) => !!a.adaptaciones && Object.keys(a.adaptaciones).length > 0;
+const listoPara = (a, personaje) => !!(VISUALES[a.id] && VISUALES[a.id][personaje] != null);
+// En un conjunto se paga solo lo que falta (nunca dos veces la misma pieza); el servidor hace la misma cuenta
+function precioRopa(a) {
+  if (a.tipo !== 'conjunto') return a.precio;
+  const m = prendasMias();
+  return Math.min(a.precio, a.piezas.filter(p => !m.has(p)).reduce((s, p) => s + ((articuloRopa(p) || {}).precio || 0), 0));
+}
+function estadoRopa(a) {
+  if (!usable(a)) return ['🎨 Diseño disponible', false];
+  if (listoPara(a, jugador.conjunto)) return ['✓ Listo para equipar', true];
+  return ['Sin versión para tu personaje', false];
+}
+function equipadoRopa(a) { return a.tipo === 'conjunto' ? a.piezas.every(p => Object.values(jugador.ropa).includes(p)) : jugador.ropa[a.espacio] === a.id; }
+
+// ---------- Qué dibujo le toca a un personaje con su ropa puesta (también para las demás jugadoras) ----------
+function indiceVisible(base, ropa) {
+  if (!ropa || !boutique.catalogo || !Number.isInteger(base)) return base;
+  const puestas = Object.values(ropa).filter(Boolean);
+  if (!puestas.length) return base;
+  for (const a of boutique.catalogo.articulos)     // un conjunto cuyas piezas son exactamente las puestas
+    if (a.tipo === 'conjunto' && listoPara(a, base) && a.piezas.length === puestas.length && a.piezas.every(p => puestas.includes(p))) return VISUALES[a.id][base];
+  if (puestas.length === 1 && VISUALES[puestas[0]] && VISUALES[puestas[0]][base] != null) return VISUALES[puestas[0]][base];
+  return base;                                       // esa combinación todavía no tiene dibujo
+}
+function miVisual() { return indiceVisible(jugador.conjunto, jugador.ropa); }
+function visualDe(ap) { return ap ? indiceVisible(ap.conjunto, ap.ropa) : 0; }
+const ropaSinDibujo = () => Object.values(jugador.ropa).some(Boolean) && miVisual() === jugador.conjunto;
+
+// ---------- Vestidor ----------
+function cambiarRopaPuesta(nueva, aviso) {
+  jugador.ropa = nueva;
+  dibujarRetrato(); pintarVestidor();
+  if (boutiqueEl.classList.contains('abierta')) pintarBoutique();
+  if (aviso) mostrarAviso(aviso);
+}
+function equiparRopa(a) {
+  if (!conCuenta() || !loTengoRopa(a)) return;
+  if (!listoPara(a, jugador.conjunto)) { mostrarAviso('Todavía no hay dibujo de esta prenda para tu personaje.'); return; }
+  if (a.tipo === 'conjunto') {
+    const nueva = { ...jugador.ropa }, reemplaza = [];
+    for (const p of a.piezas) { const pieza = articuloRopa(p); nueva[pieza.espacio] = p; reemplaza.push(nombreEspacio(pieza.espacio)); }
+    cambiarRopaPuesta(nueva, `Equipaste ${a.nombre}. Reemplaza: ${reemplaza.join(', ')}.`);
+  } else cambiarRopaPuesta({ ...jugador.ropa, [a.espacio]: a.id }, `Equipaste: ${a.nombre}`);
+}
+function pintarVestidor() {
+  const caja = document.getElementById('espaciosVestidor'); if (!caja) return;
+  caja.textContent = '';
+  const mias = prendasMias(), arts = boutique.catalogo ? boutique.catalogo.articulos : [];
+  for (const [espacio, nombre] of ESPACIOS_VESTIDOR) {
+    const fila = crear('div', 'espacioVestidor');
+    const sel = document.createElement('select'); sel.setAttribute('aria-label', nombre);
+    sel.appendChild(new Option(espacio === 'accesorio' ? 'Todavía no hay accesorios' : 'Original (sin prenda)', ''));
+    const opciones = arts.filter(a => a.tipo !== 'conjunto' && a.espacio === espacio && mias.has(a.id));
+    for (const a of opciones) sel.appendChild(new Option(a.nombre, a.id));
+    sel.value = jugador.ropa[espacio] || '';
+    sel.disabled = !conCuenta() || !opciones.length;
+    sel.onchange = () => {
+      const nueva = { ...jugador.ropa };
+      if (sel.value) nueva[espacio] = sel.value; else delete nueva[espacio];
+      cambiarRopaPuesta(nueva, sel.value ? `Pusiste: ${articuloRopa(sel.value).nombre}` : `Sacaste: ${nombre.toLowerCase()}`);
+    };
+    fila.append(crear('b', null, nombre), sel);
+    caja.appendChild(fila);
+  }
+  let aviso;
+  if (!conCuenta()) aviso = 'Iniciá sesión para usar el vestidor: la ropa comprada se guarda en tu cuenta.';
+  else if (!mias.size) aviso = 'Todavía no compraste ropa. La Boutique de Ropa está en la plaza.';
+  else if (ropaSinDibujo()) aviso = '⚠️ Esta combinación todavía no tiene dibujo para tu personaje: por ahora se ve tu aspecto original.';
+  else if (Object.values(jugador.ropa).some(Boolean)) aviso = '✓ Te ves con tu ropa nueva. Es estética: no cambia el daño, la vida ni los poderes.';
+  else aviso = 'Elegí qué ponerte en cada espacio. La ropa es estética: no cambia el combate.';
+  document.getElementById('avisoVestidor').textContent = aviso;
+  document.getElementById('btnAspectoOriginal').disabled = !Object.values(jugador.ropa).some(Boolean);
+}
+document.getElementById('btnAspectoOriginal').onclick = () => cambiarRopaPuesta({}, 'Volviste a tu aspecto original');
+
+// ---------- La tienda ----------
+function abrirBoutique() {
+  cerrarPaneles();
+  boutique.probando = null;
+  boutiqueEl.classList.add('abierta');
+  pintarBoutique();
+}
+function cerrarBoutique() { boutiqueEl.classList.remove('abierta'); confirmarEl.classList.remove('abierta'); boutique.probando = null; }
+document.getElementById('cerrarBoutique').onclick = cerrarBoutique;
+// Se entra caminando hacia la puerta del local (o desde el mapa): la tienda se abre en la plaza
+function entrarABoutique() {
+  jugador.x = puertaBoutique.x; jugador.y = puertaBoutique.y + jugador.radio + 30; jugador.mirando = 'abajo';
+  jugador.caminando = false;
+  abrirBoutique();
+}
+function irABoutique() {
+  if (escena !== 'plaza') volverALaPlaza();
+  entrarABoutique();
+}
+function pintarBoutique() {
+  document.getElementById('saldoBoutique').textContent = `🪙 ${jugador.monedas}`;
+  const barra = document.getElementById('pestanasBoutique'), lista = document.getElementById('listaBoutique');
+  barra.textContent = ''; lista.textContent = '';
+  const C = boutique.catalogo;
+  document.getElementById('notaBoutique').textContent = C ? `${C.nota} ` + (conCuenta()
+    ? 'Las compras se guardan en tu cuenta.' : 'Para comprar, iniciá sesión en la pantalla de inicio: las compras se guardan en tu cuenta.') +
+    ' “Diseño disponible” = todavía no tiene dibujo para las animaciones de los personajes: se puede mirar, pero no comprar.' : '';
+  if (!C) { lista.appendChild(crear('p', 'pendienteTienda', boutique.error || 'Cargando catálogo…')); pintarProbador(); return; }
+  for (const [id, nombre] of C.pestanas) {
+    const b = crear('button', null, nombre); b.type = 'button'; b.setAttribute('role', 'tab');
+    b.setAttribute('aria-selected', String(boutique.pestana === id));
+    b.onclick = () => { boutique.pestana = id; pintarBoutique(); };
+    barra.appendChild(b);
+  }
+  const tipoPrincipal = (a) => (a.tipo === 'conjunto' ? (articuloRopa(a.piezas[0]) || {}).tipo : a.tipo);
+  const p = boutique.pestana;
+  const enPestana = (a) => p === 'todo' || (p === 'navidad' ? !!a.navidad : a.tipo === p || (a.tipo === 'conjunto' && tipoPrincipal(a) === p));
+  const visibles = C.articulos.filter(enPestana)
+    .sort((x, y) => (x.tipo === 'conjunto' ? 0 : 1) - (y.tipo === 'conjunto' ? 0 : 1));
+  if (!visibles.length) lista.appendChild(crear('p', 'pendienteTienda', 'No hay artículos en esta sección.'));
+  for (const a of visibles) lista.appendChild(tarjetaRopa(a));
+  pintarProbador();
+}
+function tarjetaRopa(a) {
+  const t = crear('div', 'articulo');
+  const stats = crear('div', 'stats');
+  const [estado, listo] = estadoRopa(a);
+  const chip = crear('span', 'estadoPrenda' + (listo ? ' listo' : ''), estado); stats.appendChild(chip);
+  const mias = prendasMias();
+  if (a.tipo === 'conjunto') for (const p of a.piezas) {
+    const pieza = articuloRopa(p); if (pieza) stats.appendChild(crear('span', null, `${mias.has(p) ? '✓ ' : ''}${nombreEspacio(pieza.espacio)}: ${pieza.nombre}`));
+  } else {
+    for (const s of a.incluye || []) stats.appendChild(crear('span', null, s));
+    if (a.largo) stats.appendChild(crear('span', null, `Capa ${a.largo}`));
+    if (a.estilo) stats.appendChild(crear('span', null, `Estilo ${a.estilo}`));
+  }
+  const precio = precioRopa(a);
+  let texto = a.tipo === 'conjunto' ? 'Conjunto completo. Incluye las piezas de abajo (también se venden por separado).' : a.criterio + '.';
+  if (a.tipo === 'conjunto' && precio < a.precio && !loTengoRopa(a)) texto += ' Ya tenés una parte: pagás solo lo que falta.';
+  const pie = crear('div', 'pie');
+  pie.appendChild(crear('span', 'precio', precio < a.precio && !loTengoRopa(a) ? `🪙 ${precio} (de ${a.precio})` : `🪙 ${a.precio}`));
+  const probarB = crear('button', 'accion', 'Probar'); probarB.type = 'button';
+  probarB.onclick = () => { boutique.probando = a.id; pintarProbador(); };
+  pie.appendChild(probarB);
+  if (loTengoRopa(a)) {
+    pie.appendChild(crear('span', 'tenes', '✓ Comprado'));
+    if (listoPara(a, jugador.conjunto)) {
+      const eq = equipadoRopa(a), b = crear('button', 'accion principal', eq ? 'Equipado' : 'Equipar'); b.type = 'button';
+      b.disabled = eq; b.onclick = () => equiparRopa(a); pie.appendChild(b);
+    }
+  } else {
+    let etiqueta = 'Comprar', puede = true;
+    if (!usable(a)) { etiqueta = 'Todavía no disponible'; puede = false; }
+    else if (!conCuenta()) { etiqueta = 'Iniciá sesión para comprar'; puede = false; }
+    else if (boutique.comprando) { etiqueta = 'Comprando…'; puede = false; }
+    const b = crear('button', 'accion' + (puede ? ' principal' : ''), etiqueta); b.type = 'button';
+    b.disabled = !puede; b.onclick = () => pedirCompraRopa(a);
+    pie.appendChild(b);
+  }
+  t.append(fotoDe(a), crear('h4', null, a.nombre), crear('p', null, texto), stats, pie);
+  return t;
+}
+// Probador: si hay dibujo para tu personaje, te ves con la prenda; si no, se muestra el diseño (sin pegarlo encima)
+function pintarProbador() {
+  const el = document.getElementById('probador');
+  const a = boutique.probando && articuloRopa(boutique.probando);
+  el.textContent = '';
+  if (!a) { el.classList.remove('abierto'); return; }
+  el.classList.add('abierto');
+  const texto = crear('p');
+  if (listoPara(a, jugador.conjunto)) {
+    const { cv, c } = lienzoChico(96, 120);
+    dibujarPersonaje(c, 48, 117, VISUALES[a.id][jugador.conjunto], 112, false);
+    el.appendChild(cv);
+    texto.append(crear('b', null, `Probándote: ${a.nombre}`), document.createElement('br'), 'Así te queda. Probar no cobra nada.');
+  } else {
+    const img = new Image(); img.src = a.imagen; img.alt = a.nombre; el.appendChild(img);
+    texto.append(crear('b', null, a.nombre), document.createElement('br'),
+      usable(a) ? 'Esta prenda todavía no tiene dibujo para tu personaje. Probá con otro personaje en “Tu estilo”.'
+        : 'Vista del diseño. Todavía no hay dibujo de esta prenda para las poses de los personajes, así que no se puede poner ni comprar.');
+  }
+  const cerrarB = crear('button', 'accion', 'Dejar de probar'); cerrarB.type = 'button';
+  cerrarB.onclick = () => { boutique.probando = null; pintarProbador(); };
+  const col = crear('div', 'col'); col.append(texto, cerrarB);
+  el.appendChild(col);
+}
+function pedirCompraRopa(a) {
+  if (boutique.comprando || gastosBloqueados() || !usable(a)) return;
+  if (!conCuenta()) { mostrarAviso('Iniciá sesión para comprar ropa: las compras se guardan en tu cuenta.'); return; }
+  if (loTengoRopa(a)) { mostrarAviso('Ya lo tenés'); return; }
+  const precio = precioRopa(a);
+  if (jugador.monedas < precio) {
+    ventanaConfirmar('No te alcanza', a, [['Precio', `🪙 ${precio}`], ['Tenés', `🪙 ${jugador.monedas}`], ['Te faltan', `🪙 ${precio - jugador.monedas}`]],
+      'Las monedas se ganan en las misiones del bosque.', [['Entendido', 'principal', cerrarConfirmar]]);
+    return;
+  }
+  const incluye = a.tipo === 'conjunto' ? 'Incluye: ' + a.piezas.map(p => (articuloRopa(p) || {}).nombre).join(', ') + '.' : (a.incluye || []).join(', ');
+  ventanaConfirmar(`¿Comprar ${a.nombre}?`, a,
+    [['Precio', `🪙 ${precio}`], ['Tenés', `🪙 ${jugador.monedas}`], ['Te quedan', `🪙 ${jugador.monedas - precio}`]],
+    incluye + ' Es para siempre: no se gasta.', [['Cancelar', '', cerrarConfirmar], ['Comprar', 'principal', () => comprarRopa(a)]]);
+}
+function comprarRopa(a, opId = idDeCompra('c')) {
+  if (boutique.comprando || gastosBloqueados()) return;
+  boutique.comprando = true;
+  for (const b of document.querySelectorAll('#botonesConfirmar button')) b.disabled = true;
+  guardarEnServidor('comprar', { articulo: a.id, opId })
+    .then((r) => { boutique.comprando = false; terminarCompraRopa(a, r); })
+    .catch((e) => {
+      boutique.comprando = false;
+      estadoGuardado('error', () => comprarRopa(a, opId));
+      ventanaConfirmar('No se pudo guardar', a, [['Artículo', a.nombre], ['Tus monedas', `🪙 ${jugador.monedas}`]],
+        `${e.message} Si reintentás, nunca se cobra dos veces.`,
+        [['Cancelar', '', cerrarConfirmar], ['Reintentar', 'principal', () => comprarRopa(a, opId)]]);   // mismo id
+    });
+}
+function terminarCompraRopa(a, r) {
+  if (r.progreso) aplicarProgreso(r.progreso);
+  if (r.ok) {
+    const botones = [['Guardar', listoPara(a, jugador.conjunto) ? '' : 'principal', cerrarConfirmar]];
+    if (listoPara(a, jugador.conjunto)) botones.push(['Equipar ahora', 'principal', () => { equiparRopa(a); cerrarConfirmar(); }]);
+    ventanaConfirmar('✨ ¡Listo!', a, [['Compraste', a.nombre], ['Pagaste', `🪙 ${r.precio}`], ['Te quedan', `🪙 ${jugador.monedas}`]],
+      'Ya está en tu vestidor (botón Ropa). ✓ Progreso guardado', botones);
+  } else if (r.motivo === 'sin-monedas') {
+    ventanaConfirmar('No te alcanza', a, [['Precio', `🪙 ${r.precio || precioRopa(a)}`], ['Tenés', `🪙 ${jugador.monedas}`], ['Te faltan', `🪙 ${r.faltan}`]],
+      'Las monedas se ganan en las misiones del bosque.', [['Entendido', 'principal', cerrarConfirmar]]);
+  } else { cerrarConfirmar(); mostrarAviso(r.motivo === 'ya-lo-tenes' ? 'Ya lo tenés' : (r.error || 'No se pudo comprar.')); }
+  pintarVestidor();
+  if (boutiqueEl.classList.contains('abierta')) pintarBoutique();
+}
 
 /* =====================================================================
    ARCHIVO FUTURO: js/cuenta.js
@@ -4858,15 +5185,18 @@ function aplicarProgreso(p, conPerfil = false) {
     if (Number.isInteger(p.conjunto) && CONJUNTOS[p.conjunto]) cambiarRopa(p.conjunto);
     if (MASCOTAS[p.mascota]) elegirMascota(p.mascota);
     if (ARMAS[p.arma] && jugador.armasPropias.has(p.arma)) jugador.arma = p.arma;
+    jugador.ropa = p.ropa && typeof p.ropa === 'object' ? { ...p.ropa } : {};
     dibujarRetrato();
   }
   if (!jugador.armasPropias.has(jugador.arma)) jugador.arma = ORDEN_ARMAS.find(n => jugador.armasPropias.has(n)) || 'espada';
   actualizarArmasHud(); actualizarRecursos();
   if (tiendaEl.classList.contains('abierta')) pintarTienda();
+  pintarVestidor();
+  if (boutiqueEl.classList.contains('abierta')) pintarBoutique();
 }
 const perfilActual = () => ({
   nombre: (jugador.nombre || document.getElementById('nombre').value || '').trim().slice(0, 12),
-  conjunto: jugador.conjunto, mascota: mascota.tipo, arma: jugador.arma,
+  conjunto: jugador.conjunto, mascota: mascota.tipo, arma: jugador.arma, ropa: jugador.ropa,
 });
 
 // ---------- Recompensa, munición del mapa y balas usadas ----------
@@ -5059,7 +5389,7 @@ try { red.token = sessionStorage.getItem('lunaria-token'); } catch (e) {}
 const redDisponible = () => typeof io === 'function';
 const enSala = () => !!red.sala;
 
-function miApariencia() { return { conjunto: jugador.conjunto, mascota: mascota.tipo, arma: jugador.arma }; }
+function miApariencia() { return { conjunto: jugador.conjunto, mascota: mascota.tipo, arma: jugador.arma, ropa: jugador.ropa }; }
 function miEstado() {
   const enPosada = escena === 'posada';
   return { x: Math.round(jugador.x), y: Math.round(jugador.y), dir: direccionLuna(), caminando: jugador.caminando, escena,
@@ -5224,9 +5554,9 @@ function dibujarOtra(c, o) {
   c.save();
   if (!o.conectado) c.globalAlpha = 0.5;          // se está reconectando
   const dir = o.dir;
-  if (dir === 'arriba') dibujarArmaEnMano(c, o.x, o.y, { arma: o.apariencia.arma, fase: 'quieta', p: 0, ang: 0 }, dir, o.apariencia.conjunto);
-  dibujarPersonaje(c, o.x, o.y, o.apariencia.conjunto, ALTO_PERSONAJE, true, null, dir);
-  if (dir !== 'arriba') dibujarArmaEnMano(c, o.x, o.y, { arma: o.apariencia.arma, fase: 'quieta', p: 0, ang: 0 }, dir, o.apariencia.conjunto);
+  if (dir === 'arriba') dibujarArmaEnMano(c, o.x, o.y, { arma: o.apariencia.arma, fase: 'quieta', p: 0, ang: 0 }, dir, visualDe(o.apariencia));
+  dibujarPersonaje(c, o.x, o.y, visualDe(o.apariencia), ALTO_PERSONAJE, true, null, dir);
+  if (dir !== 'arriba') dibujarArmaEnMano(c, o.x, o.y, { arma: o.apariencia.arma, fase: 'quieta', p: 0, ang: 0 }, dir, visualDe(o.apariencia));
   c.restore();
 }
 
@@ -5388,7 +5718,7 @@ function pintarFicha() {
   const estado = estadoDe(o), conj = CONJUNTOS[o.apariencia.conjunto] || CONJUNTOS[0];
   document.getElementById('fichaNombre').textContent = o.nombre;
   const chip = document.getElementById('fichaEstado'); chip.className = 'estadoSocial ' + estado; chip.textContent = ESTADOS_SOCIALES[estado];
-  pintarRetrato(document.getElementById('fichaRetrato'), o.apariencia.conjunto);
+  pintarRetrato(document.getElementById('fichaRetrato'), visualDe(o.apariencia));
   const dl = document.getElementById('fichaDatos'); dl.textContent = '';
   const fila = (k, v) => { if (v) dl.append(crear('dt', '', k), crear('dd', '', v)); };
   fila('Personaje', conj.nombre);
@@ -5815,7 +6145,7 @@ function dibujar(dt, dtReal) {
     cosas.push({ y: mascota.y, dibujar: () => dibujarMascota(ctx, mascota) });
     cosas.push({ y: jugador.y, dibujar: () => { const dir = direccionLuna();
       if (dir === 'arriba') dibujarArmaEnMano(ctx, jugador.x, jugador.y, null, dir);
-      dibujarPersonaje(ctx, jugador.x, jugador.y, jugador.conjunto, ALTO_PERSONAJE, true, null, dir);
+      dibujarPersonaje(ctx, jugador.x, jugador.y, miVisual(), ALTO_PERSONAJE, true, null, dir);
       if (dir !== 'arriba') dibujarArmaEnMano(ctx, jugador.x, jugador.y, null, dir); } });
     for (const paquete of paquetesMunicion) if (paquete.escena === 'plaza' && !paquete.recogido)
       cosas.push({ y: paquete.y, dibujar: () => dibujarPaquete(ctx, paquete) });
@@ -5833,6 +6163,8 @@ function dibujar(dt, dtReal) {
     // cerca de la armería: aviso de cómo entrar
     if (distancia(jugador.x, jugador.y, puertaArmeria.x, puertaArmeria.y) < 120)
       dibujarNombre(ctx, '⚔️ Caminá hacia la puerta para entrar', puertaArmeria.x, edificioArmeria.y - 104);
+    if (distancia(jugador.x, jugador.y, puertaBoutique.x, puertaBoutique.y) < 120 && !boutiqueEl.classList.contains('abierta'))
+      dibujarNombre(ctx, '👗 Caminá hacia la puerta para entrar', puertaBoutique.x, edificioBoutique.y - 104);
     dibujarNombre(ctx, jugador.nombre, jugador.x, jugador.y - ALTO_PERSONAJE - 14);
     dibujarBurbuja(ctx, jugador, jugador.x, jugador.y - ALTO_PERSONAJE - 28);
     for (const o of red.otros.values()) if (o.escena === 'plaza') {

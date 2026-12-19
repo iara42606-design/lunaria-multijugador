@@ -54,6 +54,10 @@ const CATALOGO = require('./public/armeria-catalogo.json');
 const ARTICULOS = new Map(CATALOGO.articulos.map(a => [a.id, a]));
 const ARMAS = [...new Set(CATALOGO.articulos.filter(a => a.tipo === 'arma').map(a => a.arma))];
 const ARMAS_INICIALES = CATALOGO.articulos.filter(a => a.tipo === 'arma' && a.inicial).map(a => a.arma);
+// BOUTIQUE DE ROPA: catálogo central de prendas (los precios nunca vienen del navegador)
+const BOUTIQUE = require('./public/boutique-catalogo.json');
+const PRENDAS = new Map(BOUTIQUE.articulos.filter(a => a.tipo !== 'conjunto').map(a => [a.id, a]));
+const ESPACIOS_ROPA = ['cabello', 'ropa', 'capa', 'botas', 'accesorio'];
 const LETRAS_CODIGO = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // sin O, 0, I, 1 para no confundir
 
 // INVITACIONES, CHAT PRIVADO Y GRUPOS DE MISIÓN (todo lo decide el servidor)
@@ -83,9 +87,10 @@ let progreso = null;
 if (GUARDADO_ACTIVO) {
   const { crearProgreso, basePostgres } = require('./progreso');
   const base = basePostgres(DATABASE_URL);
-  progreso = crearProgreso({ base, catalogo: CATALOGO, misiones: MISIONES, entorno: MODO_PRUEBA ? 'prueba' : 'normal' });
+  progreso = crearProgreso({ base, catalogo: CATALOGO, ropa: BOUTIQUE, misiones: MISIONES, entorno: MODO_PRUEBA ? 'prueba' : 'normal' });
   // crea las tablas si todavía no existen (no borra ni pisa nada)
-  base.ejecutar(require('fs').readFileSync(path.join(__dirname, 'db', '001_progreso.sql'), 'utf8'))
+  const leerSql = (archivo) => require('fs').readFileSync(path.join(__dirname, 'db', archivo), 'utf8');
+  base.ejecutar(leerSql('001_progreso.sql')).then(() => base.ejecutar(leerSql('002_ropa.sql')))
     .then(() => console.log(`Guardado permanente listo (${progreso.entorno})`))
     .catch((e) => console.error('No se pudieron preparar las tablas:', e.message));
 } else {
@@ -122,6 +127,10 @@ function actualizarArmasEnSalas(uid, armas) {
   if (!Array.isArray(armas)) return;
   for (const sala of salas.values()) for (const j of sala.jugadores.values()) if (j.usuarioId === uid) j.armas = new Set(armas);
 }
+function actualizarPrendasEnSalas(uid, prendas) {
+  if (!Array.isArray(prendas)) return;
+  for (const sala of salas.values()) for (const j of sala.jugadores.values()) if (j.usuarioId === uid) j.prendas = new Set(prendas);
+}
 function conCuenta(hacer) {
   return async (req, res) => {
     if (!progreso) return res.status(503).json({ ok: false, error: 'El guardado permanente no está configurado en el servidor.' });
@@ -133,7 +142,7 @@ function conCuenta(hacer) {
     if (!dentroDelLimite(uid)) return res.status(429).json({ ok: false, error: 'Demasiados pedidos seguidos. Esperá un momento.' });
     try {
       const r = await hacer(uid, req.body && typeof req.body === 'object' ? req.body : {});
-      if (r && r.progreso) actualizarArmasEnSalas(uid, r.progreso.armas);
+      if (r && r.progreso) { actualizarArmasEnSalas(uid, r.progreso.armas); actualizarPrendasEnSalas(uid, r.progreso.prendas); }
       res.json(r);
     } catch (e) {
       console.error('Base de datos:', e.message);       // la transacción se deshizo: no quedó nada a medias
@@ -148,7 +157,8 @@ app.get('/api/config', (_req, res) => res.json({
 }));
 app.get('/api/progreso', conCuenta((uid) => progreso.cargar(uid)));
 app.post('/api/perfil', conCuenta((uid, b) => progreso.guardarPerfil(uid, b)));
-app.post('/api/comprar', conCuenta((uid, b) => progreso.comprar(uid, b.opId, b.articulo)));
+app.post('/api/comprar', conCuenta((uid, b) =>   // armería o boutique, según el artículo
+  (typeof b.articulo === 'string' && BOUTIQUE.articulos.some(a => a.id === b.articulo) ? progreso.comprarRopa(uid, b.opId, b.articulo) : progreso.comprar(uid, b.opId, b.articulo))));
 app.post('/api/recompensa', conCuenta((uid, b) => progreso.recompensa(uid, b.opId, b.mision)));
 app.post('/api/municion', conCuenta((uid, b) => progreso.recogerMunicion(uid, b.paquete)));
 app.post('/api/balas', conCuenta((uid, b) => progreso.usarBalas(uid, b.opId, b.gastadas)));
@@ -161,6 +171,7 @@ async function vincularCuenta(jugador, sesion) {
     if (!uid) return;
     jugador.usuarioId = uid;
     jugador.armas = new Set(await progreso.armasDe(uid));
+    jugador.prendas = new Set(await progreso.prendasDe(uid));
   } catch (e) { console.error('No se pudo vincular la cuenta a la sala:', e.message); }
 }
 
@@ -181,11 +192,22 @@ function limpiarTexto(valor, maximo) {
 const numeroEntre = (v, min, max, siNo) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : siNo);
 const unoDe = (v, lista, siNo) => (lista.includes(v) ? v : siNo);
 
+// Ropa equipada: un id del catálogo por espacio (que la tenga se revisa en 'estado')
+function validarRopa(r) {
+  const limpia = {};
+  if (!r || typeof r !== 'object' || Array.isArray(r)) return limpia;
+  for (const espacio of ESPACIOS_ROPA) {
+    const p = typeof r[espacio] === 'string' ? PRENDAS.get(r[espacio]) : null;
+    if (p && p.espacio === espacio) limpia[espacio] = p.id;
+  }
+  return limpia;
+}
 function validarApariencia(a = {}) {
   return {
     conjunto: Number.isInteger(a.conjunto) && a.conjunto >= 0 && a.conjunto < 10 ? a.conjunto : 0,
     mascota: unoDe(a.mascota, MASCOTAS, 'gato'),
     arma: unoDe(a.arma, ARMAS, 'espada'),
+    ropa: validarRopa(a.ropa),
   };
 }
 function validarEstado(e = {}, sala = null, jugadorId = null) {
@@ -365,7 +387,7 @@ io.on('connection', (socket) => {
       id: idAlAzar(10),
       token: limpiarToken(datos.token) || idAlAzar(24),
       nombre: limpiarTexto(datos.nombre, LARGO_NOMBRE),
-      apariencia: validarApariencia(datos.apariencia),
+      apariencia: { ...validarApariencia(datos.apariencia), ropa: {} },   // la ropa se muestra recién cuando se comprueba su cuenta
       estado: validarEstado(datos.estado),
       conectado: true,
       chat: { fichas: CHAT_RAFAGA, recarga: Date.now(), ultimo: 0, ultimoTexto: '' },
@@ -379,6 +401,7 @@ io.on('connection', (socket) => {
       // recuerda qué armas tiene, para validar cuál puede mostrar equipada.
       usuarioId: null,
       armas: new Set(ARMAS_INICIALES),
+      prendas: new Set(),         // ropa comprada (sin cuenta: ninguna)
     };
   }
 
@@ -443,6 +466,8 @@ io.on('connection', (socket) => {
     const apariencia = validarApariencia(datos.apariencia);
     // solo se puede mostrar equipada un arma que el servidor sabe que tiene
     if (!jugador.armas.has(apariencia.arma)) apariencia.arma = jugador.armas.has(jugador.apariencia.arma) ? jugador.apariencia.arma : ARMAS_INICIALES[0];
+    // solo se muestra la ropa que el servidor sabe que tiene (compras guardadas en su cuenta)
+    for (const espacio of Object.keys(apariencia.ropa)) if (!jugador.prendas.has(apariencia.ropa[espacio])) delete apariencia.ropa[espacio];
     jugador.apariencia = apariencia;
     socket.to(sala.codigo).emit('estado', { id: jugador.id, estado: jugador.estado, apariencia: jugador.apariencia });
   });

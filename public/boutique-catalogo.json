@@ -1,0 +1,1248 @@
+{
+ "nombre": "Boutique de Ropa",
+ "nota": "La ropa es estética: no cambia el daño, la vida ni los poderes. Cada artículo se vende una sola vez.",
+ "precios": {
+  "botas": 25,
+  "peluca-corta": 25,
+  "peluca-larga": 35,
+  "capa-sencilla": 30,
+  "capa-elaborada": 40,
+  "vestido": 40,
+  "traje": 40,
+  "conjunto": 50
+ },
+ "pestanas": [
+  [
+   "todo",
+   "Todo"
+  ],
+  [
+   "capa",
+   "Capas"
+  ],
+  [
+   "vestido",
+   "Vestidos"
+  ],
+  [
+   "traje",
+   "Trajes"
+  ],
+  [
+   "botas",
+   "Botas"
+  ],
+  [
+   "peluca",
+   "Pelucas"
+  ],
+  [
+   "navidad",
+   "Navidad"
+  ]
+ ],
+ "espacios": [
+  [
+   "cabello",
+   "Cabello / peluca"
+  ],
+  [
+   "ropa",
+   "Ropa principal"
+  ],
+  [
+   "capa",
+   "Capa"
+  ],
+  [
+   "botas",
+   "Botas"
+  ],
+  [
+   "accesorio",
+   "Accesorios"
+  ]
+ ],
+ "_adaptaciones": "Un artículo queda 'Listo para equipar' para un personaje solo cuando 'adaptaciones' tiene, con el número de ese personaje, su dibujo completo con todas sus poses (mismo formato que CONJUNTOS en index.html). Las pelucas, capas y botas sueltas necesitan además personajes base sin ropa y piezas alineadas por pose.",
+ "articulos": [
+  {
+   "id": "pf-rosa-estrella",
+   "nombre": "Peluca rosa con estrellas",
+   "tipo": "peluca",
+   "espacio": "cabello",
+   "clase": "peluca-larga",
+   "precio": 35,
+   "criterio": "Peluca larga, trenzada o con accesorios",
+   "incluye": [
+    "Peluca larga con moños y broches de estrella"
+   ],
+   "navidad": false,
+   "estilo": "femenina",
+   "imagen": "assets/boutique/pf-rosa-estrella.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "pf-azul-pluma",
+   "nombre": "Peluca azul con pluma",
+   "tipo": "peluca",
+   "espacio": "cabello",
+   "clase": "peluca-larga",
+   "precio": 35,
+   "criterio": "Peluca larga, trenzada o con accesorios",
+   "incluye": [
+    "Peluca corta con broche de pluma"
+   ],
+   "navidad": false,
+   "estilo": "femenina",
+   "imagen": "assets/boutique/pf-azul-pluma.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "pf-plata-diadema",
+   "nombre": "Peluca plateada con diadema lunar",
+   "tipo": "peluca",
+   "espacio": "cabello",
+   "clase": "peluca-larga",
+   "precio": 35,
+   "criterio": "Peluca larga, trenzada o con accesorios",
+   "incluye": [
+    "Peluca larga con diadema de cadenitas"
+   ],
+   "navidad": false,
+   "estilo": "femenina",
+   "imagen": "assets/boutique/pf-plata-diadema.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "pf-cobre-trenzas",
+   "nombre": "Peluca cobriza con trenzas",
+   "tipo": "peluca",
+   "espacio": "cabello",
+   "clase": "peluca-larga",
+   "precio": 35,
+   "criterio": "Peluca larga, trenzada o con accesorios",
+   "incluye": [
+    "Peluca con dos trenzas, moños y flor"
+   ],
+   "navidad": false,
+   "estilo": "femenina",
+   "imagen": "assets/boutique/pf-cobre-trenzas.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "pf-negra-flequillo",
+   "nombre": "Peluca negra con flequillo",
+   "tipo": "peluca",
+   "espacio": "cabello",
+   "clase": "peluca-larga",
+   "precio": 35,
+   "criterio": "Peluca larga, trenzada o con accesorios",
+   "incluye": [
+    "Peluca corta con moño lila"
+   ],
+   "navidad": false,
+   "estilo": "femenina",
+   "imagen": "assets/boutique/pf-negra-flequillo.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "pf-verde-hoja",
+   "nombre": "Peluca verde con hojita",
+   "tipo": "peluca",
+   "espacio": "cabello",
+   "clase": "peluca-larga",
+   "precio": 35,
+   "criterio": "Peluca larga, trenzada o con accesorios",
+   "incluye": [
+    "Peluca corta con broche de hojas"
+   ],
+   "navidad": false,
+   "estilo": "femenina",
+   "imagen": "assets/boutique/pf-verde-hoja.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "pf-rubia-mono",
+   "nombre": "Peluca rubia con moño verde",
+   "tipo": "peluca",
+   "espacio": "cabello",
+   "clase": "peluca-larga",
+   "precio": 35,
+   "criterio": "Peluca larga, trenzada o con accesorios",
+   "incluye": [
+    "Peluca larga ondulada con moño"
+   ],
+   "navidad": false,
+   "estilo": "femenina",
+   "imagen": "assets/boutique/pf-rubia-mono.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "pf-lila-luna",
+   "nombre": "Peluca lila con moño lunar",
+   "tipo": "peluca",
+   "espacio": "cabello",
+   "clase": "peluca-larga",
+   "precio": 35,
+   "criterio": "Peluca larga, trenzada o con accesorios",
+   "incluye": [
+    "Peluca larga con coleta y moño lunar"
+   ],
+   "navidad": false,
+   "estilo": "femenina",
+   "imagen": "assets/boutique/pf-lila-luna.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "pm-negra",
+   "nombre": "Peluca negra despeinada",
+   "tipo": "peluca",
+   "espacio": "cabello",
+   "clase": "peluca-corta",
+   "precio": 25,
+   "criterio": "Peluca corta",
+   "incluye": [
+    "Peluca corta"
+   ],
+   "navidad": false,
+   "estilo": "masculina",
+   "imagen": "assets/boutique/pm-negra.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "pm-rubia",
+   "nombre": "Peluca rubia en punta",
+   "tipo": "peluca",
+   "espacio": "cabello",
+   "clase": "peluca-corta",
+   "precio": 25,
+   "criterio": "Peluca corta",
+   "incluye": [
+    "Peluca corta"
+   ],
+   "navidad": false,
+   "estilo": "masculina",
+   "imagen": "assets/boutique/pm-rubia.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "pm-plata-estrella",
+   "nombre": "Peluca plateada con estrella",
+   "tipo": "peluca",
+   "espacio": "cabello",
+   "clase": "peluca-larga",
+   "precio": 35,
+   "criterio": "Peluca larga, trenzada o con accesorios",
+   "incluye": [
+    "Peluca corta con broche de estrella"
+   ],
+   "navidad": false,
+   "estilo": "masculina",
+   "imagen": "assets/boutique/pm-plata-estrella.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "pm-castana",
+   "nombre": "Peluca castaña con broche",
+   "tipo": "peluca",
+   "espacio": "cabello",
+   "clase": "peluca-larga",
+   "precio": 35,
+   "criterio": "Peluca larga, trenzada o con accesorios",
+   "incluye": [
+    "Peluca media con broche"
+   ],
+   "navidad": false,
+   "estilo": "masculina",
+   "imagen": "assets/boutique/pm-castana.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "pm-azul",
+   "nombre": "Peluca azul noche",
+   "tipo": "peluca",
+   "espacio": "cabello",
+   "clase": "peluca-corta",
+   "precio": 25,
+   "criterio": "Peluca corta",
+   "incluye": [
+    "Peluca corta"
+   ],
+   "navidad": false,
+   "estilo": "masculina",
+   "imagen": "assets/boutique/pm-azul.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "pm-roja-hoja",
+   "nombre": "Peluca roja con hojita dorada",
+   "tipo": "peluca",
+   "espacio": "cabello",
+   "clase": "peluca-larga",
+   "precio": 35,
+   "criterio": "Peluca larga, trenzada o con accesorios",
+   "incluye": [
+    "Peluca corta con broche de hoja"
+   ],
+   "navidad": false,
+   "estilo": "masculina",
+   "imagen": "assets/boutique/pm-roja-hoja.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "pm-verde-pluma",
+   "nombre": "Peluca verde con pluma",
+   "tipo": "peluca",
+   "espacio": "cabello",
+   "clase": "peluca-larga",
+   "precio": 35,
+   "criterio": "Peluca larga, trenzada o con accesorios",
+   "incluye": [
+    "Peluca corta con broche de pluma"
+   ],
+   "navidad": false,
+   "estilo": "masculina",
+   "imagen": "assets/boutique/pm-verde-pluma.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "pm-lila-coleta",
+   "nombre": "Peluca lila con colita",
+   "tipo": "peluca",
+   "espacio": "cabello",
+   "clase": "peluca-larga",
+   "precio": 35,
+   "criterio": "Peluca larga, trenzada o con accesorios",
+   "incluye": [
+    "Peluca corta con colita atada"
+   ],
+   "navidad": false,
+   "estilo": "masculina",
+   "imagen": "assets/boutique/pm-lila-coleta.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "capa-rosa-volados",
+   "nombre": "Capa corta rosa con rosa dorada",
+   "tipo": "capa",
+   "espacio": "capa",
+   "clase": "capa-elaborada",
+   "precio": 40,
+   "criterio": "Capa elaborada (volados, encaje o piel)",
+   "incluye": [
+    "Capa con volados y broche de rosa"
+   ],
+   "navidad": false,
+   "largo": "corta",
+   "imagen": "assets/boutique/capa-rosa-volados.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "capa-azul-estrellas",
+   "nombre": "Capa corta azul de estrellas",
+   "tipo": "capa",
+   "espacio": "capa",
+   "clase": "capa-sencilla",
+   "precio": 30,
+   "criterio": "Capa sencilla (tela con bordado)",
+   "incluye": [
+    "Capa con correa y broche de estrella"
+   ],
+   "navidad": false,
+   "largo": "corta",
+   "imagen": "assets/boutique/capa-azul-estrellas.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "capa-verde-larga",
+   "nombre": "Capa larga verde del bosque",
+   "tipo": "capa",
+   "espacio": "capa",
+   "clase": "capa-sencilla",
+   "precio": 30,
+   "criterio": "Capa sencilla (tela con bordado)",
+   "incluye": [
+    "Capa larga con broche de esmeralda"
+   ],
+   "navidad": false,
+   "largo": "larga",
+   "imagen": "assets/boutique/capa-verde-larga.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "capa-lila-encaje",
+   "nombre": "Capa corta lila de encaje",
+   "tipo": "capa",
+   "espacio": "capa",
+   "clase": "capa-elaborada",
+   "precio": 40,
+   "criterio": "Capa elaborada (volados, encaje o piel)",
+   "incluye": [
+    "Capa con encaje y broche de luna"
+   ],
+   "navidad": false,
+   "largo": "corta",
+   "imagen": "assets/boutique/capa-lila-encaje.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "capa-borgona-correas",
+   "nombre": "Capa larga borgoña",
+   "tipo": "capa",
+   "espacio": "capa",
+   "clase": "capa-sencilla",
+   "precio": 30,
+   "criterio": "Capa sencilla (tela con bordado)",
+   "incluye": [
+    "Capa larga con correas de cuero"
+   ],
+   "navidad": false,
+   "largo": "larga",
+   "imagen": "assets/boutique/capa-borgona-correas.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "capa-celeste-piel",
+   "nombre": "Capa celeste de invierno",
+   "tipo": "capa",
+   "espacio": "capa",
+   "clase": "capa-elaborada",
+   "precio": 40,
+   "criterio": "Capa elaborada (volados, encaje o piel)",
+   "incluye": [
+    "Capa con cuello de piel y copo de nieve"
+   ],
+   "navidad": false,
+   "largo": "larga",
+   "imagen": "assets/boutique/capa-celeste-piel.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "vestido-rosa-florido",
+   "nombre": "Vestido rosa florido",
+   "tipo": "vestido",
+   "espacio": "ropa",
+   "clase": "vestido",
+   "precio": 40,
+   "criterio": "Vestido",
+   "incluye": [
+    "Vestido con corsé y bolsito en el cinturón"
+   ],
+   "navidad": false,
+   "imagen": "assets/boutique/vestido-rosa-florido.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "capa-rosa-capucha",
+   "nombre": "Capa corta rosa con capucha",
+   "tipo": "capa",
+   "espacio": "capa",
+   "clase": "capa-sencilla",
+   "precio": 30,
+   "criterio": "Capa sencilla (tela con bordado)",
+   "incluye": [
+    "Capa con broche de flor"
+   ],
+   "navidad": false,
+   "largo": "corta",
+   "imagen": "assets/boutique/capa-rosa-capucha.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "botas-rosa-mono",
+   "nombre": "Botas con moño",
+   "tipo": "botas",
+   "espacio": "botas",
+   "clase": "botas",
+   "precio": 25,
+   "criterio": "Botas",
+   "incluye": [
+    "Botas de taco con moños"
+   ],
+   "navidad": false,
+   "imagen": "assets/boutique/botas-rosa-mono.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "conjunto-rosa-florido",
+   "nombre": "Conjunto Rosa Florido",
+   "tipo": "conjunto",
+   "espacio": "conjunto",
+   "clase": "conjunto",
+   "precio": 50,
+   "criterio": "Conjunto completo",
+   "navidad": false,
+   "piezas": [
+    "vestido-rosa-florido",
+    "capa-rosa-capucha",
+    "botas-rosa-mono"
+   ],
+   "incluye": [
+    "Vestido rosa florido",
+    "Capa corta rosa con capucha",
+    "Botas con moño"
+   ],
+   "imagen": "assets/boutique/vestido-rosa-florido.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "traje-explorador",
+   "nombre": "Traje de explorador",
+   "tipo": "traje",
+   "espacio": "ropa",
+   "clase": "traje",
+   "precio": 40,
+   "criterio": "Traje",
+   "incluye": [
+    "Túnica",
+    "Short",
+    "Medias"
+   ],
+   "navidad": false,
+   "imagen": "assets/boutique/traje-explorador.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "capa-verdeazul",
+   "nombre": "Capa corta verde azulado",
+   "tipo": "capa",
+   "espacio": "capa",
+   "clase": "capa-sencilla",
+   "precio": 30,
+   "criterio": "Capa sencilla (tela con bordado)",
+   "incluye": [
+    "Capa con borlas doradas"
+   ],
+   "navidad": false,
+   "largo": "corta",
+   "imagen": "assets/boutique/capa-verdeazul.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "botas-marrones-dobladas",
+   "nombre": "Botas marrones dobladas",
+   "tipo": "botas",
+   "espacio": "botas",
+   "clase": "botas",
+   "precio": 25,
+   "criterio": "Botas",
+   "incluye": [
+    "Botas cortas de cuero"
+   ],
+   "navidad": false,
+   "imagen": "assets/boutique/botas-marrones-dobladas.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "conjunto-explorador",
+   "nombre": "Conjunto Explorador",
+   "tipo": "conjunto",
+   "espacio": "conjunto",
+   "clase": "conjunto",
+   "precio": 50,
+   "criterio": "Conjunto completo",
+   "navidad": false,
+   "piezas": [
+    "traje-explorador",
+    "capa-verdeazul",
+    "botas-marrones-dobladas"
+   ],
+   "incluye": [
+    "Traje de explorador",
+    "Capa corta verde azulado",
+    "Botas marrones dobladas"
+   ],
+   "imagen": "assets/boutique/traje-explorador.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "vestido-luna",
+   "nombre": "Vestido de la luna",
+   "tipo": "vestido",
+   "espacio": "ropa",
+   "clase": "vestido",
+   "precio": 40,
+   "criterio": "Vestido",
+   "incluye": [
+    "Vestido violeta con cinturón lunar"
+   ],
+   "navidad": false,
+   "imagen": "assets/boutique/vestido-luna.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "capa-luna-violeta",
+   "nombre": "Capa larga violeta lunar",
+   "tipo": "capa",
+   "espacio": "capa",
+   "clase": "capa-sencilla",
+   "precio": 30,
+   "criterio": "Capa sencilla (tela con bordado)",
+   "incluye": [
+    "Capa con broche de luna"
+   ],
+   "navidad": false,
+   "largo": "larga",
+   "imagen": "assets/boutique/capa-luna-violeta.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "botas-violetas-cordones",
+   "nombre": "Botas violetas con cordones",
+   "tipo": "botas",
+   "espacio": "botas",
+   "clase": "botas",
+   "precio": 25,
+   "criterio": "Botas",
+   "incluye": [
+    "Botas de taco con moños"
+   ],
+   "navidad": false,
+   "imagen": "assets/boutique/botas-violetas-cordones.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "conjunto-maga-luna",
+   "nombre": "Conjunto Maga de la Luna",
+   "tipo": "conjunto",
+   "espacio": "conjunto",
+   "clase": "conjunto",
+   "precio": 50,
+   "criterio": "Conjunto completo",
+   "navidad": false,
+   "piezas": [
+    "vestido-luna",
+    "capa-luna-violeta",
+    "botas-violetas-cordones"
+   ],
+   "incluye": [
+    "Vestido de la luna",
+    "Capa larga violeta lunar",
+    "Botas violetas con cordones"
+   ],
+   "imagen": "assets/boutique/vestido-luna.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "traje-druida",
+   "nombre": "Túnica de druida",
+   "tipo": "traje",
+   "espacio": "ropa",
+   "clase": "traje",
+   "precio": 40,
+   "criterio": "Traje",
+   "incluye": [
+    "Túnica larga",
+    "Pantalón"
+   ],
+   "navidad": false,
+   "imagen": "assets/boutique/traje-druida.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "capa-verde-capucha",
+   "nombre": "Capa corta verde con capucha",
+   "tipo": "capa",
+   "espacio": "capa",
+   "clase": "capa-sencilla",
+   "precio": 30,
+   "criterio": "Capa sencilla (tela con bordado)",
+   "incluye": [
+    "Capa con broche y borla"
+   ],
+   "navidad": false,
+   "largo": "corta",
+   "imagen": "assets/boutique/capa-verde-capucha.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "botas-altas-marrones",
+   "nombre": "Botas altas marrones",
+   "tipo": "botas",
+   "espacio": "botas",
+   "clase": "botas",
+   "precio": 25,
+   "criterio": "Botas",
+   "incluye": [
+    "Botas altas con hebillas"
+   ],
+   "navidad": false,
+   "imagen": "assets/boutique/botas-altas-marrones.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "conjunto-druida",
+   "nombre": "Conjunto Druida del Bosque",
+   "tipo": "conjunto",
+   "espacio": "conjunto",
+   "clase": "conjunto",
+   "precio": 50,
+   "criterio": "Conjunto completo",
+   "navidad": false,
+   "piezas": [
+    "traje-druida",
+    "capa-verde-capucha",
+    "botas-altas-marrones"
+   ],
+   "incluye": [
+    "Túnica de druida",
+    "Capa corta verde con capucha",
+    "Botas altas marrones"
+   ],
+   "imagen": "assets/boutique/traje-druida.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "traje-aventurero",
+   "nombre": "Traje de aventurero",
+   "tipo": "traje",
+   "espacio": "ropa",
+   "clase": "traje",
+   "precio": 40,
+   "criterio": "Traje",
+   "incluye": [
+    "Chaqueta y camisa",
+    "Short",
+    "Medias"
+   ],
+   "navidad": false,
+   "imagen": "assets/boutique/traje-aventurero.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "capa-escarlata",
+   "nombre": "Capa larga escarlata",
+   "tipo": "capa",
+   "espacio": "capa",
+   "clase": "capa-sencilla",
+   "precio": 30,
+   "criterio": "Capa sencilla (tela con bordado)",
+   "incluye": [
+    "Capa con broche de brújula"
+   ],
+   "navidad": false,
+   "largo": "larga",
+   "imagen": "assets/boutique/capa-escarlata.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "botas-brujula",
+   "nombre": "Botas de cordones",
+   "tipo": "botas",
+   "espacio": "botas",
+   "clase": "botas",
+   "precio": 25,
+   "criterio": "Botas",
+   "incluye": [
+    "Botas altas con cordones"
+   ],
+   "navidad": false,
+   "imagen": "assets/boutique/botas-brujula.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "conjunto-aventurero",
+   "nombre": "Conjunto Aventurero Escarlata",
+   "tipo": "conjunto",
+   "espacio": "conjunto",
+   "clase": "conjunto",
+   "precio": 50,
+   "criterio": "Conjunto completo",
+   "navidad": false,
+   "piezas": [
+    "traje-aventurero",
+    "capa-escarlata",
+    "botas-brujula"
+   ],
+   "incluye": [
+    "Traje de aventurero",
+    "Capa larga escarlata",
+    "Botas de cordones"
+   ],
+   "imagen": "assets/boutique/traje-aventurero.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "traje-guardia-estelar",
+   "nombre": "Traje de guardia estelar",
+   "tipo": "traje",
+   "espacio": "ropa",
+   "clase": "traje",
+   "precio": 40,
+   "criterio": "Traje",
+   "incluye": [
+    "Chaqueta acolchada",
+    "Pantalón",
+    "Grebas plateadas"
+   ],
+   "navidad": false,
+   "imagen": "assets/boutique/traje-guardia-estelar.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "capa-azul-estelar",
+   "nombre": "Capa larga azul estelar",
+   "tipo": "capa",
+   "espacio": "capa",
+   "clase": "capa-sencilla",
+   "precio": 30,
+   "criterio": "Capa sencilla (tela con bordado)",
+   "incluye": [
+    "Capa con broche de estrella"
+   ],
+   "navidad": false,
+   "largo": "larga",
+   "imagen": "assets/boutique/capa-azul-estelar.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "botas-azules-hebillas",
+   "nombre": "Botas azules con hebillas",
+   "tipo": "botas",
+   "espacio": "botas",
+   "clase": "botas",
+   "precio": 25,
+   "criterio": "Botas",
+   "incluye": [
+    "Botas altas con detalles plateados"
+   ],
+   "navidad": false,
+   "imagen": "assets/boutique/botas-azules-hebillas.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "conjunto-guardia-estelar",
+   "nombre": "Conjunto Guardia Estelar",
+   "tipo": "conjunto",
+   "espacio": "conjunto",
+   "clase": "conjunto",
+   "precio": 50,
+   "criterio": "Conjunto completo",
+   "navidad": false,
+   "piezas": [
+    "traje-guardia-estelar",
+    "capa-azul-estelar",
+    "botas-azules-hebillas"
+   ],
+   "incluye": [
+    "Traje de guardia estelar",
+    "Capa larga azul estelar",
+    "Botas azules con hebillas"
+   ],
+   "imagen": "assets/boutique/traje-guardia-estelar.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "vestido-navidad-carmesi",
+   "nombre": "Vestido navideño carmesí",
+   "tipo": "vestido",
+   "espacio": "ropa",
+   "clase": "vestido",
+   "precio": 40,
+   "criterio": "Vestido",
+   "incluye": [
+    "Vestido con piel y acebo"
+   ],
+   "navidad": true,
+   "imagen": "assets/boutique/vestido-navidad-carmesi.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "capa-navidad-carmesi",
+   "nombre": "Capa navideña carmesí",
+   "tipo": "capa",
+   "espacio": "capa",
+   "clase": "capa-elaborada",
+   "precio": 40,
+   "criterio": "Capa elaborada (volados, encaje o piel)",
+   "incluye": [
+    "Capa corta con piel"
+   ],
+   "navidad": true,
+   "largo": "corta",
+   "imagen": "assets/boutique/capa-navidad-carmesi.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "botas-navidad-carmesi",
+   "nombre": "Botas navideñas carmesí",
+   "tipo": "botas",
+   "espacio": "botas",
+   "clase": "botas",
+   "precio": 25,
+   "criterio": "Botas",
+   "incluye": [
+    "Botas con moño y acebo"
+   ],
+   "navidad": true,
+   "imagen": "assets/boutique/botas-navidad-carmesi.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "conjunto-navidad-carmesi",
+   "nombre": "Conjunto Navidad Carmesí",
+   "tipo": "conjunto",
+   "espacio": "conjunto",
+   "clase": "conjunto",
+   "precio": 50,
+   "criterio": "Conjunto completo",
+   "navidad": true,
+   "piezas": [
+    "vestido-navidad-carmesi",
+    "capa-navidad-carmesi",
+    "botas-navidad-carmesi"
+   ],
+   "incluye": [
+    "Vestido navideño carmesí",
+    "Capa navideña carmesí",
+    "Botas navideñas carmesí"
+   ],
+   "imagen": "assets/boutique/vestido-navidad-carmesi.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "traje-duende",
+   "nombre": "Traje de duende",
+   "tipo": "traje",
+   "espacio": "ropa",
+   "clase": "traje",
+   "precio": 40,
+   "criterio": "Traje",
+   "incluye": [
+    "Túnica con faja",
+    "Pantalón"
+   ],
+   "navidad": true,
+   "imagen": "assets/boutique/traje-duende.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "capa-muerdago",
+   "nombre": "Capa del muérdago",
+   "tipo": "capa",
+   "espacio": "capa",
+   "clase": "capa-sencilla",
+   "precio": 30,
+   "criterio": "Capa sencilla (tela con bordado)",
+   "incluye": [
+    "Capa con cascabel"
+   ],
+   "navidad": true,
+   "largo": "larga",
+   "imagen": "assets/boutique/capa-muerdago.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "botas-cascabel",
+   "nombre": "Botas con acebo",
+   "tipo": "botas",
+   "espacio": "botas",
+   "clase": "botas",
+   "precio": 25,
+   "criterio": "Botas",
+   "incluye": [
+    "Botas de cuero con acebo"
+   ],
+   "navidad": true,
+   "imagen": "assets/boutique/botas-cascabel.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "conjunto-duende",
+   "nombre": "Conjunto Duende del Muérdago",
+   "tipo": "conjunto",
+   "espacio": "conjunto",
+   "clase": "conjunto",
+   "precio": 50,
+   "criterio": "Conjunto completo",
+   "navidad": true,
+   "piezas": [
+    "traje-duende",
+    "capa-muerdago",
+    "botas-cascabel"
+   ],
+   "incluye": [
+    "Traje de duende",
+    "Capa del muérdago",
+    "Botas con acebo"
+   ],
+   "imagen": "assets/boutique/traje-duende.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "vestido-copo-nieve",
+   "nombre": "Vestido copo de nieve",
+   "tipo": "vestido",
+   "espacio": "ropa",
+   "clase": "vestido",
+   "precio": 40,
+   "criterio": "Vestido",
+   "incluye": [
+    "Vestido con volados y moños"
+   ],
+   "navidad": true,
+   "imagen": "assets/boutique/vestido-copo-nieve.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "capa-copo-nieve",
+   "nombre": "Capa copo de nieve",
+   "tipo": "capa",
+   "espacio": "capa",
+   "clase": "capa-elaborada",
+   "precio": 40,
+   "criterio": "Capa elaborada (volados, encaje o piel)",
+   "incluye": [
+    "Capa corta con piel"
+   ],
+   "navidad": true,
+   "largo": "corta",
+   "imagen": "assets/boutique/capa-copo-nieve.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "botas-copo-nieve",
+   "nombre": "Botas copo de nieve",
+   "tipo": "botas",
+   "espacio": "botas",
+   "clase": "botas",
+   "precio": 25,
+   "criterio": "Botas",
+   "incluye": [
+    "Botas con piel y moño"
+   ],
+   "navidad": true,
+   "imagen": "assets/boutique/botas-copo-nieve.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "conjunto-copo-nieve",
+   "nombre": "Conjunto Copo de Nieve",
+   "tipo": "conjunto",
+   "espacio": "conjunto",
+   "clase": "conjunto",
+   "precio": 50,
+   "criterio": "Conjunto completo",
+   "navidad": true,
+   "piezas": [
+    "vestido-copo-nieve",
+    "capa-copo-nieve",
+    "botas-copo-nieve"
+   ],
+   "incluye": [
+    "Vestido copo de nieve",
+    "Capa copo de nieve",
+    "Botas copo de nieve"
+   ],
+   "imagen": "assets/boutique/vestido-copo-nieve.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "traje-noble-invierno",
+   "nombre": "Levita de invierno",
+   "tipo": "traje",
+   "espacio": "ropa",
+   "clase": "traje",
+   "precio": 40,
+   "criterio": "Traje",
+   "incluye": [
+    "Levita",
+    "Chaleco y pañuelo",
+    "Pantalón"
+   ],
+   "navidad": true,
+   "imagen": "assets/boutique/traje-noble-invierno.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "capa-capucha-carmesi",
+   "nombre": "Capa carmesí con capucha",
+   "tipo": "capa",
+   "espacio": "capa",
+   "clase": "capa-elaborada",
+   "precio": 40,
+   "criterio": "Capa elaborada (volados, encaje o piel)",
+   "incluye": [
+    "Capa con capucha de piel"
+   ],
+   "navidad": true,
+   "largo": "larga",
+   "imagen": "assets/boutique/capa-capucha-carmesi.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "botas-acebo",
+   "nombre": "Botas altas con acebo",
+   "tipo": "botas",
+   "espacio": "botas",
+   "clase": "botas",
+   "precio": 25,
+   "criterio": "Botas",
+   "incluye": [
+    "Botas altas con cordones"
+   ],
+   "navidad": true,
+   "imagen": "assets/boutique/botas-acebo.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "conjunto-noble-invierno",
+   "nombre": "Conjunto Noble de Invierno",
+   "tipo": "conjunto",
+   "espacio": "conjunto",
+   "clase": "conjunto",
+   "precio": 50,
+   "criterio": "Conjunto completo",
+   "navidad": true,
+   "piezas": [
+    "traje-noble-invierno",
+    "capa-capucha-carmesi",
+    "botas-acebo"
+   ],
+   "incluye": [
+    "Levita de invierno",
+    "Capa carmesí con capucha",
+    "Botas altas con acebo"
+   ],
+   "imagen": "assets/boutique/traje-noble-invierno.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "vestido-campanitas",
+   "nombre": "Vestido de campanitas",
+   "tipo": "vestido",
+   "espacio": "ropa",
+   "clase": "vestido",
+   "precio": 40,
+   "criterio": "Vestido",
+   "incluye": [
+    "Vestido con campanitas"
+   ],
+   "navidad": true,
+   "imagen": "assets/boutique/vestido-campanitas.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "capa-gorro-rosa",
+   "nombre": "Capa rosa con gorrito",
+   "tipo": "capa",
+   "espacio": "capa",
+   "clase": "capa-elaborada",
+   "precio": 40,
+   "criterio": "Capa elaborada (volados, encaje o piel)",
+   "incluye": [
+    "Capa con capucha de gorro y pompones"
+   ],
+   "navidad": true,
+   "largo": "corta",
+   "imagen": "assets/boutique/capa-gorro-rosa.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "botas-rosa-piel",
+   "nombre": "Botas rosas con piel",
+   "tipo": "botas",
+   "espacio": "botas",
+   "clase": "botas",
+   "precio": 25,
+   "criterio": "Botas",
+   "incluye": [
+    "Botas con piel y cascabel"
+   ],
+   "navidad": true,
+   "imagen": "assets/boutique/botas-rosa-piel.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "conjunto-campanitas",
+   "nombre": "Conjunto Campanitas Rosa",
+   "tipo": "conjunto",
+   "espacio": "conjunto",
+   "clase": "conjunto",
+   "precio": 50,
+   "criterio": "Conjunto completo",
+   "navidad": true,
+   "piezas": [
+    "vestido-campanitas",
+    "capa-gorro-rosa",
+    "botas-rosa-piel"
+   ],
+   "incluye": [
+    "Vestido de campanitas",
+    "Capa rosa con gorrito",
+    "Botas rosas con piel"
+   ],
+   "imagen": "assets/boutique/vestido-campanitas.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "traje-noche-navidena",
+   "nombre": "Traje de noche navideña",
+   "tipo": "traje",
+   "espacio": "ropa",
+   "clase": "traje",
+   "precio": 40,
+   "criterio": "Traje",
+   "incluye": [
+    "Túnica con copos",
+    "Pantalón"
+   ],
+   "navidad": true,
+   "imagen": "assets/boutique/traje-noche-navidena.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "capa-violeta-piel",
+   "nombre": "Capa violeta con piel",
+   "tipo": "capa",
+   "espacio": "capa",
+   "clase": "capa-elaborada",
+   "precio": 40,
+   "criterio": "Capa elaborada (volados, encaje o piel)",
+   "incluye": [
+    "Capa larga con piel"
+   ],
+   "navidad": true,
+   "largo": "larga",
+   "imagen": "assets/boutique/capa-violeta-piel.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "botas-violetas-piel",
+   "nombre": "Botas violetas con piel",
+   "tipo": "botas",
+   "espacio": "botas",
+   "clase": "botas",
+   "precio": 25,
+   "criterio": "Botas",
+   "incluye": [
+    "Botas con piel y estrella"
+   ],
+   "navidad": true,
+   "imagen": "assets/boutique/botas-violetas-piel.webp",
+   "adaptaciones": {}
+  },
+  {
+   "id": "conjunto-noche-navidena",
+   "nombre": "Conjunto Noche Navideña",
+   "tipo": "conjunto",
+   "espacio": "conjunto",
+   "clase": "conjunto",
+   "precio": 50,
+   "criterio": "Conjunto completo",
+   "navidad": true,
+   "piezas": [
+    "traje-noche-navidena",
+    "capa-violeta-piel",
+    "botas-violetas-piel"
+   ],
+   "incluye": [
+    "Traje de noche navideña",
+    "Capa violeta con piel",
+    "Botas violetas con piel"
+   ],
+   "imagen": "assets/boutique/traje-noche-navidena.webp",
+   "adaptaciones": {}
+  }
+ ]
+}
