@@ -41,11 +41,14 @@ const ESTADO_MINIMO_MS = 40;        // máximo ~25 actualizaciones de posición 
 
 const MUNDO = { ancho: 1600, alto: 1240 };   // mismo tamaño que la plaza del juego
 const DIRECCIONES = ['abajo', 'arriba', 'izquierda', 'derecha'];
-const ESCENAS = ['plaza', 'bosque', 'posada', 'armeria', 'mundo3d'];   // mundo3d: está en la página 3D (/mundo3d.html)
+const ESCENAS = ['plaza', 'bosque', 'posada', 'armeria', 'mundo3d', 'posada3d'];   // mundo3d / posada3d: página 3D (/mundo3d.html)
+const ESCENAS_POSADA = ['posada', 'posada3d'];
 // POSADA LUNAR: sillas que se pueden ocupar (mismos nombres que en el juego) y bebidas (todas gratis)
-// Asientos de la posada (los mismos ids que SILLAS en public/index.html)
-const SILLAS = ['medio-izq', 'suelta', 'medio-der', 'der-izq', 'der-der', 'borde-izq', 'banqueta-1', 'banqueta-2', 'banqueta-3'];
-const BEBIDAS = ['cerveza', 'jugo', 'chocolatada', 'limonada', 'te'];
+// Asientos de la posada 2D (los mismos ids que SILLAS en public/index.html) y de la posada 3D (SILLAS_3D en public/mundo3d.html)
+const SILLAS_2D = ['medio-izq', 'suelta', 'medio-der', 'der-izq', 'der-der', 'borde-izq', 'banqueta-1', 'banqueta-2', 'banqueta-3'];
+const SILLAS_3D = ['p3-m1-a', 'p3-m1-b', 'p3-m2-a', 'p3-m2-b', 'p3-m3-a', 'p3-m3-b', 'p3-m4-a', 'p3-m4-b', 'p3-b1', 'p3-b2', 'p3-b3'];
+const SILLAS = [...SILLAS_2D, ...SILLAS_3D];
+const BEBIDAS = ['cerveza', 'jugo', 'chocolatada', 'limonada', 'te', 'cafe', 'luzdeluna'];
 const ACCIONES = ['tomar'];
 const ACCION_MINIMO_MS = 1_500;     // como mucho un sorbo cada 1,5 segundos
 const MASCOTAS = ['gato', 'perrito'];
@@ -218,7 +221,8 @@ function validarApariencia(a = {}) {
 function validarEstado(e = {}, sala = null, jugadorId = null) {
   const escena = unoDe(e.escena, ESCENAS, 'plaza');
   // la silla solo vale si el servidor se la reservó a esta jugadora
-  const silla = sala && escena === 'posada' && typeof e.silla === 'string' && sala.asientos.get(e.silla) === jugadorId ? e.silla : null;
+  const enPosada = ESCENAS_POSADA.includes(escena);
+  const silla = sala && enPosada && typeof e.silla === 'string' && sala.asientos.get(e.silla) === jugadorId ? e.silla : null;
   return {
     x: Math.round(numeroEntre(e.x, 0, MUNDO.ancho, 800)),
     y: Math.round(numeroEntre(e.y, 0, MUNDO.alto, 900)),
@@ -226,8 +230,8 @@ function validarEstado(e = {}, sala = null, jugadorId = null) {
     caminando: e.caminando === true,
     escena,
     silla,
-    bebida: escena === 'posada' ? unoDe(e.bebida, BEBIDAS, null) : null,
-    conversando: escena === 'posada' && silla !== null && e.conversando === true,
+    bebida: enPosada ? unoDe(e.bebida, BEBIDAS, null) : null,
+    conversando: enPosada && silla !== null && e.conversando === true,
   };
 }
 const mapaAsientos = (sala) => Object.fromEntries(sala.asientos);
@@ -467,7 +471,7 @@ io.on('connection', (socket) => {
     if (ahora - jugador.ultimoEstado < ESTADO_MINIMO_MS) return;   // demasiado seguido: se ignora
     jugador.ultimoEstado = ahora;
     jugador.estado = validarEstado(datos, sala, jugador.id);
-    if (jugador.estado.escena !== 'posada') liberarAsiento(sala, jugador.id);   // salió de la posada
+    if (!ESCENAS_POSADA.includes(jugador.estado.escena)) liberarAsiento(sala, jugador.id);   // salió de la posada (2D o 3D)
     const apariencia = validarApariencia(datos.apariencia);
     // solo se puede mostrar equipada un arma que el servidor sabe que tiene
     if (!jugador.armas.has(apariencia.arma)) apariencia.arma = jugador.armas.has(jugador.apariencia.arma) ? jugador.apariencia.arma : ARMAS_INICIALES[0];
@@ -532,7 +536,7 @@ io.on('connection', (socket) => {
     const otra = typeof datos.para === 'string' ? sala.jugadores.get(datos.para) : null;
     if (!tipo || !otra || otra.id === jugador.id) return responder(ack, { ok: false, error: 'No se encontró a esa jugadora en la sala.' });
     if (!otra.conectado) return responder(ack, { ok: false, error: `${otra.nombre} está desconectada.` });
-    if (otra.estado.escena === 'mundo3d' || jugador.estado.escena === 'mundo3d') return responder(ack, { ok: false, error: `En el mundo 3D todavía no hay invitaciones. Escribile por el chat de la sala.` });
+    if (['mundo3d', 'posada3d'].includes(otra.estado.escena) || ['mundo3d', 'posada3d'].includes(jugador.estado.escena)) return responder(ack, { ok: false, error: `En el mundo 3D todavía no hay invitaciones. Escribile por el chat de la sala.` });
     const ahora = Date.now();
     if (ahora - jugador.ultimaInvitacion < INVITAR_MINIMO_MS) return responder(ack, { ok: false, error: 'Esperá un momento antes de invitar de nuevo.' });
     const pendientes = [...sala.invitaciones.values()];

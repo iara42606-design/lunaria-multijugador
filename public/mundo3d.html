@@ -107,6 +107,42 @@
     #hora { top: 8px; right: 8px; }
   }
   body.chateando #joystick, body.chateando #btnSaludar { visibility: hidden; }
+
+  /* ---------- POSADA LUNAR 3D: fundido de la puerta, botones de acción, menú de bebidas y globos ---------- */
+  #fundido { position: fixed; inset: 0; background: #1b1328; opacity: 0; pointer-events: none; z-index: 30; }
+  #accionesPosada { position: fixed; left: 50%; bottom: 62px; transform: translateX(-50%); display: flex; gap: 8px; flex-wrap: wrap;
+                    justify-content: center; z-index: 15; max-width: 94vw; }
+  #accionesPosada button { border: 3px solid var(--borde); background: var(--crema); color: var(--violeta-oscuro); border-radius: 16px;
+                    padding: 8px 14px; font: 800 14px "Nunito", sans-serif; cursor: pointer; box-shadow: 0 4px 14px rgba(78,55,114,.3);
+                    min-height: 42px; touch-action: manipulation; }
+  #accionesPosada button:focus-visible, #menuPosada button:focus-visible { outline: 3px solid var(--dorado); outline-offset: 2px; }
+  #accionesPosada kbd { font: 800 11px "Nunito", sans-serif; background: var(--lila-suave); border-radius: 6px; padding: 1px 6px; margin-left: 2px; color: #6c4fb3; }
+  #menuPosada { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(440px, 92vw); max-height: min(580px, 86vh);
+                overflow-y: auto; padding: 14px 16px 16px; z-index: 25; font-family: "Nunito", "Trebuchet MS", "Segoe UI", sans-serif; color: var(--violeta-oscuro); }
+  #menuPosada .cabecera { display: flex; align-items: center; gap: 6px; }
+  #menuPosada .cinta { flex: 1; text-align: center; font-size: 15px; padding: 5px 8px; }
+  #menuPosada .icono { width: 32px; height: 32px; border-radius: 50%; border: none; background: var(--lila-suave); color: var(--violeta-oscuro);
+                       font: 800 16px "Nunito", sans-serif; cursor: pointer; flex: none; }
+  #menuPosada .nota { font-size: 12.5px; color: #8a76a8; margin: 8px 2px 10px; text-align: center; }
+  #listaBebidas { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  #listaBebidas li { display: flex; align-items: center; gap: 10px; background: #fff; border: 2px solid #eee4f7; border-radius: 14px; padding: 6px 8px; }
+  #listaBebidas li.especial { border-color: var(--dorado); background: linear-gradient(#fffaf0, #f4ecff); }
+  #listaBebidas img { width: 56px; height: 56px; flex: none; border-radius: 10px; background: radial-gradient(#fff7ea, #efe6fb); }
+  #listaBebidas .txt { flex: 1; min-width: 0; }
+  #listaBebidas .txt b { display: block; font-size: 15px; }
+  #listaBebidas .txt small { font-size: 12px; color: #8a76a8; }
+  #listaBebidas button.pedir { border: none; border-radius: 12px; padding: 0 16px; background: var(--violeta); color: #fff7e6;
+                               font: 800 14px "Nunito", sans-serif; cursor: pointer; min-height: 40px; min-width: 70px; }
+  .globoHabitante { position: fixed; transform: translate(-50%, -100%); background: rgba(255,255,255,.96); color: #4e3772; border-radius: 10px;
+                    padding: 5px 10px; font: 700 12px "Nunito", sans-serif; max-width: 200px; text-align: center; pointer-events: none; display: none;
+                    box-shadow: 0 2px 8px rgba(78,55,114,.2); }
+  .globoHabitante::after { content: ""; position: absolute; left: 50%; bottom: -7px; margin-left: -6px; border: 6px solid transparent;
+                           border-top-color: rgba(255,255,255,.96); border-bottom: 0; }
+  .sillaOcupada { background: rgba(108, 79, 179, .88); color: #fff3dc; }
+  body.menuAbierto #joystick, body.menuAbierto #btnSaludar, body.sentada #joystick, body.sentada #btnSaludar { visibility: hidden; }
+  @media (max-width: 600px) {
+    #accionesPosada { left: auto; right: 10px; transform: none; bottom: 64px; flex-direction: column; align-items: flex-end; }
+  }
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
@@ -126,6 +162,7 @@
   <button id="btnHora">🌙 Noche</button>
   <button id="btnCiclo">⏸ Pausar el reloj</button>
   <button id="btnCalidad">Calidad: alta</button>
+  <button id="btnSonido">🔊 Sonido</button>
   <a href="/">← Volver al juego</a>
 </div>
 <div id="hora" class="caja"></div>
@@ -136,6 +173,17 @@
 <div id="joystick"><div id="perilla"></div></div>
 <button id="btnSaludar" aria-label="Saludar">👋</button>
 <div id="burbuja"></div>
+<div id="fundido"></div>
+<div id="accionesPosada" hidden></div>
+<!-- MENÚ DE LA POSADA LUNAR (todas las bebidas gratis) -->
+<section id="menuPosada" class="tarjeta" role="dialog" aria-modal="true" aria-labelledby="tituloMenu" hidden>
+  <div class="cabecera">
+    <div class="cinta" id="tituloMenu">Menú de la Posada Lunar</div>
+    <button class="icono" id="cerrarMenu" aria-label="Cerrar el menú" title="Cerrar (Esc)">✕</button>
+  </div>
+  <p class="nota" id="notaMenu"></p>
+  <ul id="listaBebidas"></ul>
+</section>
 
 <!-- CHAT DE LA SALA (el mismo del juego 2D: llega a las demás jugadoras de la sala) -->
 <button id="btnChat" aria-label="Abrir el chat" aria-controls="panelChat">💬 Chat<span class="insignia" id="noLeidos" hidden>0</span></button>
@@ -890,7 +938,9 @@ const PERSONAJES_3D = {
     provisional: true, origen: 'Mage · KayKit Adventurers (Kay Lousberg, licencia CC0)',
     esconder: ['Spellbook', 'Spellbook_open', '2H_Staff', '1H_Wand'],     // objetos en las manos, por ahora ocultos
     animaciones: { quieto: 'Idle', caminar: 'Walking_A', correr: 'Running_A',
-                   saludar: 'Cheer', hechizo: 'Spellcast_Shoot', golpe: 'Hit_A', saltar: 'Jump_Full_Short', agarrar: 'PickUp' },
+                   saludar: 'Cheer', hechizo: 'Spellcast_Shoot', golpe: 'Hit_A', saltar: 'Jump_Full_Short', agarrar: 'PickUp',
+                   // posada: sentarse en una silla (vienen dentro del mismo archivo). Para tomar no hay animación: se levanta el brazo por código.
+                   sentarse: 'Sit_Chair_Down', sentada: 'Sit_Chair_Idle', pararse: 'Sit_Chair_StandUp' },
   },
 };
 const PERSONAJE_ELEGIDO = 'luna';
@@ -928,11 +978,24 @@ function crearPersonajeModelo(gltf, ficha) {
   pivote.rotation.y = ficha.giro || 0;
   pivote.add(modelo); raiz.add(pivote); escena.add(raiz);
   let pesoQ = 1, pesoC = 0, pesoR = 0, unica = null;      // unica: acción de una sola vez (saludar, hechizo…)
+  let poses = [];      // POSES (sentarse, sentada, pararse): mandan sobre caminar / quieta hasta que se sueltan
   return {
     raiz, alto: ficha.alto, modelo: true, acciones, faltan, ficha, escala, objeto: modelo,
     ocupado: () => !!unica,
     haciendo: () => unica ? unica.clave : null,
+    posar(clave, { bucle = false } = {}) {          // pasa suavemente a una pose (una vez y queda quieta al final, o en bucle)
+      const a = acciones[clave]; if (!a) return false;
+      if (unica) { unica.accion.stop(); unica = null; }
+      for (const p of poses) p.objetivo = 0;
+      let capa = poses.find(p => p.accion === a);
+      if (!capa) { capa = { accion: a, peso: 0, objetivo: 1, clave }; poses.push(capa); } else capa.objetivo = 1;
+      a.reset(); a.setLoop(bucle ? THREE.LoopRepeat : THREE.LoopOnce, Infinity); a.clampWhenFinished = !bucle; a.play();
+      return true;
+    },
+    soltarPose() { for (const p of poses) p.objetivo = 0; },
+    pose() { const p = poses.find(q => q.objetivo > 0); return p ? { clave: p.clave, t: p.accion.time, dur: p.accion.getClip().duration } : null; },
     hacer(clave, opciones = {}) {     // devuelve false si el modelo no tiene esa animación. bucle: repite durante "dur" segundos
+      if (poses.some(p => p.objetivo > 0)) return false;          // sentada no saluda ni hace gestos de cuerpo entero
       const a = acciones[clave]; if (!a || MOVIMIENTOS.includes(clave)) return false;
       if (unica) unica.accion.stop();
       a.setLoop(opciones.bucle ? THREE.LoopRepeat : THREE.LoopOnce, Infinity);
@@ -952,7 +1015,11 @@ function crearPersonajeModelo(gltf, ficha) {
         if (velocidad > 1 || unica.t >= unica.dur) { unica.accion.stop(); unica = null; pu = 0; }   // si empieza a caminar, se corta
         else unica.accion.setEffectiveWeight(Math.max(0, pu));
       }
-      const base = 1 - Math.max(0, pu);
+      for (const p of poses) p.peso = p.objetivo > p.peso ? Math.min(1, p.peso + dt / 0.2) : Math.max(0, p.peso - dt / 0.25);
+      poses = poses.filter(p => { if (p.peso <= 0 && p.objetivo === 0) { p.accion.stop(); return false; } return true; });
+      const sumaPoses = poses.reduce((s, p) => s + p.peso, 0);
+      for (const p of poses) p.accion.setEffectiveWeight(sumaPoses > 1 ? p.peso / sumaPoses : p.peso);
+      const base = (1 - Math.max(0, pu)) * (1 - Math.min(1, sumaPoses));
       acciones.quieto?.setEffectiveWeight(pesoQ * base);
       acciones.caminar?.setEffectiveWeight(pesoC * base); acciones.correr?.setEffectiveWeight(pesoR * base);
       if (acciones.caminar) acciones.caminar.timeScale = clamp(velocidad / 2.6, 0.7, 1.4);   // los pies acompañan la velocidad
@@ -972,7 +1039,8 @@ function cargarPersonaje(id) {
       const nuevo = crearPersonajeModelo(gltf, ficha);
       if (nuevo.faltan.some(f => MOVIMIENTOS.includes(f))) console.warn('Al modelo le faltan animaciones de movimiento:', nuevo.faltan);
       nuevo.raiz.position.copy(personaje.raiz.position); nuevo.raiz.rotation.y = personaje.raiz.rotation.y;
-      escena.remove(personaje.raiz); personaje = nuevo;
+      personaje.raiz.parent?.remove(personaje.raiz); personaje = nuevo;
+      if (dentro) escenaPosada.add(personaje.raiz);          // si ya estaba adentro de la posada cuando terminó de cargar
       window.mundo3d.personaje = personaje;
       elEtiqueta.textContent = '';
       elEtiqueta.append(ficha.nombre + ' ');
@@ -987,7 +1055,7 @@ cargarPersonaje(PERSONAJE_ELEGIDO);
 // acciones del jugador (por ahora: saludar). Nunca se disparan mientras se escribe en el chat.
 function accionJugador(clave) {
   if (!personaje.hacer) return;
-  if (jugador.velocidad > 0.6) return;            // se hace quieta
+  if (jugador.velocidad > 0.6 || asiento.fase || transicion) return;   // se hace quieta y parada (sentada no)
   personaje.hacer(clave);
 }
 const jugador = { x: 0.8, z: 22, y: 0, angulo: Math.PI, velocidad: 0 };
@@ -998,8 +1066,9 @@ jugador.y = alturaTerreno(jugador.x, jugador.z);
 // =====================================================================
 const RADIO_JUGADOR = 0.32;
 function alturaSuelo(x, z) { const h = alturaTerreno(x, z); return enPuente(x, z) ? Math.max(h, alturaPuente(x)) : h; }
-function empujarFuera(p, RADIO_JUGADOR = 0.32, ignorar = null) {     // también lo usan los habitantes (con su radio)
-  for (let vuelta = 0; vuelta < 2; vuelta++) for (const c of colisiones) {
+function empujarFuera(p, RADIO_JUGADOR = 0.32, ignorar = null, lista = null) {     // también lo usan los habitantes (con su radio)
+  const choques = lista || (dentro ? POSADA_IN.colisiones : colisiones);   // afuera o adentro de la posada
+  for (let vuelta = 0; vuelta < 2; vuelta++) for (const c of choques) {
     if (c === ignorar) continue;
     if (c.tipo === 'c') {
       const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz), min = c.r + RADIO_JUGADOR;
@@ -1047,18 +1116,19 @@ function moverJugador(dt, entrada) {
     const dirX = fuerza > 0.05 ? mx / Math.max(fuerza, 1e-4) : Math.sin(jugador.angulo), dirZ = fuerza > 0.05 ? mz / Math.max(fuerza, 1e-4) : Math.cos(jugador.angulo);
     const paso = jugador.velocidad * dt, antes = { x: jugador.x, z: jugador.z };
     const p = { x: jugador.x + dirX * paso, z: jugador.z + dirZ * paso };
+    const pisar = dentro ? pisarPosada : sePuedePisar;
     empujarFuera(p);
-    if (sePuedePisar(antes.x, antes.z, p.x, p.z)) { jugador.x = p.x; jugador.z = p.z; }
+    if (pisar(antes.x, antes.z, p.x, p.z)) { jugador.x = p.x; jugador.z = p.z; }
     else {                                            // resbala por el borde (solo x o solo z)
       const px = { x: jugador.x + dirX * paso, z: jugador.z }, pz = { x: jugador.x, z: jugador.z + dirZ * paso };
       empujarFuera(px); empujarFuera(pz);
-      if (sePuedePisar(antes.x, antes.z, px.x, px.z)) { jugador.x = px.x; jugador.z = px.z; }
-      else if (sePuedePisar(antes.x, antes.z, pz.x, pz.z)) { jugador.x = pz.x; jugador.z = pz.z; }
+      if (pisar(antes.x, antes.z, px.x, px.z)) { jugador.x = px.x; jugador.z = px.z; }
+      else if (pisar(antes.x, antes.z, pz.x, pz.z)) { jugador.x = pz.x; jugador.z = pz.z; }
     }
     const recorrido = Math.hypot(jugador.x - antes.x, jugador.z - antes.z);
     if (recorrido < paso * 0.2) jugador.velocidad *= 0.5;        // contra una pared no "patina" caminando
   }
-  const hs = alturaSuelo(jugador.x, jugador.z);
+  const hs = dentro ? 0 : alturaSuelo(jugador.x, jugador.z);
   jugador.y = lerp(jugador.y, hs, Math.min(1, dt * 18));
   personaje.raiz.position.set(jugador.x, jugador.y, jugador.z);
   personaje.raiz.rotation.y = jugador.angulo;
@@ -1095,12 +1165,19 @@ const HABITANTES = [
   { id: 'aventurera', rol: 'Aventurera', archivo: 'Rogue.glb', alto: 1.36, accesorios: ['trenzaLarga', 'bolsitas'], pelo: '#b4532a',
     colores: { '1,0': '#b4532a', '0,1': '#3f7f99', '1,1': '#9c3b34' },
     conducta: { tipo: 'ronda', puntos: [[-2.6, 17.2], [-6.5, 14.8], [-10.5, 11.2], [-13.6, 7.5]] } },
+  // Celia y la mesera trabajan ADENTRO de la Posada Lunar (lugar: 'posada'; sus coordenadas son las del interior)
   { id: 'celia', nombre: 'Celia', rol: 'Posadera', archivo: 'Rogue.glb', alto: 1.36, esconder: ['Rogue_Cape'], accesorios: ['delantalLuna', 'jarra'],
-    colores: { '1,0': '#4a2c1e', '0,1': '#6b4a9c', '1,1': '#8a6cc0', '3,2': '#4a3040' },
-    conducta: { tipo: 'puesto', x: 3.75, z: -2.9, mira: -0.35 } },
+    colores: { '1,0': '#4a2c1e', '0,1': '#6b4a9c', '1,1': '#8a6cc0', '3,2': '#4a3040' }, lugar: 'posada',
+    animaciones: { trabajar: 'Interact' },
+    saludos: ['¡Bienvenida a la Posada Lunar! ✦', '¿Te sirvo algo? La casa invita.', '¡Hola! Pedí lo que quieras, todo es gratis.'],
+    charla: ['La chimenea nunca se apaga: la encendimos una noche de luna llena.', 'La chocolatada lleva un secreto de la casa. ¡Pero se nota!',
+             'Yo me encargo de que nadie se vaya de acá con sed… ni con frío.', 'La Luz de Luna es la especialidad de la casa.'],
+    conducta: { tipo: 'puesto', x: 3.0, z: -4.05, mira: 0, trabajo: 'trabajar' } },
   { id: 'mesera', rol: 'Mesera', archivo: 'Rogue.glb', alto: 1.34, esconder: ['Rogue_Cape'], accesorios: ['rodete', 'delantalCorto', 'jarra'], pelo: '#d9a64e',
-    colores: { '1,0': '#d9a64e', '0,1': '#b8475f', '1,1': '#f0e4cc', '3,2': '#5a3324' },
-    conducta: { tipo: 'ronda', puntos: [[0.6, -3.0], [-0.95, -1.35], [-1.15, 1.05]] } },
+    colores: { '1,0': '#d9a64e', '0,1': '#b8475f', '1,1': '#f0e4cc', '3,2': '#5a3324' }, lugar: 'posada',
+    saludos: ['¡Hola! ¿Te traigo algo?', 'La carta está en cada mesa ✦'],
+    charla: ['Cuidado, que la bandeja está llena.', 'Si te sentás, te alcanzo lo que pidas.', 'Esta noche la posada está tranquila.'],
+    conducta: { tipo: 'ronda', puntos: [[1.2, -1.6], [-2.4, -1.85], [-3.05, 0.9], [-2.2, 1.85], [1.0, 1.6], [1.7, -0.45]] } },
   { id: 'mercader', rol: 'Mercader viajero', archivo: 'Knight.glb', alto: 1.42, esconder: ['Knight_Helmet'], accesorios: ['mochila', 'bolsitas'],
     colores: { '3,0': '#8d6a44', '4,0': '#5b4130', '0,1': '#c4943a', '7,0': '#4f7a4a', '1,0': '#5a3a24' },
     conducta: { tipo: 'puesto', x: 5.9, z: 11.15, mira: Math.atan2(-0.75, -0.8) } },
@@ -1346,14 +1423,16 @@ async function crearHabitante(f, clipsExtra) {
   };
   const m = crearPersonajeModelo({ scene: clon, animations: [...base.animations, ...clipsExtra] }, ficha);
   const c = f.conducta, inicio = c.tipo === 'puesto' ? [c.x, c.z] : c.puntos[0];
-  m.raiz.position.set(inicio[0], alturaSuelo(inicio[0], inicio[1]), inicio[1]);
+  const L = lugarDe(f);
+  m.raiz.position.set(inicio[0], L.suelo(inicio[0], inicio[1]), inicio[1]);
+  if (f.lugar === 'posada') { escenaPosada.add(m.raiz); m.raiz.userData.interactivo = { tipo: 'npc', id: f.id }; POSADA_IN.interactivos.push(m.raiz); }
   m.f = f;
   for (const a of f.accesorios || []) ACCESORIOS[a]?.(m);
   const cartel = document.createElement('div'); cartel.className = 'cartelHabitante';
   cartel.append(f.nombre || f.rol); if (f.nombre && f.rol) { const s = document.createElement('small'); s.textContent = ' · ' + f.rol; cartel.append(s); }
   document.body.append(cartel);
   const choque = { tipo: 'c', x: inicio[0], z: inicio[1], r: 0.28 };
-  colisiones.push(choque);
+  L.colisiones.push(choque);
   const h = {
     f, m, cartel, choque, cabeza: m.objeto.getObjectByName('head'),
     x: inicio[0], z: inicio[1], y: m.raiz.position.y, ang: c.tipo === 'puesto' ? c.mira : 0, vel: 0,
@@ -1378,16 +1457,20 @@ async function iniciarHabitantes() {
 }
 const difAng = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 function actualizarHabitante(h, dt) {
-  const { m, f } = h, c = f.conducta;
-  const dxj = jugador.x - h.x, dzj = jugador.z - h.z, dj = Math.hypot(dxj, dzj);
-  if (!h.charlando && dj < 3) { h.charlando = true; h.saludo = false; if (m.haciendo() === 'trabajar') m.parar(); }
+  const { m, f } = h, c = f.conducta, L = lugarDe(f);
+  const mismoLugar = (f.lugar === 'posada') === dentro && !transicion;      // solo reacciona si la jugadora está en el mismo lugar
+  const dxj = jugador.x - h.x, dzj = jugador.z - h.z, dj = mismoLugar ? Math.hypot(dxj, dzj) : Infinity;
+  if (!h.charlando && dj < 3) { h.charlando = true; h.saludo = false; if (m.haciendo() === 'trabajar') m.parar(); if (f.saludos) decir(h, f.saludos[Math.floor(Math.random() * f.saludos.length)], 4); }
   else if (h.charlando && dj > 4.2) h.charlando = false;
   let angObj = h.ang, velObj = 0;
   if (h.charlando) {                                   // se detiene, se da vuelta hacia la jugadora, saluda y conversa con gestos
     angObj = Math.atan2(dxj, dzj);
     if (!m.ocupado() && Math.abs(difAng(angObj, h.ang)) < 0.5) {
       if (!h.saludo) { m.hacer('saludar'); h.saludo = true; h.proximo = reloj + 3 + Math.random() * 2; }
-      else if (reloj > h.proximo) { m.hacer(Math.random() < 0.5 ? 'charla1' : 'charla2'); h.proximo = reloj + 4 + Math.random() * 4; }
+      else if (reloj > h.proximo) {
+        m.hacer(Math.random() < 0.5 ? 'charla1' : 'charla2'); h.proximo = reloj + 4 + Math.random() * 4;
+        if (f.charla && Math.random() < 0.45) decir(h, f.charla[Math.floor(Math.random() * f.charla.length)], 5);
+      }
     }
   } else if (c.tipo === 'puesto') {
     const dx = c.x - h.x, dz = c.z - h.z;
@@ -1418,11 +1501,11 @@ function actualizarHabitante(h, dt) {
     const delante = dj < 1.1 && Math.cos(Math.atan2(dxj, dzj) - h.ang) > 0.3;      // no se lleva puesta a la jugadora
     if (delante) h.vel *= 0.8;
     const p = { x: h.x + Math.sin(h.ang) * h.vel * dt, z: h.z + Math.cos(h.ang) * h.vel * dt };
-    empujarFuera(p, 0.28, h.choque);
-    if (sePuedePisar(h.x, h.z, p.x, p.z)) { const avance = Math.hypot(p.x - h.x, p.z - h.z); h.x = p.x; h.z = p.z; h.bloqueado = avance < h.vel * dt * 0.3 ? h.bloqueado + dt : 0; }
+    empujarFuera(p, 0.28, h.choque, L.colisiones);
+    if (L.pisar(h.x, h.z, p.x, p.z)) { const avance = Math.hypot(p.x - h.x, p.z - h.z); h.x = p.x; h.z = p.z; h.bloqueado = avance < h.vel * dt * 0.3 ? h.bloqueado + dt : 0; }
     else h.bloqueado += dt;
   }
-  h.y = lerp(h.y, alturaSuelo(h.x, h.z), Math.min(1, dt * 12));
+  h.y = lerp(h.y, L.suelo(h.x, h.z), Math.min(1, dt * 12));
   h.choque.x = h.x; h.choque.z = h.z;
   m.raiz.position.set(h.x, h.y, h.z); m.raiz.rotation.y = h.ang;
   m.animar(dt, h.vel * 1.45);
@@ -1433,15 +1516,1116 @@ function actualizarHabitante(h, dt) {
 }
 function dibujarCarteles() {
   for (const h of habitantes) {
-    const d = Math.hypot(jugador.x - h.x, jugador.z - h.z);
-    if (d > 8) { h.cartel.style.display = 'none'; continue; }
+    const mismoLugar = (h.f.lugar === 'posada') === dentro;
+    const d = mismoLugar ? Math.hypot(jugador.x - h.x, jugador.z - h.z) : Infinity;
+    const globoVivo = h.globo && reloj < h.globoHasta;
+    if (h.globo && !globoVivo) h.globo.style.display = 'none';
+    if (d > 8) { h.cartel.style.display = 'none'; if (h.globo) h.globo.style.display = 'none'; continue; }
     vTmp.set(h.x, h.y + h.m.alto + 0.15, h.z).project(camara);
-    if (vTmp.z > 1) { h.cartel.style.display = 'none'; continue; }
+    if (vTmp.z > 1) { h.cartel.style.display = 'none'; if (h.globo) h.globo.style.display = 'none'; continue; }
     h.cartel.style.display = 'block';
-    h.cartel.style.left = ((vTmp.x + 1) / 2 * innerWidth) + 'px'; h.cartel.style.top = ((1 - vTmp.y) / 2 * innerHeight) + 'px';
+    const sx = (vTmp.x + 1) / 2 * innerWidth, sy = (1 - vTmp.y) / 2 * innerHeight;
+    h.cartel.style.left = sx + 'px'; h.cartel.style.top = sy + 'px';
     h.cartel.style.opacity = clamp((8 - d) / 2, 0, 1);
+    if (globoVivo) {                                  // lo que dice (texto seguro, con textContent)
+      h.globo.style.display = 'block'; h.globo.style.left = sx + 'px'; h.globo.style.top = (sy - 24) + 'px';
+      h.globo.style.opacity = Math.min(1, (h.globoHasta - reloj) / 0.4);
+    }
   }
 }
+
+// =====================================================================
+//   POSADA LUNAR · INTERIOR 3D
+//   Un lugar aparte (su propia escena 3D) con volumen, luces y colisiones. Nada es una imagen de fondo.
+//   Se entra caminando hacia la puerta de la posada y se sale caminando hacia la puerta de adentro.
+//   Distribución tomada de la posada 2D: chimenea a la izquierda, ventanales al fondo, la barra con
+//   Celia a la derecha (con banquetas), mesas redondas con sillas de respaldo con luna y alfombras violetas.
+//   Metros. Coordenadas propias del interior: centro del salón en (0, 0); la puerta en la pared z = +5.
+// =====================================================================
+const POSADA_IN = {
+  x0: -6, x1: 6, z0: -5, z1: 5, alto: 3.4,
+  puerta: { x: 3.0, z: 5.0 }, umbral: { x: 3.0, z: 4.6 }, aparecer: { x: 3.0, z: 3.1 },
+  colisiones: [], obstaculosCamara: [], interactivos: [], llamas: [], faroles: [], colgantes: [],
+};
+const PZ = POSADA_IN;
+const escenaPosada = new THREE.Scene();
+escenaPosada.background = col('#24182e');
+let dentro = false, transicion = null;
+function pisarPosada(ax, az, bx, bz) { return bx > PZ.x0 + 0.2 && bx < PZ.x1 - 0.2 && bz > PZ.z0 + 0.2 && bz < PZ.z1 - 0.2; }
+const LUGAR_AFUERA = { colisiones, pisar: sePuedePisar, suelo: alturaSuelo };
+const LUGAR_POSADA = { colisiones: PZ.colisiones, pisar: pisarPosada, suelo: () => 0 };
+function lugarDe(f) { return f.lugar === 'posada' ? LUGAR_POSADA : LUGAR_AFUERA; }
+const npc = (id) => habitantes.find(h => h.f.id === id) || null;
+const suave = (k) => k * k * (3 - 2 * k);
+const EJE_Y = new THREE.Vector3(0, 1, 0);
+function choqueCirculo(x, z, r) { PZ.colisiones.push({ tipo: 'c', x, z, r }); }
+function choqueCaja(x, z, hx, hz, ang = 0) { PZ.colisiones.push({ tipo: 'b', x, z, hx, hz, ang, cos: Math.cos(ang), sin: Math.sin(ang) }); }
+
+// Bebidas del menú (todas gratis). Los íconos del menú son fotos de las mismas tazas 3D del juego.
+const BEBIDAS_3D = {
+  cerveza:     { nombre: 'Cerveza',     desc: 'Espumosa, en jarra de vidrio.' },
+  jugo:        { nombre: 'Jugo',        desc: 'De naranja, con pajita.', masc: true },
+  chocolatada: { nombre: 'Chocolatada', desc: 'En la taza violeta de la luna.' },
+  te:          { nombre: 'Té',          desc: 'Bien calentito, en taza de porcelana.', masc: true },
+  cafe:        { nombre: 'Café',        desc: 'Con espuma, en taza de barro.', masc: true },
+  luzdeluna:   { nombre: 'Luz de Luna', desc: 'La especialidad de la casa: brilla en la copa.', especial: true },
+};
+
+// ---------- materiales del interior ----------
+const MP = {
+  madera: mat('#7a4c2c'), maderaOsc: mat('#4f3020'), maderaClara: mat('#a8743f'), maderaMesa: mat('#9a6238', { roughness: 0.6 }),
+  piedra: mat('#a39486', { roughness: 0.95 }), piedraOsc: mat('#6e625a', { roughness: 0.95 }), hollin: mat('#1b100b', { roughness: 1 }),
+  yeso: mat('#efdcbc', { roughness: 0.95 }), techo: mat('#3e2618'),
+  violeta: mat('#7b5cc4', { roughness: 0.8 }), violetaOsc: mat('#55398f', { roughness: 0.8 }), lila: mat('#b9a0ea', { roughness: 0.9 }),
+  oro: mat('#e8c47a', { metalness: 0.55, roughness: 0.35 }), crema: mat('#f1e6d0', { roughness: 0.9 }), hierro: mat('#3a3440', { metalness: 0.45, roughness: 0.5 }),
+  hoja: mat('#5d8a45'), flor: mat('#c3a3f0', { roughness: 0.8 }), florOsc: mat('#9a74d8', { roughness: 0.8 }), maceta: mat('#e8e0d4', { roughness: 0.5 }),
+  vidrioFarol: mat('#fff0c0', { emissive: '#ffb347', emissiveIntensity: 1.4, roughness: 0.3 }),
+  llama: new THREE.MeshBasicMaterial({ color: '#ffb347', transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false }),
+  llamaClara: new THREE.MeshBasicMaterial({ color: '#ffe9a0', transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false }),
+  cieloVentana: new THREE.MeshBasicMaterial({ color: '#2b3a78' }),
+  lunaVentana: new THREE.MeshBasicMaterial({ color: '#fff4cf', transparent: true }),
+  frasco: new THREE.MeshStandardMaterial({ color: '#e8f4ff', transparent: true, opacity: 0.4, roughness: 0.1, depthWrite: false }),
+};
+for (const k of ['violeta', 'violetaOsc', 'lila']) MP[k].side = THREE.DoubleSide;
+
+// ---------- texturas hechas con código: tablas del piso, alfombras y carteles con letras ----------
+function lienzoTextura(ancho, alto, dibujar) {
+  const c = document.createElement('canvas'); c.width = ancho; c.height = alto;
+  dibujar(c.getContext('2d'), ancho, alto);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.userData = { c, dibujar }; return t;
+}
+function redibujar(t) { const { c, dibujar } = t.userData, x = c.getContext('2d'); x.clearRect(0, 0, c.width, c.height); dibujar(x, c.width, c.height); t.needsUpdate = true; }
+function rectRedondo(x, px, py, w, h, r) {
+  x.beginPath(); x.moveTo(px + r, py); x.arcTo(px + w, py, px + w, py + h, r); x.arcTo(px + w, py + h, px, py + h, r);
+  x.arcTo(px, py + h, px, py, r); x.arcTo(px, py, px + w, py, r); x.closePath();
+}
+function lunita2d(x, cx, cy, r, giro, fondo, color = '#e8c47a') {    // medialuna: círculo dorado tapado por otro del color del fondo
+  x.save(); x.translate(cx, cy); x.rotate(giro);
+  x.fillStyle = color; x.beginPath(); x.arc(0, 0, r, 0, Math.PI * 2); x.fill();
+  x.fillStyle = fondo; x.beginPath(); x.arc(r * 0.45, -r * 0.15, r * 0.82, 0, Math.PI * 2); x.fill(); x.restore();
+}
+function estrellita2d(x, cx, cy, r, color = '#e8c47a') {
+  x.fillStyle = color; x.beginPath();
+  for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.42 : r; x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); }
+  x.closePath(); x.fill();
+}
+const texPiso = lienzoTextura(512, 512, (x) => {
+  const filas = 8, alto = 512 / filas;
+  for (let f = 0; f < filas; f++) {
+    let px = -Math.floor(hash2(f, 3) * 180);
+    while (px < 512) {
+      const largo = 150 + Math.floor(hash2(f, px) * 160), t = hash2(px, f + 7);
+      x.fillStyle = `hsl(${24 + t * 10}, ${36 + t * 14}%, ${33 + t * 12}%)`; x.fillRect(px, f * alto, largo, alto);
+      x.strokeStyle = 'rgba(55,28,12,.22)'; x.lineWidth = 1.5;
+      for (let k = 0; k < 4; k++) {
+        const yy = f * alto + 9 + k * 13 + hash2(px, k) * 5;
+        x.beginPath(); x.moveTo(px, yy); x.bezierCurveTo(px + largo * 0.3, yy + 4, px + largo * 0.65, yy - 4, px + largo, yy + 1.5); x.stroke();
+      }
+      x.fillStyle = 'rgba(35,16,6,.6)'; x.fillRect(px, f * alto, 3, alto);
+      px += largo;
+    }
+    x.fillStyle = 'rgba(30,14,5,.65)'; x.fillRect(0, f * alto, 512, 2.5);
+  }
+});
+texPiso.wrapS = texPiso.wrapT = THREE.RepeatWrapping; texPiso.repeat.set(6, 5);
+const texAlfombraRedonda = lienzoTextura(512, 512, (x) => {
+  x.fillStyle = '#6a4ca8'; x.beginPath(); x.arc(256, 256, 255, 0, Math.PI * 2); x.fill();
+  x.strokeStyle = '#e8c47a'; x.lineWidth = 9; x.beginPath(); x.arc(256, 256, 236, 0, Math.PI * 2); x.stroke();
+  x.lineWidth = 3; x.beginPath(); x.arc(256, 256, 214, 0, Math.PI * 2); x.stroke();
+  x.fillStyle = '#8a6cc8'; x.beginPath(); x.arc(256, 256, 150, 0, Math.PI * 2); x.fill();
+  x.lineWidth = 4; x.beginPath(); x.arc(256, 256, 150, 0, Math.PI * 2); x.stroke();
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; if (i % 2) estrellita2d(x, 256 + Math.cos(a) * 183, 256 + Math.sin(a) * 183, 11); else lunita2d(x, 256 + Math.cos(a) * 183, 256 + Math.sin(a) * 183, 13, a, '#6a4ca8'); }
+  lunita2d(x, 256, 256, 62, -0.6, '#8a6cc8');
+});
+const texAlfombra = lienzoTextura(512, 256, (x, w, h) => {
+  x.fillStyle = '#6a4ca8'; x.fillRect(0, 0, w, h);
+  x.strokeStyle = '#e8c47a'; x.lineWidth = 8; x.strokeRect(14, 14, w - 28, h - 28); x.lineWidth = 3; x.strokeRect(32, 32, w - 64, h - 64);
+  x.fillStyle = '#8a6cc8'; x.fillRect(48, 48, w - 96, h - 96);
+  lunita2d(x, w / 2, h / 2, 46, -0.6, '#8a6cc8');
+  for (const sx of [-1, 1]) { estrellita2d(x, w / 2 + sx * 120, h / 2, 13); estrellita2d(x, w / 2 + sx * 180, h / 2, 9); }
+});
+const texLetrero = lienzoTextura(768, 240, (x, w, h) => {
+  const g = x.createLinearGradient(0, 0, 0, h); g.addColorStop(0, '#8b6bd0'); g.addColorStop(1, '#563a92');
+  rectRedondo(x, 8, 8, w - 16, h - 16, 80); x.fillStyle = g; x.fill(); x.lineWidth = 12; x.strokeStyle = '#e8c47a'; x.stroke();
+  rectRedondo(x, 28, 28, w - 56, h - 56, 62); x.lineWidth = 3; x.stroke();
+  x.fillStyle = '#ffe7a8'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.font = '700 84px "Cinzel Decorative", Georgia, serif'; x.fillText('Posada Lunar', w / 2, h / 2 + 6);
+  estrellita2d(x, 70, h / 2, 16, '#ffe7a8'); estrellita2d(x, w - 70, h / 2, 16, '#ffe7a8');
+});
+const texPizarra = lienzoTextura(320, 420, (x, w, h) => {
+  x.fillStyle = '#2f3a35'; x.fillRect(0, 0, w, h);
+  x.fillStyle = 'rgba(255,255,255,.04)'; for (let i = 0; i < 40; i++) x.fillRect(hash2(i, 1) * w, hash2(i, 2) * h, 40, 3);
+  x.fillStyle = '#f5efe1'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.font = '700 44px "Cinzel Decorative", Georgia, serif'; x.fillText('Menú', w / 2, 52);
+  x.font = '700 27px Nunito, sans-serif'; x.textAlign = 'left';
+  Object.values(BEBIDAS_3D).forEach((b, i) => x.fillText('✦ ' + b.nombre, 38, 118 + i * 44));
+  x.textAlign = 'center'; x.fillStyle = '#e8c47a'; x.font = '800 28px Nunito, sans-serif'; x.fillText('¡Todo gratis!', w / 2, h - 34);
+});
+const texCarta = lienzoTextura(128, 160, (x, w, h) => {
+  x.fillStyle = '#fbf3e2'; x.fillRect(0, 0, w, h);
+  x.strokeStyle = '#7b5cc4'; x.lineWidth = 8; x.strokeRect(6, 6, w - 12, h - 12);
+  lunita2d(x, w / 2, 58, 24, -0.6, '#fbf3e2', '#c99a3e');
+  x.fillStyle = '#55398f'; x.textAlign = 'center'; x.font = '800 26px Nunito, sans-serif'; x.fillText('Menú', w / 2, 122);
+});
+document.fonts?.load('700 84px "Cinzel Decorative"').then(() => { redibujar(texLetrero); redibujar(texPizarra); }).catch(() => {});
+document.fonts?.load('800 26px Nunito').then(() => { redibujar(texPizarra); redibujar(texCarta); }).catch(() => {});
+
+// ---------- piezas ----------
+const gP = new THREE.Group(); escenaPosada.add(gP);
+function forma3d(shape, prof, material) { const m = new THREE.Mesh(new THREE.ExtrudeGeometry(shape, { depth: prof, bevelEnabled: false }), material); m.castShadow = m.receiveShadow = true; return m; }
+function formaArco(ancho, altoRecto) {          // rectángulo con medio círculo arriba (ventanas y puerta), base en y = 0
+  const s = new THREE.Shape(); s.moveTo(-ancho / 2, 0); s.lineTo(ancho / 2, 0); s.lineTo(ancho / 2, altoRecto);
+  s.absarc(0, altoRecto, ancho / 2, 0, Math.PI, false); s.lineTo(-ancho / 2, 0); return s;
+}
+function lunaGrande(r, prof = 0.03) {
+  const s = new THREE.Shape(); s.absarc(0, 0, r, Math.PI * 0.25, Math.PI * 1.75, false); s.absarc(r * 0.45, 0, r * 0.82, Math.PI * 1.62, Math.PI * 0.38, true);
+  return forma3d(s, prof, MP.oro);
+}
+function estrella3d(r, prof = 0.02) {
+  const s = new THREE.Shape();
+  for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.45 : r; if (i) s.lineTo(Math.cos(a) * rr, Math.sin(a) * rr); else s.moveTo(Math.cos(a) * rr, Math.sin(a) * rr); }
+  const m = forma3d(s, prof, MP.oro); m.geometry.translate(0, 0, -prof / 2); return m;
+}
+function enPared(obj, x, y, z, ang) { obj.position.set(x, y, z); obj.rotation.y = ang; gP.add(obj); return obj; }   // ang: hacia dónde mira (local +z)
+
+// ---------- piso, paredes y techo ----------
+{
+  const piso = new THREE.Mesh(new THREE.PlaneGeometry(12, 10), mat('#ffffff', { map: texPiso, roughness: 0.75 }));
+  piso.rotation.x = -Math.PI / 2; piso.receiveShadow = true; gP.add(piso);
+  const H = PZ.alto;
+  // paredes de yeso con zócalo de madera (la de adelante tiene el hueco de la puerta: x de 2.35 a 3.65)
+  const tramos = [
+    [0, -5.15, 12.6, 0.3, 0], [-6.15, 0, 0.3, 10.6, 0], [6.15, 0, 0.3, 10.6, 0],
+    [-1.975, 5.15, 8.65, 0.3, 0], [4.975, 5.15, 2.65, 0.3, 0],
+  ];
+  for (const [x, z, w, d] of tramos) { caja(gP, w, H, d, x, H / 2, z, MP.yeso); choqueCaja(x, z, w / 2, d / 2); }
+  caja(gP, 1.3, H - 2.35, 0.3, 3.0, 2.35 + (H - 2.35) / 2, 5.15, MP.yeso);
+  const zocalo = [[0, -4.975, 12, 0.05], [-5.975, 0, 0.05, 10], [5.975, 0, 0.05, 10], [-1.825, 4.975, 8.35, 0.05], [4.825, 4.975, 2.35, 0.05]];
+  for (const [x, z, w, d] of zocalo) {
+    caja(gP, w, 1.0, d, x, 0.5, z, MP.maderaOsc);
+    caja(gP, w + (d > w ? 0.04 : 0), 0.07, d + (w > d ? 0.04 : 0), x, 1.03, z, MP.maderaClara, false);
+  }
+  // columnas de madera a lo largo de las paredes
+  for (const x of [-6, -3, 0, 6]) caja(gP, 0.2, H, 0.2, x, H / 2, -4.92, MP.madera);
+  for (const x of [-6, -3, 0.6, 6]) caja(gP, 0.2, H, 0.2, x, H / 2, 4.92, MP.madera);
+  for (const z of [-2.2, 1.6]) { caja(gP, 0.2, H, 0.2, -5.92, H / 2, z, MP.madera); caja(gP, 0.2, H, 0.2, 5.92, H / 2, z, MP.madera); }
+  // techo con vigas
+  caja(gP, 12.6, 0.2, 10.6, 0, H + 0.1, 0, MP.techo, false);
+  for (const z of [-3.6, -1.2, 1.2, 3.6]) caja(gP, 12, 0.22, 0.2, 0, H - 0.11, z, MP.maderaOsc, false);
+  caja(gP, 0.22, 0.2, 10, 0, H - 0.3, 0, MP.madera, false);
+}
+
+// ---------- ventanas (el vidrio toma el color del cielo de afuera: de día claro, de noche con luna) ----------
+const lunasVentana = [];
+function crearVentana(x, z, ang, conCortinas = true, conLuna = false) {
+  const g = new THREE.Group();
+  const vidrio = new THREE.Mesh(new THREE.ShapeGeometry(formaArco(1.0, 1.15)), MP.cieloVentana); vidrio.position.z = 0.01; g.add(vidrio);
+  if (conLuna) {
+    const l = new THREE.Mesh(new THREE.CircleGeometry(0.13, 24), MP.lunaVentana); l.position.set(0.2, 1.35, 0.015); g.add(l);
+    for (let i = 0; i < 7; i++) { const e = new THREE.Mesh(new THREE.CircleGeometry(0.012, 6), MP.lunaVentana); e.position.set(-0.4 + hash2(i, x) * 0.8, 0.5 + hash2(z, i) * 1.0, 0.015); g.add(e); }
+  }
+  const marco = formaArco(1.16, 1.15); marco.holes.push(formaArco(1.0, 1.15));
+  const mm = forma3d(marco, 0.09, MP.madera); mm.position.y = -0.08; g.add(mm);
+  g.add(malla(new THREE.BoxGeometry(0.04, 1.6, 0.04), MP.madera, 0, 0.8, 0.03));
+  for (const y of [0.6, 1.15]) g.add(malla(new THREE.BoxGeometry(1.0, 0.04, 0.04), MP.madera, 0, y, 0.03));
+  g.add(malla(new THREE.BoxGeometry(1.32, 0.06, 0.2), MP.maderaClara, 0, -0.06, 0.08));
+  if (conCortinas) {
+    g.add(malla(new THREE.CylinderGeometry(0.018, 0.018, 1.9, 8).rotateZ(Math.PI / 2), MP.oro, 0, 1.92, 0.16));
+    for (const sx of [-1, 1]) {
+      const geo = new THREE.PlaneGeometry(0.5, 2.05, 10, 6), p = geo.attributes.position;
+      for (let i = 0; i < p.count; i++) {
+        const px = p.getX(i), py = p.getY(i), abajo = (1.025 - py) / 2.05;
+        p.setZ(i, Math.sin(px * 28 + sx) * 0.035);
+        p.setX(i, px * (1 - abajo * 0.45 * Math.max(0, 1 - Math.abs(py + 0.3) * 0.9)) - sx * abajo * 0.06);
+      }
+      geo.computeVertexNormals();
+      const c = malla(geo, MP.violeta, sx * 0.78, 0.9, 0.17); c.castShadow = true; g.add(c);
+      g.add(malla(new THREE.TorusGeometry(0.07, 0.014, 6, 14), MP.oro, sx * 0.74, 0.55, 0.2));
+    }
+  }
+  g.position.set(x, 0.85, z); g.rotation.y = ang; gP.add(g); return g;
+}
+crearVentana(-4.3, -4.99, 0, true, true); crearVentana(-1.7, -4.99, 0, true, false);
+crearVentana(-3.6, 4.99, Math.PI, true); crearVentana(-0.7, 4.99, Math.PI, true);
+crearVentana(-5.99, 2.9, Math.PI / 2, true);
+
+// ---------- chimenea (pared izquierda) con fuego animado ----------
+let luzFuego;
+{
+  const g = new THREE.Group(); g.position.set(-5.62, 0, -1.0); gP.add(g);
+  caja(g, 0.75, 1.5, 2.1, 0, 0.75, 0, MP.piedra);
+  caja(g, 0.48, 0.8, 1.15, 0.17, 0.5, 0, MP.hollin, false);
+  const arco = new THREE.Mesh(new THREE.CylinderGeometry(0.575, 0.575, 0.48, 18, 1, false, 0, Math.PI), MP.hollin);
+  arco.rotation.set(0, 0, Math.PI / 2); arco.rotation.order = 'ZYX'; arco.position.set(0.17, 0.9, 0); arco.rotation.x = Math.PI / 2; arco.scale.set(1, 1, 0.45); g.add(arco);
+  for (let i = 0; i < 9; i++) caja(g, 0.06, 0.16, 0.24, 0.39, 0.15 + (i % 3) * 0.42, -0.95 + Math.floor(i / 3) * 0.95 + (i % 2) * 0.1, MP.piedraOsc, false);
+  caja(g, 1.0, 0.12, 2.4, 0.15, 0.06, 0, MP.piedraOsc);
+  caja(g, 1.0, 0.1, 2.4, 0.12, 1.53, 0, MP.madera);
+  caja(g, 0.62, 1.86, 1.35, -0.06, 2.48, 0, MP.piedra);
+  for (const [z, alto] of [[-0.9, 0.16], [-0.75, 0.12], [0.8, 0.14]]) {          // velas sobre la repisa
+    g.add(malla(new THREE.CylinderGeometry(0.03, 0.03, alto, 10), MP.crema, 0.15, 1.58 + alto / 2, z));
+    const ll = malla(new THREE.ConeGeometry(0.018, 0.05, 8), MP.llamaClara, 0.15, 1.6 + alto + 0.02, z); g.add(ll); PZ.llamas.push({ m: ll, base: 1, vela: true });
+  }
+  for (let i = 0; i < 3; i++) g.add(malla(new THREE.BoxGeometry(0.16, 0.2 - i * 0.02, 0.05), [MP.violeta, MP.maderaClara, MP.violetaOsc][i], 0.12, 1.68, 0.3 + i * 0.06));
+  for (const [z, r] of [[-0.18, 0.4], [0.18, -0.3], [0, 0]]) {                     // leños y fuego
+    const l = malla(new THREE.CylinderGeometry(0.06, 0.07, 0.7, 10), MP.madera, 0.2, 0.18 + (z === 0 ? 0.08 : 0), z); l.rotation.set(Math.PI / 2, r, 0); g.add(l);
+  }
+  for (const [z, s, clara] of [[0, 1.1, false], [-0.2, 0.8, false], [0.2, 0.85, false], [0, 0.65, true], [-0.12, 0.45, true], [0.13, 0.5, true]]) {
+    const f = malla(new THREE.ConeGeometry(0.12 * s, 0.5 * s, 10), clara ? MP.llamaClara : MP.llama, 0.22, 0.28 + 0.25 * s, z); g.add(f);
+    PZ.llamas.push({ m: f, base: s, fase: hash2(z, s) * 6 });
+  }
+  for (let i = 0; i < 5; i++) caja(g, 0.03, 0.3, 0.03, 0.42, 0.2, -0.4 + i * 0.2, MP.hierro, false);
+  luzFuego = new THREE.PointLight('#ff8a3d', 6, 8, 1.6); luzFuego.position.set(0.9, 0.6, 0); g.add(luzFuego);
+  choqueCaja(-5.55, -1.0, 0.55, 1.22);
+  PZ.obstaculosCamara.push(g);
+}
+
+// ---------- la barra de Celia (derecha, al fondo), estantes, letrero y pizarra ----------
+{
+  const g = new THREE.Group(); gP.add(g);
+  caja(g, 4.8, 0.6, 0.62, 3.0, 0.3, -3.12, MP.madera);
+  caja(g, 5.0, 0.06, 0.8, 3.0, 0.63, -3.12, MP.maderaClara);
+  for (let i = 0; i < 7; i++) caja(g, 0.06, 0.5, 0.03, 0.75 + i * 0.75, 0.3, -2.8, MP.maderaOsc, false);
+  caja(g, 0.95, 0.46, 0.012, 3.0, 0.36, -2.79, MP.violeta, false);                     // tela violeta con luna, como en la posada 2D
+  enPared(lunaGrande(0.12, 0.012), 2.98, 0.38, -2.785, 0).scale.set(1, 1, 1);
+  caja(g, 0.95, 0.03, 0.016, 3.0, 0.14, -2.785, MP.oro, false);
+  const barra = malla(new THREE.CylinderGeometry(0.02, 0.02, 4.6, 8).rotateZ(Math.PI / 2), MP.oro, 3.0, 0.12, -2.7); g.add(barra);
+  // atrás: mueble bajo, estantes con frascos y tazas
+  caja(g, 4.6, 0.55, 0.45, 3.2, 0.275, -4.75, MP.madera);
+  caja(g, 4.7, 0.04, 0.5, 3.2, 0.57, -4.75, MP.maderaClara);
+  for (const y of [1.05, 1.45, 1.85]) caja(g, 4.4, 0.04, 0.3, 3.2, y, -4.83, MP.maderaClara);
+  for (const x of [1.0, 5.4]) caja(g, 0.05, 1.4, 0.32, x, 1.35, -4.83, MP.madera);
+  const coloresFrasco = ['#f0a64a', '#e4d2a0', '#c9653a', '#f6e8c8', '#b48ae0', '#f2c56b'];
+  for (const [fila, y] of [[0, 1.07], [1, 1.47], [2, 1.87]]) for (let i = 0; i < 10; i++) {
+    const x = 1.25 + i * 0.44 + (fila % 2) * 0.1;
+    if ((i + fila) % 3 === 0) {                                                        // frasco con algo adentro
+      g.add(malla(new THREE.CylinderGeometry(0.07, 0.07, 0.2, 12), MP.frasco, x, y + 0.1, -4.83));
+      g.add(malla(new THREE.CylinderGeometry(0.06, 0.06, 0.12, 12), mat(coloresFrasco[(i + fila) % 6]), x, y + 0.07, -4.83));
+      g.add(malla(new THREE.CylinderGeometry(0.075, 0.075, 0.03, 12), MP.madera, x, y + 0.215, -4.83));
+    } else {                                                                            // tacitas
+      g.add(malla(new THREE.CylinderGeometry(0.05, 0.04, 0.09, 12), i % 2 ? MP.crema : MP.lila, x, y + 0.045, -4.82));
+      g.add(malla(new THREE.TorusGeometry(0.025, 0.008, 6, 10), i % 2 ? MP.crema : MP.lila, x + 0.055, y + 0.05, -4.82));
+    }
+  }
+  for (const x of [1.6, 3.6]) {                                                        // teteras sobre el mueble
+    g.add(malla(new THREE.SphereGeometry(0.11, 14, 10).scale(1, 0.8, 1), MP.crema, x, 0.68, -4.7));
+    g.add(malla(new THREE.CylinderGeometry(0.015, 0.025, 0.12, 6).rotateZ(-0.9), MP.crema, x + 0.13, 0.7, -4.7));
+    g.add(malla(new THREE.SphereGeometry(0.025, 8, 6), MP.oro, x, 0.78, -4.7));
+  }
+  const letrero = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 0.75), new THREE.MeshStandardMaterial({ map: texLetrero, transparent: true, roughness: 0.6 }));
+  enPared(letrero, 3.2, 2.55, -4.93, 0);
+  enPared(lunaGrande(0.22), 3.15, 3.12, -4.95, 0);
+  for (const sx of [-1, 1]) enPared(estrella3d(0.08), 3.2 + sx * 1.45, 3.05, -4.94, 0);
+  // pizarra con el menú (pared derecha)
+  caja(g, 0.06, 1.0, 0.78, 5.94, 1.7, -1.6, MP.madera);
+  const pizarra = new THREE.Mesh(new THREE.PlaneGeometry(0.66, 0.88), new THREE.MeshStandardMaterial({ map: texPizarra, roughness: 0.95 }));
+  enPared(pizarra, 5.905, 1.7, -1.6, -Math.PI / 2);
+  // cierre de la barra: mueble a la izquierda y portoncito a la derecha (no se pasa para atrás)
+  caja(g, 0.25, 1.3, 1.5, 0.55, 0.65, -4.2, MP.madera);
+  caja(g, 0.5, 0.85, 0.06, 5.72, 0.45, -2.86, MP.maderaClara);
+  choqueCaja(3.0, -3.12, 2.5, 0.42); choqueCaja(0.55, -4.2, 0.16, 0.8); choqueCaja(5.72, -3.9, 0.3, 1.12);
+  PZ.obstaculosCamara.push(g);
+}
+
+// ---------- faroles colgantes (algunos con luz de verdad) ----------
+function crearFarolColgante(x, y, z, conLuz) {
+  const g = new THREE.Group(); g.position.set(x, PZ.alto - 0.08, z); gP.add(g);
+  const largo = PZ.alto - 0.08 - y;
+  g.add(malla(new THREE.CylinderGeometry(0.012, 0.012, largo, 5), MP.hierro, 0, -largo / 2, 0));
+  const cuerpo = new THREE.Group(); cuerpo.position.y = -largo; g.add(cuerpo);
+  cuerpo.add(malla(new THREE.ConeGeometry(0.15, 0.12, 4).rotateY(Math.PI / 4), MP.hierro, 0, 0.06, 0));
+  cuerpo.add(malla(new THREE.BoxGeometry(0.17, 0.22, 0.17), MP.vidrioFarol, 0, -0.12, 0));
+  for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) cuerpo.add(malla(new THREE.BoxGeometry(0.025, 0.25, 0.025), MP.hierro, sx * 0.09, -0.12, sz * 0.09));
+  cuerpo.add(malla(new THREE.BoxGeometry(0.2, 0.025, 0.2), MP.hierro, 0, -0.245, 0));
+  let luz = null;
+  if (conLuz) { luz = new THREE.PointLight('#ffb35c', 5, 7.5, 1.6); luz.position.y = -0.14; cuerpo.add(luz); }
+  PZ.faroles.push({ g, luz, fase: hash2(x, z) * 6, base: 5 });
+}
+
+// ---------- mesas, sillas y banquetas ----------
+// Al sentarse (animación Sit_Chair de KayKit), la cadera queda 0,21 m sobre el piso y 0,25 m detrás del lugar
+// donde estaba parada. Por eso: asiento de silla a 0,15 m (se baja el cuerpo 6 cm: los pies apoyan en el travesaño)
+// y banqueta de barra a 0,34 m (se sube 13 cm: los pies van al aro).
+const SILLAS_3D = [], MESAS_3D = [];
+function agregarSilla(id, x, z, ang, tipo, mesa) {
+  const s = { id, x, z, ang, tipo, off: tipo === 'banqueta' ? 0.13 : -0.06, fx: Math.sin(ang), fz: Math.cos(ang), mesa };
+  s.rx = x + s.fx * 0.25; s.rz = z + s.fz * 0.25;                   // donde se para para sentarse (y donde queda la raíz sentada)
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ang; gP.add(g);
+  if (tipo === 'silla') {
+    const H = 0.21 + s.off;
+    for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) caja(g, 0.045, H - 0.03, 0.045, sx * 0.16, (H - 0.03) / 2, sz * 0.15, MP.madera);
+    caja(g, 0.38, 0.035, 0.36, 0, H - 0.045, 0, MP.madera);
+    caja(g, 0.33, 0.03, 0.31, 0, H - 0.015, 0.005, MP.crema);
+    caja(g, 0.3, 0.03, 0.03, 0, 0.05, 0.15, MP.maderaOsc, false);                       // travesaño (apoyapié)
+    for (const sx of [-1, 1]) caja(g, 0.045, 0.5, 0.045, sx * 0.16, H + 0.22, -0.17, MP.madera);
+    caja(g, 0.34, 0.22, 0.035, 0, H + 0.3, -0.18, MP.maderaClara);
+    caja(g, 0.4, 0.05, 0.055, 0, H + 0.47, -0.18, MP.madera);
+    const l = lunaGrande(0.07, 0.012); l.position.set(0.0, H + 0.31, -0.2); l.rotation.y = Math.PI; g.add(l);
+    choqueCirculo(x, z, 0.2);
+  } else {
+    const H = 0.21 + s.off;
+    g.add(malla(new THREE.CylinderGeometry(0.17, 0.16, 0.04, 16), MP.madera, 0, H - 0.05, 0));
+    g.add(malla(new THREE.CylinderGeometry(0.15, 0.16, 0.035, 16), MP.violeta, 0, H - 0.015, 0));
+    for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, l = malla(new THREE.CylinderGeometry(0.018, 0.022, H - 0.05, 6), MP.madera, Math.cos(a) * 0.11, (H - 0.05) / 2, Math.sin(a) * 0.11); l.rotation.set(Math.sin(a) * -0.12, 0, Math.cos(a) * 0.12); g.add(l); }
+    g.add(malla(new THREE.TorusGeometry(0.13, 0.012, 6, 20).rotateX(Math.PI / 2), MP.oro, 0, 0.2, 0));
+    g.traverse(o => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; } });
+    choqueCirculo(x, z, 0.2);
+  }
+  g.userData.interactivo = { tipo: 'silla', id }; PZ.interactivos.push(g);
+  SILLAS_3D.push(s); return s;
+}
+function crearMesa(id, x, z, eje, rotCarta = 0) {
+  const m = { id, x, z }; MESAS_3D.push(m);
+  const g = new THREE.Group(); g.position.set(x, 0, z); gP.add(g);
+  g.add(malla(new THREE.CylinderGeometry(0.55, 0.55, 0.05, 28), MP.maderaMesa, 0, 0.355, 0));
+  g.add(malla(new THREE.CylinderGeometry(0.06, 0.08, 0.3, 10), MP.madera, 0, 0.18, 0));
+  for (const r of [0, Math.PI / 2]) g.add(malla(new THREE.BoxGeometry(0.62, 0.04, 0.08).rotateY(r), MP.madera, 0, 0.02, 0));
+  const camino = new THREE.Group(); camino.rotation.y = eje === 'x' ? 0 : Math.PI / 2; g.add(camino);   // camino de mesa violeta con luna (cruzado a las sillas)
+  camino.add(malla(new THREE.BoxGeometry(0.26, 0.006, 1.1), MP.violeta, 0, 0.383, 0));
+  for (const sz of [-1, 1]) {
+    camino.add(malla(new THREE.BoxGeometry(0.26, 0.12, 0.006), MP.violeta, 0, 0.325, sz * 0.553));
+    camino.add(malla(new THREE.BoxGeometry(0.26, 0.015, 0.008), MP.oro, 0, 0.265, sz * 0.553));
+  }
+  const l = lunaGrande(0.05, 0.004); l.rotation.x = -Math.PI / 2; l.position.set(0, 0.387, 0.3); camino.add(l);
+  // farolito, florero y la carta del menú
+  const farol = new THREE.Group(); farol.position.set(0, 0.38, -0.12); camino.add(farol);
+  farol.add(malla(new THREE.BoxGeometry(0.09, 0.02, 0.09), MP.hierro, 0, 0.01, 0));
+  farol.add(malla(new THREE.BoxGeometry(0.075, 0.1, 0.075), MP.vidrioFarol, 0, 0.07, 0));
+  farol.add(malla(new THREE.ConeGeometry(0.065, 0.05, 4).rotateY(Math.PI / 4), MP.hierro, 0, 0.145, 0));
+  const florero = new THREE.Group(); florero.position.set(0, 0.38, 0.1); camino.add(florero);
+  florero.add(malla(new THREE.CylinderGeometry(0.03, 0.04, 0.09, 12), MP.maceta, 0, 0.045, 0));
+  for (let i = 0; i < 6; i++) florero.add(malla(new THREE.SphereGeometry(0.026, 8, 6), i % 2 ? MP.flor : MP.florOsc, Math.cos(i) * 0.03, 0.12 + (i % 3) * 0.02, Math.sin(i) * 0.03));
+  const carta = new THREE.Group(); carta.position.set(0.13, 0.38, -0.02); carta.rotation.y = rotCarta; g.add(carta);
+  const matCarta = new THREE.MeshStandardMaterial({ map: texCarta, roughness: 0.9 });
+  for (const sx of [-1, 1]) { const h = malla(new THREE.BoxGeometry(0.075, 0.095, 0.003), matCarta, 0, 0.045, sx * 0.016); h.rotation.x = sx * 0.33; carta.add(h); }
+  carta.userData.interactivo = { tipo: 'carta', id }; PZ.interactivos.push(carta);
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+  choqueCirculo(x, z, 0.6);
+  // sus dos sillas, enfrentadas, a 1,02 m del centro. La taza que se deja va 0,66 m delante del asiento.
+  const pos = eje === 'x' ? [[-1, 0, Math.PI / 2], [1, 0, -Math.PI / 2]] : [[0, -1, 0], [0, 1, Math.PI]];
+  pos.forEach(([dx, dz, ang], i) => {
+    const sx = x + dx * 1.02, sz = z + dz * 1.02;
+    agregarSilla(`p3-${id}-${i ? 'b' : 'a'}`, sx, sz, ang, 'silla', { x: sx + Math.sin(ang) * 0.64, y: 0.38, z: sz + Math.cos(ang) * 0.64 });
+  });
+  return m;
+}
+crearMesa('m1', -1.5, -0.6, 'x', 0.5); crearMesa('m2', 3.6, 0.6, 'x', -0.6); crearMesa('m3', -0.9, 2.9, 'x', 0.3); crearMesa('m4', -4.3, 2.4, 'z', 1.2);
+[1.7, 2.7, 4.6].forEach((x, i) => agregarSilla(`p3-b${i + 1}`, x, -2.25, Math.PI, 'banqueta', { x, y: 0.66, z: -2.25 - 0.74 }));
+crearFarolColgante(-1.5, 2.35, -0.6, true); crearFarolColgante(3.6, 2.35, 0.6, true); crearFarolColgante(-0.9, 2.35, 2.9, true);
+crearFarolColgante(-4.3, 2.35, 2.4, false); crearFarolColgante(1.9, 2.25, -3.1, true); crearFarolColgante(4.3, 2.25, -3.1, false);
+
+// ---------- alfombras ----------
+function alfombra(geo, tex, x, z, ang = 0) {
+  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2 }));
+  m.rotation.set(-Math.PI / 2, 0, ang); m.position.set(x, 0.006, z); m.receiveShadow = true; gP.add(m);
+}
+alfombra(new THREE.CircleGeometry(1.5, 40), texAlfombraRedonda, -0.9, 2.9);
+alfombra(new THREE.CircleGeometry(1.35, 40), texAlfombraRedonda, -4.3, 2.4, 0.8);
+alfombra(new THREE.PlaneGeometry(4.4, 1.2), texAlfombra, 3.1, -1.95);
+alfombra(new THREE.PlaneGeometry(1.4, 0.8), texAlfombra, 3.0, 4.35);
+alfombra(new THREE.PlaneGeometry(2.0, 1.1), texAlfombra, -4.55, -1.0, Math.PI / 2);
+
+// ---------- estandartes, plantas, biblioteca, guirnaldas y estrellas colgantes ----------
+function crearEstandarte(x, z, ang, y = 2.25) {
+  const g = new THREE.Group();
+  const s = new THREE.Shape(); s.moveTo(-0.28, 0); s.lineTo(0.28, 0); s.lineTo(0.28, -0.85); s.lineTo(0, -1.02); s.lineTo(-0.28, -0.85); s.closePath();
+  const tela = forma3d(s, 0.015, MP.violeta); g.add(tela);
+  g.add(malla(new THREE.CylinderGeometry(0.015, 0.015, 0.72, 8).rotateZ(Math.PI / 2), MP.oro, 0, 0.02, 0.01));
+  const l = lunaGrande(0.13, 0.01); l.position.set(0.02, -0.42, 0.016); g.add(l);
+  for (const sy of [-0.14, -0.72]) g.add(malla(new THREE.BoxGeometry(0.5, 0.02, 0.005), MP.oro, 0, sy, 0.018));
+  enPared(g, x, y, z, ang);
+}
+crearEstandarte(-5.96, -2.75, Math.PI / 2); crearEstandarte(-5.96, 0.75, Math.PI / 2);
+crearEstandarte(5.96, 0.6, -Math.PI / 2); crearEstandarte(5.96, 3.7, -Math.PI / 2);
+crearEstandarte(1.1, 4.96, Math.PI); crearEstandarte(-5.0, -4.96, 0, 2.0);
+function crearMaceta(x, z, s = 1) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.scale.setScalar(s); gP.add(g);
+  g.add(malla(new THREE.CylinderGeometry(0.2, 0.15, 0.32, 14), MP.maceta, 0, 0.16, 0));
+  g.add(malla(new THREE.TorusGeometry(0.2, 0.02, 6, 16).rotateX(Math.PI / 2), MP.oro, 0, 0.31, 0));
+  g.add(malla(new THREE.SphereGeometry(0.26, 12, 10).scale(1, 0.8, 1), MP.hoja, 0, 0.5, 0));
+  for (let i = 0; i < 14; i++) { const a = i * 2.4, r = 0.16 + (i % 3) * 0.05; g.add(malla(new THREE.SphereGeometry(0.06, 8, 6), i % 3 ? MP.flor : MP.florOsc, Math.cos(a) * r, 0.55 + (i % 4) * 0.06, Math.sin(a) * r)); }
+  g.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+  choqueCirculo(x, z, 0.28 * s);
+}
+crearMaceta(5.45, 4.45); crearMaceta(-5.45, 4.45); crearMaceta(-5.4, -4.45); crearMaceta(2.0, 4.6, 0.8); crearMaceta(4.0, 4.6, 0.8); crearMaceta(0.1, -4.5, 0.9);
+{
+  const g = new THREE.Group(); g.position.set(5.78, 0, 2.6); gP.add(g);           // biblioteca
+  caja(g, 0.4, 1.9, 1.2, 0, 0.95, 0, MP.madera);
+  for (const y of [0.45, 0.95, 1.45]) {
+    caja(g, 0.36, 0.03, 1.12, -0.03, y, 0, MP.maderaClara, false);
+    for (let i = 0; i < 9; i++) {
+      const alto = 0.26 + hash2(i, y) * 0.12, c = ['#7b5cc4', '#a8743f', '#4f7a4a', '#b8475f', '#3e5a9a', '#d9a64e'][(i + Math.round(y * 10)) % 6];
+      caja(g, 0.24, alto, 0.09, -0.06, y + 0.015 + alto / 2, -0.48 + i * 0.12, mat(c), false);
+    }
+  }
+  choqueCaja(5.78, 2.6, 0.22, 0.62); PZ.obstaculosCamara.push(g);
+}
+for (const [a, b, alto] of [[[-5.9, -4.85], [-0.3, -4.85], 0.5], [[0.6, 4.85], [-5.9, 4.85], 0.5], [[-5.85, -4.6], [-5.85, 4.6], 0.6], [[5.85, -1.0], [5.85, 4.6], 0.55]]) {
+  const curva = [];                                                               // guirnaldas de tela lila
+  const n = Math.max(2, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 1.8));
+  for (let i = 0; i <= n * 4; i++) { const t = i / (n * 4); curva.push(new THREE.Vector3(lerp(a[0], b[0], t), PZ.alto - 0.25 - Math.abs(Math.sin(t * n * Math.PI)) * alto, lerp(a[1], b[1], t))); }
+  const tubo = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(curva), n * 24, 0.05, 6), MP.lila);
+  tubo.scale.set(1, 1, 1); gP.add(tubo);
+}
+for (let i = 0; i < 9; i++) {                                                     // estrellas doradas colgando
+  const x = -5 + hash2(i, 9) * 10, z = -3.8 + hash2(9, i) * 7.6, largo = 0.35 + hash2(i, i) * 0.5;
+  const g = new THREE.Group(); g.position.set(x, PZ.alto - 0.12, z); gP.add(g);
+  g.add(malla(new THREE.CylinderGeometry(0.004, 0.004, largo, 4), MP.hierro, 0, -largo / 2, 0));
+  const e = estrella3d(0.07 + hash2(i, 3) * 0.04); e.position.y = -largo - 0.06; g.add(e);
+  PZ.colgantes.push({ g, fase: i * 1.3 });
+}
+// la puerta de adentro (por acá se sale)
+{
+  const g = new THREE.Group(); g.position.set(3.0, 0, 4.995); g.rotation.y = Math.PI; gP.add(g);
+  const hoja = forma3d(formaArco(1.1, 1.75), 0.06, MP.maderaClara); hoja.position.z = -0.02; g.add(hoja);
+  for (let i = -1; i <= 1; i++) g.add(malla(new THREE.BoxGeometry(0.02, 1.9, 0.01), MP.madera, i * 0.3, 0.95, 0.045));
+  const marco = formaArco(1.36, 1.75); marco.holes.push(formaArco(1.1, 1.75));
+  g.add(forma3d(marco, 0.1, MP.madera));
+  for (const y of [0.4, 1.6]) g.add(malla(new THREE.BoxGeometry(0.5, 0.05, 0.02), MP.hierro, -0.3, y, 0.05));
+  g.add(malla(new THREE.TorusGeometry(0.05, 0.012, 6, 14), MP.hierro, 0.38, 1.0, 0.06));
+  const l = lunaGrande(0.13, 0.02); l.position.set(0, 2.55, 0.02); g.add(l);
+  for (const sx of [-1, 1]) {
+    const ap = new THREE.Group(); ap.position.set(sx * 0.95, 1.95, 0.1); g.add(ap);
+    ap.add(malla(new THREE.BoxGeometry(0.04, 0.2, 0.08), MP.hierro, 0, 0, -0.04));
+    ap.add(malla(new THREE.BoxGeometry(0.12, 0.16, 0.12), MP.vidrioFarol, 0, 0.02, 0.04));
+    ap.add(malla(new THREE.ConeGeometry(0.1, 0.07, 4).rotateY(Math.PI / 4), MP.hierro, 0, 0.13, 0.04));
+  }
+}
+
+// ---------- luces del salón ----------
+const hemiPosada = new THREE.HemisphereLight('#ffd9b0', '#3a2440', 0.95); escenaPosada.add(hemiPosada);
+const luzSalon = new THREE.DirectionalLight('#ffd2a0', 1.3);
+luzSalon.position.set(-2.5, 9, 4); luzSalon.target.position.set(0, 0, 0);
+luzSalon.castShadow = true; luzSalon.shadow.mapSize.set(1024, 1024); luzSalon.shadow.bias = -0.0005; luzSalon.shadow.normalBias = 0.02;
+Object.assign(luzSalon.shadow.camera, { left: -7.5, right: 7.5, top: 7.5, bottom: -7.5, near: 1, far: 20 });
+escenaPosada.add(luzSalon, luzSalon.target);
+
+// ---------- tazas y vasos 3D (uno por bebida) ----------
+const MT = {
+  vidrio: new THREE.MeshStandardMaterial({ color: '#e6f4ff', transparent: true, opacity: 0.2, roughness: 0.08, depthWrite: false, side: THREE.DoubleSide }),
+  porcelana: mat('#f8f1e6', { roughness: 0.3 }), violeta: mat('#7b5cc4', { roughness: 0.4 }), barro: mat('#9a5634', { roughness: 0.55 }),
+  oro: MP.oro, crema: mat('#efd7ae', { roughness: 0.8 }), espuma: mat('#fff8ea', { roughness: 0.9 }),
+  cerveza: mat('#d98414', { roughness: 0.2, emissive: '#5a2a00', emissiveIntensity: 0.35 }),
+  jugo: mat('#ff9a1f', { roughness: 0.3, emissive: '#7a3a00', emissiveIntensity: 0.25 }),
+  chocolate: mat('#6b3b22', { roughness: 0.45 }), te: mat('#b8682c', { roughness: 0.15 }), cafe: mat('#3a2216', { roughness: 0.3 }),
+  luz: new THREE.MeshStandardMaterial({ color: '#c7adff', emissive: '#8a63ff', emissiveIntensity: 1.6, roughness: 0.2 }),
+  naranja: mat('#ff8c1a', { roughness: 0.6 }), pajita: mat('#e86aa0'), lila: mat('#b9a0ea', { roughness: 0.5 }),
+};
+function crearTaza(tipo) {
+  const g = new THREE.Group(), cuerpo = new THREE.Group(); g.add(cuerpo);
+  const torno = (pts, m) => new THREE.Mesh(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 24), m);
+  const asa = (r, m, x, y) => { const a = malla(new THREE.TorusGeometry(r, r * 0.27, 8, 16, Math.PI), m, x, y, 0); a.rotation.z = -Math.PI / 2; return a; };
+  let alto = 0.1, liq = null, liqAlto = 0, tope = null;
+  const liquido = (rArr, rAb, h, m, y0) => { const me = malla(new THREE.CylinderGeometry(rArr, rAb, h, 20).translate(0, h / 2, 0), m, 0, y0, 0); liqAlto = h; return me; };
+  if (tipo === 'cerveza') {
+    alto = 0.12;
+    cuerpo.add(torno([[0, 0], [0.043, 0], [0.045, 0.006], [0.047, 0.12], [0.044, 0.12], [0.042, 0.01], [0, 0.01]], MT.vidrio));
+    liq = liquido(0.042, 0.04, 0.088, MT.cerveza, 0.01);
+    tope = new THREE.Group(); tope.add(malla(new THREE.CylinderGeometry(0.044, 0.043, 0.02, 20), MT.espuma, 0, 0.008, 0));
+    for (let i = 0; i < 5; i++) tope.add(malla(new THREE.SphereGeometry(0.016, 8, 6), MT.espuma, Math.cos(i * 1.3) * 0.026, 0.02, Math.sin(i * 1.3) * 0.026));
+    cuerpo.add(asa(0.032, MT.vidrio, 0.047, 0.062));
+  } else if (tipo === 'jugo') {
+    alto = 0.13;
+    cuerpo.add(torno([[0, 0], [0.031, 0], [0.032, 0.006], [0.037, 0.13], [0.034, 0.13], [0.029, 0.01], [0, 0.01]], MT.vidrio));
+    liq = liquido(0.033, 0.029, 0.105, MT.jugo, 0.01);
+    tope = new THREE.Group();
+    const p = malla(new THREE.CylinderGeometry(0.004, 0.004, 0.16, 6), MT.pajita, 0.012, 0.02, 0); p.rotation.z = -0.25; tope.add(p);
+    const rodaja = malla(new THREE.CylinderGeometry(0.026, 0.026, 0.006, 14, 1, false, 0, Math.PI), MT.naranja, 0.03, 0.12, 0); rodaja.rotation.x = Math.PI / 2; cuerpo.add(rodaja);
+  } else if (tipo === 'chocolatada') {
+    alto = 0.095;
+    cuerpo.add(torno([[0, 0], [0.04, 0], [0.045, 0.006], [0.046, 0.095], [0.041, 0.095], [0.039, 0.01], [0, 0.01]], MT.violeta));
+    const l = malla(lunaPlana(0.017), MT.oro, 0, 0.05, 0.046); cuerpo.add(l);
+    liq = liquido(0.04, 0.039, 0.075, MT.chocolate, 0.01);
+    tope = new THREE.Group(); for (let i = 0; i < 4; i++) tope.add(malla(new THREE.BoxGeometry(0.014, 0.014, 0.014), MT.espuma, Math.cos(i * 1.6) * 0.018, 0.004, Math.sin(i * 1.6) * 0.018));
+    cuerpo.add(asa(0.028, MT.violeta, 0.046, 0.05));
+  } else if (tipo === 'te') {
+    alto = 0.06;
+    cuerpo.add(torno([[0, 0], [0.027, 0], [0.029, 0.004], [0.05, 0.058], [0.047, 0.059], [0.026, 0.009], [0, 0.009]], MT.porcelana));
+    cuerpo.add(malla(new THREE.TorusGeometry(0.0485, 0.003, 6, 28).rotateX(Math.PI / 2), MT.oro, 0, 0.058, 0));
+    cuerpo.add(malla(new THREE.TorusGeometry(0.039, 0.004, 6, 28).rotateX(Math.PI / 2), MT.lila, 0, 0.036, 0));
+    liq = liquido(0.045, 0.027, 0.042, MT.te, 0.009);
+    cuerpo.add(asa(0.018, MT.porcelana, 0.045, 0.035));
+  } else if (tipo === 'cafe') {
+    alto = 0.09;
+    cuerpo.add(torno([[0, 0], [0.037, 0], [0.041, 0.006], [0.042, 0.09], [0.038, 0.09], [0.036, 0.01], [0, 0.01]], MT.barro));
+    cuerpo.add(malla(new THREE.CylinderGeometry(0.0425, 0.0425, 0.014, 20, 1, true), MT.crema, 0, 0.06, 0));
+    liq = liquido(0.037, 0.036, 0.07, MT.cafe, 0.01);
+    tope = new THREE.Group(); tope.add(malla(new THREE.CylinderGeometry(0.03, 0.03, 0.004, 16), MT.crema, 0, 0.001, 0));
+    cuerpo.add(asa(0.026, MT.barro, 0.042, 0.048));
+  } else {                                                                     // luz de luna: copa con un líquido que brilla
+    alto = 0.11;
+    cuerpo.add(torno([[0, 0], [0.032, 0], [0.032, 0.006], [0.007, 0.012], [0.006, 0.05], [0.02, 0.056], [0.038, 0.075], [0.043, 0.11], [0.04, 0.11], [0.035, 0.077], [0.018, 0.06], [0, 0.06]], MT.vidrio));
+    liq = liquido(0.039, 0.02, 0.038, MT.luz, 0.06);
+    const brillo = new THREE.Sprite(new THREE.SpriteMaterial({ map: texSuave, color: '#c9b6ff', transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, depthWrite: false }));
+    brillo.scale.setScalar(0.16); brillo.position.y = 0.085; brillo.userData.propio = true; cuerpo.add(brillo);
+    g.userData.chispas = [];
+    for (let i = 0; i < 5; i++) { const c = malla(new THREE.SphereGeometry(0.004, 6, 4), MT.luz, 0, 0.11, 0); cuerpo.add(c); g.userData.chispas.push(c); }
+  }
+  cuerpo.add(liq);
+  if (tope) { cuerpo.add(tope); }
+  cuerpo.position.y = -alto / 2;                                               // el centro del grupo es el medio de la taza
+  if (['te', 'cafe', 'chocolatada'].includes(tipo)) {                          // vapor
+    g.userData.vapor = [];
+    for (let i = 0; i < 3; i++) {
+      const v = new THREE.Sprite(new THREE.SpriteMaterial({ map: texSuave, color: '#ffffff', transparent: true, opacity: 0, depthWrite: false }));
+      v.userData.propio = true; v.scale.setScalar(0.05); g.add(v); g.userData.vapor.push({ s: v, t: i / 3 });
+    }
+  }
+  g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; } });
+  g.userData.alto = alto;
+  g.userData.nivel = (n) => {
+    liq.scale.y = Math.max(0.001, n); liq.visible = n > 0.01;
+    if (tope) { tope.position.y = liq.position.y + liqAlto * n; tope.visible = n > 0.01; }
+  };
+  g.userData.nivel(1);
+  return g;
+}
+function limpiarObjeto(o) {
+  o.traverse(c => { if (c.geometry) c.geometry.dispose(); if (c.material && c.userData.propio) c.material.dispose(); });
+}
+// íconos del menú: foto de cada taza 3D (con un renderizador chiquito que después se descarta)
+const ICONOS_BEBIDAS = {};
+function prepararIconos() {
+  try {
+    const r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    r.setPixelRatio(1); r.setSize(112, 112, false); r.toneMapping = renderer.toneMapping; r.toneMappingExposure = 1.15;
+    const esc = new THREE.Scene(); esc.add(new THREE.HemisphereLight('#fff4e0', '#5a3f70', 2.4));
+    const dl = new THREE.DirectionalLight('#ffffff', 2.6); dl.position.set(1.5, 2.5, 2); esc.add(dl);
+    const cam = new THREE.PerspectiveCamera(28, 1, 0.01, 5), caja3 = new THREE.Box3(), c = new THREE.Vector3(), tam = new THREE.Vector3();
+    for (const tipo of Object.keys(BEBIDAS_3D)) {
+      const t = crearTaza(tipo); t.rotation.y = -0.6; esc.add(t); t.updateMatrixWorld(true);
+      caja3.makeEmpty(); t.traverse(o => { if (o.isMesh) caja3.expandByObject(o, true); });
+      caja3.getCenter(c); const rad = caja3.getSize(tam).length() / 2, d = rad / Math.sin(THREE.MathUtils.degToRad(14)) * 1.02;
+      cam.position.set(c.x, c.y + d * 0.38, c.z + d * 0.92); cam.lookAt(c);
+      r.render(esc, cam); ICONOS_BEBIDAS[tipo] = r.domElement.toDataURL('image/png');
+      esc.remove(t); limpiarObjeto(t);
+    }
+    r.dispose(); r.forceContextLoss();
+  } catch (e) { console.warn('No se pudieron dibujar los íconos de las bebidas', e); }
+}
+
+// ---------- estado de la posada: silla, bebida, sorbo, menú ----------
+const asiento = { fase: null, silla: null, t: 0, dur: 0, desde: null, destino: null, offY: 0, vel: 0, angDesde: 0, esperando: false, pidiendo: false, avisoMover: 0 };
+let bebida = null, sorbo = null, menuAbierto = false, menuOrigen = null;
+const ocupadaPorOtra = (s) => { const o = red.asientos?.[s.id]; return !!o && o !== red.yo; };
+function sillaCercana() {
+  let mejor = null, dm = 1.15;
+  for (const s of SILLAS_3D) { const d = Math.hypot(jugador.x - s.x, jugador.z - s.z); if (d < dm && !ocupadaPorOtra(s)) { dm = d; mejor = s; } }
+  return mejor;
+}
+function quienAtiende() {
+  const c = npc('celia'), m = npc('mesera');
+  if (asiento.fase === 'sentada') return asiento.silla.tipo === 'banqueta' ? 'celia' : 'carta';
+  if (c && Math.hypot(jugador.x - c.x, jugador.z - c.z) < 2.6) return 'celia';
+  if (m && Math.hypot(jugador.x - m.x, jugador.z - m.z) < 1.8) return 'mesera';
+  for (const t of MESAS_3D) if (Math.hypot(jugador.x - t.x, jugador.z - t.z) < 1.6) return 'carta';
+  return null;
+}
+// lugar libre al lado de la silla para pararse (no adentro de una mesa, una pared ni otra persona)
+function lugarLibreJunto(s) {
+  const angulos = s.tipo === 'banqueta' ? [Math.PI, 2.4, -2.4, 1.57, -1.57] : [1.57, -1.57, 2.4, -2.4, Math.PI];
+  for (const dist of [0.62, 0.85, 1.1]) for (const a of angulos) {
+    const ang = s.ang + a, p = { x: s.x + Math.sin(ang) * dist, z: s.z + Math.cos(ang) * dist };
+    if (!pisarPosada(0, 0, p.x, p.z)) continue;
+    const q = { x: p.x, z: p.z }; empujarFuera(q, RADIO_JUGADOR + 0.02, null, PZ.colisiones);
+    if (Math.hypot(q.x - p.x, q.z - p.z) > 1e-3) continue;
+    return p;
+  }
+  return null;
+}
+function cambiarFase(f) { asiento.fase = f; asiento.t = 0; document.body.classList.toggle('sentada', !!f); }
+function pedirSilla(s) {
+  if (asiento.fase || asiento.esperando) return;
+  if (!personaje.posar) { aviso('Esperá a que termine de cargar el personaje', 2.5); return; }
+  if (ocupadaPorOtra(s)) { aviso('Esa silla ya está ocupada', 2.5); return; }
+  if (red.sala) {                                   // en una sala: el servidor decide (nunca dos personas en la misma silla)
+    if (!red.socket || !red.socket.connected) { aviso('Sin conexión con la sala: esperá a que se reconecte para sentarte', 3); return; }
+    asiento.esperando = true;
+    red.socket.timeout(5000).emit('sentarse', { silla: s.id }, (err, r) => {
+      asiento.esperando = false;
+      const sigueCerca = dentro && !asiento.fase && Math.hypot(jugador.x - s.x, jugador.z - s.z) < 1.8;
+      if (err) { aviso('El servidor no respondió. Probá de nuevo.', 3); return; }
+      if (!r || !r.ok) { aviso(r ? r.error : 'No se pudo reservar la silla.', 3); return; }
+      red.asientos[s.id] = red.yo;
+      if (!sigueCerca) { red.socket.emit('levantarse'); delete red.asientos[s.id]; return; }
+      empezarASentarse(s);
+    });
+  } else empezarASentarse(s);
+}
+function empezarASentarse(s) {
+  asiento.silla = s; asiento.desde = { x: jugador.x, z: jugador.z }; asiento.angDesde = jugador.angulo;
+  const d = Math.hypot(s.rx - jugador.x, s.rz - jugador.z);
+  asiento.dur = clamp(d / 2.0, 0.25, 0.7); asiento.vel = d / asiento.dur; asiento.offY = 0;
+  cambiarFase('acercando'); teclas.clear(); soltarTodo();
+}
+function levantarse(forzado = null) {
+  if (!['sentada', 'sentandose'].includes(asiento.fase)) return;
+  const s = asiento.silla;
+  let lugar = lugarLibreJunto(s);
+  if (!lugar) {
+    if (!forzado) { aviso('No hay un lugar libre al lado de la silla. Esperá un momento.', 3); return; }
+    lugar = { x: s.x + Math.sin(s.ang + Math.PI) * 0.7, z: s.z + Math.cos(s.ang + Math.PI) * 0.7 };
+  }
+  sorbo = null;
+  asiento.destino = lugar; cambiarFase('levantandose'); personaje.posar('pararse');
+  if (forzado) aviso(forzado, 4);
+  if (red.socket && red.sala) { red.socket.emit('levantarse'); if (red.asientos[s.id] === red.yo) delete red.asientos[s.id]; }
+}
+// si se cortó la conexión estando sentada, al volver se pide la silla otra vez (si alguien la ocupó, se levanta)
+function revisarMiAsiento() {
+  if (!asiento.silla || !['acercando', 'sentandose', 'sentada'].includes(asiento.fase) || !red.socket || !red.sala) return;
+  const id = asiento.silla.id, o = red.asientos[id];
+  if (o === red.yo || asiento.pidiendo) return;
+  if (o) { levantarse('Otra persona ocupó tu silla mientras se cortaba la conexión.'); return; }
+  asiento.pidiendo = true;
+  red.socket.timeout(5000).emit('sentarse', { silla: id }, (err, r) => {
+    asiento.pidiendo = false;
+    if (!err && r && r.ok) { red.asientos[id] = red.yo; return; }
+    if (!err) levantarse(r && r.error ? r.error : 'No se pudo recuperar la silla.');
+  });
+}
+// ¿la posada toma el control de la personaje? (transición de puerta o sentada / levantándose)
+function controlarPosada(dt, entrada) {
+  if (transicion) {
+    avanzarTransicion(dt);
+    jugador.velocidad = lerp(jugador.velocidad, 0, Math.min(1, dt * 8));
+    personaje.raiz.position.set(jugador.x, jugador.y, jugador.z); personaje.raiz.rotation.y = jugador.angulo;
+    return true;
+  }
+  const f = asiento.fase; if (!f) return false;
+  const s = asiento.silla; asiento.t += dt;
+  if (f === 'acercando') {
+    const k = Math.min(1, asiento.t / asiento.dur), e = suave(k);
+    jugador.x = lerp(asiento.desde.x, s.rx, e); jugador.z = lerp(asiento.desde.z, s.rz, e);
+    jugador.angulo = asiento.angDesde + difAng(s.ang, asiento.angDesde) * suave(Math.min(1, k * 1.3));
+    jugador.velocidad = k < 0.85 ? Math.min(2.2, asiento.vel) : 0;
+    if (k >= 1) { jugador.angulo = s.ang; jugador.velocidad = 0; cambiarFase('sentandose'); personaje.posar('sentarse'); }
+  } else if (f === 'sentandose') {
+    asiento.offY = s.off * suave(Math.min(1, asiento.t / 0.8));
+    if (asiento.t >= 0.8) { cambiarFase('sentada'); personaje.posar('sentada', { bucle: true }); enviarEstado3d(); }
+  } else if (f === 'sentada') {
+    if ((entrada.x || entrada.z) && reloj > asiento.avisoMover) { aviso('Para caminar, primero tocá «Levantarse» (o Espacio)', 2.5); asiento.avisoMover = reloj + 4; }
+  } else if (f === 'levantandose') {
+    asiento.offY = s.off * (1 - suave(Math.min(1, asiento.t / 0.8)));
+    if (asiento.t >= 0.8) { cambiarFase('apartandose'); personaje.soltarPose(); asiento.desde = { x: jugador.x, z: jugador.z }; asiento.offY = 0; }
+  } else if (f === 'apartandose') {
+    const k = Math.min(1, asiento.t / 0.4), dx = asiento.destino.x - asiento.desde.x, dz = asiento.destino.z - asiento.desde.z;
+    jugador.x = asiento.desde.x + dx * suave(k); jugador.z = asiento.desde.z + dz * suave(k);
+    jugador.angulo += difAng(Math.atan2(dx, dz), jugador.angulo) * Math.min(1, dt * 9);
+    jugador.velocidad = k < 0.9 ? Math.hypot(dx, dz) / 0.4 : 0;
+    if (k >= 1) { asiento.silla = null; asiento.offY = 0; cambiarFase(null); enviarEstado3d(); }
+  }
+  if (f !== 'acercando' && f !== 'apartandose') jugador.velocidad = 0;
+  jugador.y = 0;
+  personaje.raiz.position.set(jugador.x, jugador.y + asiento.offY, jugador.z); personaje.raiz.rotation.y = jugador.angulo;
+  return true;
+}
+
+// ---------- bebidas: pedir, tomar, dejar en la mesa ----------
+function quitarBebida() { if (!bebida) return; escenaPosada.remove(bebida.obj); limpiarObjeto(bebida.obj); bebida = null; sorbo = null; }
+function pedir(tipo) {
+  const b = BEBIDAS_3D[tipo]; if (!b || !dentro) return;
+  const reemplazo = bebida ? BEBIDAS_3D[bebida.tipo].nombre : null;
+  quitarBebida();                                    // una sola bebida a la vez: la nueva reemplaza a la anterior
+  bebida = { tipo, nivel: 1, donde: 'mano', silla: null, pos: null, obj: crearTaza(tipo) };
+  escenaPosada.add(bebida.obj);
+  const quien = menuOrigen === 'celia' ? npc('celia') : npc('mesera');
+  if (quien) { if (!quien.m.ocupado()) quien.m.hacer('charla1'); decir(quien, `¡Acá tenés: ${b.nombre}!`, 3.5); }
+  tintineo(); cerrarMenu(); enviarEstado3d();
+  const sentada = asiento.fase === 'sentada';
+  aviso(`${reemplazo ? `Se llevaron tu ${reemplazo.toLowerCase()}. ` : ''}${b.nombre} ${b.masc ? 'servido' : 'servida'} ✦ ${sentada ? 'Tocá «Tomar un sorbo»' : `Sentate para ${b.masc ? 'tomarlo' : 'tomarla'}`}`, 4);
+}
+function tomarSorbo() {
+  if (asiento.fase !== 'sentada' || !bebida || bebida.donde !== 'mano' || sorbo) return;
+  if (bebida.nivel <= 0.01) { aviso(`Ya no queda ${BEBIDAS_3D[bebida.tipo].nombre.toLowerCase()}. Podés pedir otra en el menú.`, 3); return; }
+  sorbo = { t: 0, tomo: false };
+  if (red.socket && red.sala) red.socket.emit('accion', { tipo: 'tomar' });
+}
+function dejarEnMesa() {
+  if (asiento.fase !== 'sentada' || !bebida || bebida.donde !== 'mano' || sorbo) return;
+  bebida.donde = 'mesa'; bebida.silla = asiento.silla.id; bebida.pos = asiento.silla.mesa; tintineo(0.5);
+}
+function agarrarTaza() {
+  if (!bebida || bebida.donde !== 'mesa' || sorbo) return;
+  const sentadaAhi = asiento.fase === 'sentada' && asiento.silla.id === bebida.silla;
+  const cerca = !asiento.fase && Math.hypot(jugador.x - bebida.pos.x, jugador.z - bebida.pos.z) < 1.2;
+  if (!sentadaAhi && !cerca) return;
+  bebida.donde = 'mano'; bebida.silla = null;
+}
+// brazo derecho hacia la boca (no hay animación de tomar en el paquete): se dobla con un IK sencillo de dos huesos
+const _mano = new THREE.Vector3(), _boca = new THREE.Vector3(), _obj = new THREE.Vector3(), _e = new THREE.Vector3(), _b = new THREE.Vector3();
+const _v1 = new THREE.Vector3(), _v2 = new THREE.Vector3(), _q = new THREE.Quaternion(), _qp = new THREE.Quaternion(), _qi = new THREE.Quaternion(), _qt = new THREE.Quaternion();
+let huesosCache = null;
+function huesosJugador() {
+  if (!personaje.objeto) return null;
+  if (huesosCache && huesosCache.de === personaje) return huesosCache;
+  const o = personaje.objeto, H = { de: personaje, brazo: o.getObjectByName('upperarmr'), antebrazo: o.getObjectByName('lowerarmr'), mano: o.getObjectByName('handslotr'), cabeza: o.getObjectByName('head') };
+  huesosCache = H.brazo && H.antebrazo && H.mano && H.cabeza ? H : null;
+  return huesosCache;
+}
+function alcanzar(cadena, efector, objetivo) {
+  for (let it = 0; it < 5; it++) for (const hueso of cadena) {
+    efector.getWorldPosition(_e); hueso.getWorldPosition(_b);
+    _v1.subVectors(_e, _b); _v2.subVectors(objetivo, _b);
+    if (_v1.lengthSq() < 1e-8 || _v2.lengthSq() < 1e-8) continue;
+    _q.setFromUnitVectors(_v1.normalize(), _v2.normalize());
+    hueso.parent.getWorldQuaternion(_qp); _qi.copy(_qp).invert();
+    hueso.quaternion.premultiply(_qi.multiply(_q).multiply(_qp));
+    hueso.updateMatrixWorld(true);
+  }
+}
+const AJUSTE_TOMAR = { boca: [0, 0.07, 0.2], mano: [0, -0.035, 0.05] };    // dónde queda la boca (desde el hueso de la cabeza) y la mano respecto de la boca
+function despuesDeAnimarPosada(dt) {
+  if (!dentro) return;
+  const H = huesosJugador();
+  let s = 0;
+  if (sorbo) {
+    sorbo.t += dt; const t = sorbo.t;
+    s = t < 0.7 ? suave(t / 0.7) : t < 1.6 ? 1 : t < 2.3 ? 1 - suave((t - 1.6) / 0.7) : 0;
+    if (!sorbo.tomo && t > 1.15 && bebida) {
+      sorbo.tomo = true; bebida.nivel = Math.max(0, bebida.nivel - 0.2); bebida.obj.userData.nivel(bebida.nivel);
+      if (bebida.nivel <= 0.01) aviso(`¡Te terminaste ${BEBIDAS_3D[bebida.tipo].nombre === 'Luz de Luna' ? 'la Luz de Luna' : 'tu ' + BEBIDAS_3D[bebida.tipo].nombre.toLowerCase()}! Podés pedir otra en el menú.`, 4);
+    }
+    if (t >= 2.4 || asiento.fase !== 'sentada' || !bebida || bebida.donde !== 'mano') { sorbo = null; s = 0; }
+  }
+  const fx = Math.sin(jugador.angulo), fz = Math.cos(jugador.angulo);
+  if (H && (s > 0.001 || (bebida && bebida.donde === 'mano'))) personaje.raiz.updateMatrixWorld(true);
+  if (H && s > 0.001) {
+    H.mano.getWorldPosition(_mano); H.cabeza.getWorldPosition(_boca);
+    const [, by, bz] = AJUSTE_TOMAR.boca, [, my, mz] = AJUSTE_TOMAR.mano;
+    _boca.x += fx * bz; _boca.z += fz * bz; _boca.y += by;
+    _obj.set(_boca.x + fx * mz, _boca.y + my, _boca.z + fz * mz);
+    _obj.lerpVectors(_mano, _obj, s);
+    alcanzar([H.antebrazo, H.brazo], H.mano, _obj);
+    H.cabeza.rotateX(-0.18 * s); H.cabeza.updateMatrixWorld(true);       // inclina un poquito la cabeza para tomar
+  }
+  if (bebida) ubicarTaza(H, s, dt, fx, fz);
+}
+function ubicarTaza(H, s, dt, fx, fz) {
+  const o = bebida.obj;
+  if (bebida.donde === 'mano' && H) {
+    H.mano.getWorldPosition(o.position);
+    const rx = -fz, rz = fx;                                       // lado derecho de la personaje (ella mira hacia +z → derecha = -x)
+    // al tomar, los brazos chibi no llegan a la boca: la taza sube un poco más entre los dedos y se acerca a la cara
+    o.position.x += rx * (-0.012 - s * 0.03) + fx * (0.02 - s * 0.02); o.position.z += rz * (-0.012 - s * 0.03) + fz * (0.02 - s * 0.02);
+    o.position.y += -0.005 + s * 0.06;
+    _qt.setFromAxisAngle(EJE_Y, jugador.angulo + Math.PI);          // el asa hacia afuera
+    _q.setFromAxisAngle(_v1.set(-fz, 0, fx), -(s * 1.05 + (sorbo && sorbo.t > 0.7 && sorbo.t < 1.6 ? 0.2 * Math.sin((sorbo.t - 0.7) / 0.9 * Math.PI) : 0)));
+    o.quaternion.copy(_q).multiply(_qt);
+  } else if (bebida.donde === 'mesa') {
+    o.position.set(bebida.pos.x, bebida.pos.y + o.userData.alto / 2, bebida.pos.z);
+    o.quaternion.identity();
+  }
+  for (const v of o.userData.vapor || []) {                         // vapor que sube y se desvanece
+    v.t = (v.t + dt * 0.45) % 1;
+    v.s.position.set(Math.sin(v.t * 6 + reloj) * 0.012, o.userData.alto / 2 + v.t * 0.12, 0);
+    v.s.scale.setScalar(0.03 + v.t * 0.06); v.s.material.opacity = Math.sin(v.t * Math.PI) * 0.35 * bebida.nivel;
+  }
+  for (const [i, c] of (o.userData.chispas || []).entries()) {
+    const a = reloj * 1.5 + i * 1.26; c.position.set(Math.cos(a) * 0.03, 0.105 + Math.sin(reloj * 2 + i) * 0.01 + (i % 2) * 0.012, Math.sin(a) * 0.03);
+    c.visible = bebida.nivel > 0.01;
+  }
+}
+
+// ---------- puertas: entrar y salir caminando (con histéresis: hay que alejarse antes de poder volver a usarla) ----------
+const puertaAfuera = (() => {
+  const a = POSADA_POS.ang, c = Math.cos(a), s = Math.sin(a), mundo = (lx, lz) => ({ x: POSADA_POS.x + lx * c + lz * s, z: POSADA_POS.z - lx * s + lz * c });
+  return { umbral: mundo(0, 3.62), salida: mundo(0, 4.35), n: { x: s, z: c } };       // n: hacia afuera de la puerta
+})();
+const armada = { fuera: true, dentro: false };
+// Se activa si está frente a la puerta (zona del ancho de la puerta, hasta ~0,9 m de la pared) y QUIERE caminar hacia ella
+// (aunque la pared ya la frene). Después de cruzar, hay que alejarse antes de que la puerta vuelva a funcionar.
+function revisarPuertas(entrada) {
+  if (transicion || asiento.fase || menuAbierto) return;
+  const fx = Math.sin(jugador.angulo), fz = Math.cos(jugador.angulo), quiere = Math.hypot(entrada.x, entrada.z) > 0.3;
+  const u = dentro ? PZ.umbral : puertaAfuera.umbral, n = dentro ? { x: 0, z: -1 } : puertaAfuera.n;   // n: desde la puerta hacia donde está ella
+  const dx = jugador.x - u.x, dz = jugador.z - u.z, frente = dx * n.x + dz * n.z, costado = Math.abs(dx * n.z - dz * n.x), d = Math.hypot(dx, dz);
+  if (dentro ? !armada.dentro : !armada.fuera) { if (d > (dentro ? 1.5 : 1.9)) armada[dentro ? 'dentro' : 'fuera'] = true; return; }
+  if (quiere && frente < 0.9 && costado < 0.6 && -(fx * n.x + fz * n.z) > 0.5) empezarTransicion(dentro ? 'fuera' : 'dentro');
+}
+const elFundido = document.getElementById('fundido');
+let zoomAfuera = 7, compiladaPosada = false;
+function empezarTransicion(hacia) { transicion = { hacia, fase: 'cerrando', t: 0 }; sonidoPuerta(); if (menuAbierto) cerrarMenu(); }
+function avanzarTransicion(dt) {
+  const tr = transicion; tr.t += dt;
+  if (tr.fase === 'cerrando') {
+    elFundido.style.opacity = Math.min(1, tr.t / 0.35);
+    if (tr.t >= 0.35) { cambiarLugar(tr.hacia); tr.fase = 'abriendo'; tr.t = 0; }
+  } else {
+    elFundido.style.opacity = Math.max(0, 1 - tr.t / 0.5);
+    if (tr.t >= 0.5) { transicion = null; elFundido.style.opacity = 0; }
+  }
+}
+function cambiarLugar(hacia) {
+  if (asiento.fase) { asiento.fase = null; asiento.silla = null; asiento.offY = 0; document.body.classList.remove('sentada'); personaje.soltarPose?.(); }
+  if (hacia === 'dentro') {
+    dentro = true; escenaPosada.add(personaje.raiz);
+    jugador.x = PZ.aparecer.x; jugador.z = PZ.aparecer.z; jugador.y = 0; jugador.angulo = Math.PI;
+    zoomAfuera = zoom; zoom = Math.min(zoom, 3.8); camaraYaw = 0; camaraPitch = 0.42; distanciaActual = 2.0; pitchExtra = 0.2;
+    armada.dentro = false;
+    if (!compiladaPosada) { renderer.compile(escenaPosada, camara); compiladaPosada = true; }
+    aviso('🌙 Posada Lunar', 2.5);
+  } else {
+    if (bebida) { quitarBebida(); aviso('La taza se queda en la posada ✦', 2.5); }
+    if (red.socket && red.sala) red.socket.emit('levantarse');
+    dentro = false; escena.add(personaje.raiz);
+    const p = puertaAfuera.salida;
+    jugador.x = p.x; jugador.z = p.z; jugador.y = alturaSuelo(p.x, p.z); jugador.angulo = POSADA_POS.ang;
+    zoom = zoomAfuera; camaraYaw = POSADA_POS.ang + Math.PI; camaraPitch = 0.38; distanciaActual = zoom;
+    armada.fuera = false;
+  }
+  objetivoCam.set(jugador.x, jugador.y + 1.0, jugador.z);
+  personaje.raiz.position.set(jugador.x, jugador.y, jugador.z); personaje.raiz.rotation.y = jugador.angulo;
+  firmaAcciones = null; enviarEstado3d();
+}
+
+// ---------- cámara adentro: no sale de las paredes ni del techo ----------
+let pitchExtra = 0;
+// La cámara puede pasar hasta 1,8 m detrás de una pared: esa pared (y lo que cuelga de ella) se oculta mientras
+// está entre la cámara y la personaje. Así nunca la tapa ni la atraviesa, y no se pega a su cabeza.
+const ladosPared = { N: [], S: [], O: [], E: [] };
+{
+  const b = new THREE.Box3();
+  for (const o of gP.children) {
+    b.setFromObject(o); if (b.isEmpty()) continue;
+    if (b.min.z > 4.7) ladosPared.S.push(o); else if (b.max.z < -4.7) ladosPared.N.push(o);
+    else if (b.min.x > 5.7) ladosPared.E.push(o); else if (b.max.x < -5.7) ladosPared.O.push(o);
+  }
+}
+function recortarParedes() {
+  const p = camara.position, ver = { S: p.z < PZ.z1 - 0.25, N: p.z > PZ.z0 + 0.25, E: p.x < PZ.x1 - 0.25, O: p.x > PZ.x0 + 0.25 };
+  for (const k in ladosPared) for (const o of ladosPared[k]) o.visible = ver[k];
+}
+function distanciaLibre(dir, maximo) {          // hasta dónde puede alejarse la cámara
+  const lim = [[PZ.x0 - 1.8, PZ.x1 + 1.8], [0.35, PZ.alto - 0.4], [PZ.z0 - 1.8, PZ.z1 + 1.8]], o = [objetivoCam.x, objetivoCam.y, objetivoCam.z], dd = [dir.x, dir.y, dir.z];
+  let d = maximo;
+  for (let i = 0; i < 3; i++) {
+    if (dd[i] > 1e-4) d = Math.min(d, (lim[i][1] - o[i]) / dd[i]);
+    else if (dd[i] < -1e-4) d = Math.min(d, (lim[i][0] - o[i]) / dd[i]);
+  }
+  return d;
+}
+function moverCamaraDentro(dt) {
+  const altoMira = asiento.fase === 'sentada' ? 0.85 : 1.0;
+  objetivoCam.lerp(vTmp.set(jugador.x, jugador.y + altoMira, jugador.z), Math.min(1, dt * 10));
+  const quiere = Math.min(zoom, 4.6), dirDe = (p) => new THREE.Vector3(Math.sin(camaraYaw) * Math.cos(p), Math.sin(p), Math.cos(camaraYaw) * Math.cos(p));
+  // con una pared cerca detrás, la cámara sube (mira más desde arriba) en vez de pegarse a la cabeza
+  const libre = distanciaLibre(dirDe(camaraPitch), quiere);
+  const extraObj = libre < Math.min(quiere, 2.6) ? clamp((Math.min(quiere, 2.6) - libre) * 0.35, 0, Math.min(0.3, 0.8 - camaraPitch)) : 0;
+  pitchExtra = lerp(pitchExtra, Math.max(0, extraObj), Math.min(1, dt * 4));
+  const dir = dirDe(camaraPitch + pitchExtra);
+  let deseada = distanciaLibre(dir, quiere);
+  rayo.set(objetivoCam, dir); rayo.far = deseada + 0.3; rayo.camera = camara;
+  const choque = rayo.intersectObjects(PZ.obstaculosCamara, true)[0];
+  if (choque) deseada = Math.min(deseada, choque.distance - 0.25);
+  deseada = Math.max(0.6, deseada);
+  distanciaActual = deseada < distanciaActual ? deseada : lerp(distanciaActual, deseada, Math.min(1, dt * 2.5));
+  camara.position.copy(objetivoCam).addScaledVector(dir, distanciaActual);
+  camara.lookAt(objetivoCam);
+  recortarParedes();
+}
+
+// ---------- lo que se ve en pantalla: botones de acción, menú, globos y sillas ocupadas ----------
+const elAcciones = document.getElementById('accionesPosada');
+let firmaAcciones = null;
+function accionesDisponibles() {
+  const l = [];
+  if (!dentro || transicion || menuAbierto) return l;
+  if (asiento.fase === 'sentada') {
+    if (bebida && bebida.donde === 'mano') { l.push(['sorbo', '🍵 Tomar un sorbo', 'T']); l.push(['dejar', asiento.silla.tipo === 'banqueta' ? '🍽️ Dejar en la barra' : '🍽️ Dejar en la mesa']); }
+    else if (bebida && bebida.donde === 'mesa' && bebida.silla === asiento.silla.id) l.push(['agarrar', '✋ Agarrar la taza']);
+    l.push(['menu', '📜 Menú', 'M']); l.push(['levantarse', '⬆️ Levantarse', 'Espacio']);
+  } else if (!asiento.fase && !asiento.esperando) {
+    if (sillaCercana()) l.push(['sentarse', '🪑 Sentarse', 'Espacio']);
+    const q = quienAtiende();
+    if (q) l.push(['menu', q === 'celia' ? '📜 Pedirle a Celia' : q === 'mesera' ? '📜 Pedirle a la mesera' : '📜 Mirar la carta', 'M']);
+    if (bebida && bebida.donde === 'mesa' && Math.hypot(jugador.x - bebida.pos.x, jugador.z - bebida.pos.z) < 1.2) l.push(['agarrar', '✋ Agarrar la taza']);
+  }
+  return l;
+}
+function pintarAcciones() {
+  const l = accionesDisponibles(), firma = l.map(a => a[0] + a[1]).join('|');
+  if (firma === firmaAcciones) return;
+  firmaAcciones = firma; elAcciones.textContent = '';
+  for (const [id, texto, tecla] of l) {
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = texto;
+    if (tecla && !esTactil) { const k = document.createElement('kbd'); k.textContent = tecla; b.append(' ', k); }
+    b.addEventListener('click', () => { ejecutarAccion(id); b.blur(); if (!menuAbierto) lienzo.focus({ preventScroll: true }); });
+    elAcciones.append(b);
+  }
+  elAcciones.hidden = l.length === 0;
+}
+function ejecutarAccion(id) {
+  if (!dentro || transicion) return;
+  if (id === 'sentarse') { const s = sillaCercana(); if (s) pedirSilla(s); }
+  else if (id === 'levantarse') levantarse();
+  else if (id === 'menu') { const q = quienAtiende(); if (q) abrirMenu(q); else aviso('Acercate a Celia, a la mesera o a una mesa para ver el menú', 3); }
+  else if (id === 'sorbo') tomarSorbo();
+  else if (id === 'dejar') dejarEnMesa();
+  else if (id === 'agarrar') agarrarTaza();
+  firmaAcciones = null;
+}
+const elMenu = document.getElementById('menuPosada'), elListaBebidas = document.getElementById('listaBebidas'), elNotaMenu = document.getElementById('notaMenu');
+function armarMenu() {
+  elListaBebidas.textContent = '';
+  elNotaMenu.textContent = (menuOrigen === 'celia' ? 'Te atiende Celia. ' : menuOrigen === 'mesera' ? 'Te atiende la mesera. ' : 'Carta de la mesa: te lo trae la mesera. ')
+    + 'Todas las bebidas son gratis ✦ Una por vez: si pedís otra, reemplaza a la que tenés.';
+  for (const [tipo, b] of Object.entries(BEBIDAS_3D)) {
+    const li = document.createElement('li'); if (b.especial) li.className = 'especial';
+    const img = document.createElement('img'); img.alt = ''; img.width = img.height = 56;
+    if (ICONOS_BEBIDAS[tipo]) img.src = ICONOS_BEBIDAS[tipo];
+    const txt = document.createElement('div'); txt.className = 'txt';
+    const n = document.createElement('b'); n.textContent = b.nombre + (b.especial ? ' ✦' : '');
+    const d = document.createElement('small'); d.textContent = bebida && bebida.tipo === tipo ? 'Es la que tenés ahora' : b.desc;
+    txt.append(n, d);
+    const btn = document.createElement('button'); btn.type = 'button'; btn.className = 'pedir'; btn.textContent = bebida && bebida.tipo === tipo ? 'Otra' : 'Pedir';
+    btn.setAttribute('aria-label', `Pedir ${b.nombre}`);
+    btn.addEventListener('click', () => pedir(tipo));
+    li.append(img, txt, btn); elListaBebidas.append(li);
+  }
+}
+function abrirMenu(origen) {
+  if (!dentro || menuAbierto) return;
+  if (!ICONOS_BEBIDAS.cerveza) prepararIconos();
+  menuOrigen = origen; armarMenu();
+  elMenu.hidden = false; menuAbierto = true; document.body.classList.add('menuAbierto');
+  teclas.clear(); soltarTodo(); firmaAcciones = null;
+  elListaBebidas.querySelector('button.pedir')?.focus({ preventScroll: true });
+  const h = origen === 'celia' ? npc('celia') : origen === 'mesera' ? npc('mesera') : null;
+  if (h) decir(h, '¿Qué te sirvo?', 3);
+}
+function cerrarMenu() {
+  if (!menuAbierto) return;
+  elMenu.hidden = true; menuAbierto = false; document.body.classList.remove('menuAbierto'); firmaAcciones = null;
+  lienzo.focus({ preventScroll: true });
+}
+document.getElementById('cerrarMenu').addEventListener('click', cerrarMenu);
+function decir(h, texto, seg = 3.5) {
+  if (!h.globo) { h.globo = document.createElement('div'); h.globo.className = 'globoHabitante'; document.body.append(h.globo); }
+  h.globo.textContent = texto; h.globoHasta = reloj + seg;
+}
+const carteles3d = new Map();
+function pintarSillasOcupadas() {
+  for (const s of SILLAS_3D) {
+    const o = dentro ? red.asientos?.[s.id] : null, ajena = o && o !== red.yo;
+    let el = carteles3d.get(s.id);
+    if (!ajena) { if (el) el.style.display = 'none'; continue; }
+    if (!el) { el = document.createElement('div'); el.className = 'cartelHabitante sillaOcupada'; document.body.append(el); carteles3d.set(s.id, el); }
+    const quien = red.otros.get(o);
+    const texto = `🪑 Ocupada${quien ? ' · ' + quien.nombre : ''}`;
+    if (el.textContent !== texto) el.textContent = texto;
+    vTmp.set(s.x, 0.95, s.z).project(camara);
+    const d = Math.hypot(jugador.x - s.x, jugador.z - s.z);
+    if (vTmp.z > 1 || d > 7) { el.style.display = 'none'; continue; }
+    el.style.display = 'block'; el.style.left = ((vTmp.x + 1) / 2 * innerWidth) + 'px'; el.style.top = ((1 - vTmp.y) / 2 * innerHeight) + 'px';
+  }
+}
+// tocar (o hacer clic) en Celia, la mesera, una carta o una silla
+const rayoToque = new THREE.Raycaster(), puntoToque = new THREE.Vector2();
+function tocarEscena(cx, cy) {
+  if (!dentro || transicion || menuAbierto) return;
+  puntoToque.set(cx / innerWidth * 2 - 1, -(cy / innerHeight) * 2 + 1);
+  rayoToque.setFromCamera(puntoToque, camara);
+  const hit = rayoToque.intersectObjects(PZ.interactivos, true)[0]; if (!hit) return;
+  let o = hit.object; while (o && !o.userData.interactivo) o = o.parent;
+  const it = o?.userData.interactivo; if (!it) return;
+  if (it.tipo === 'npc') {
+    const h = npc(it.id), d = h ? Math.hypot(jugador.x - h.x, jugador.z - h.z) : 99;
+    if (d < (it.id === 'celia' ? 2.8 : 2.2) || asiento.fase === 'sentada') abrirMenu(it.id);
+    else aviso(`Acercate a ${it.id === 'celia' ? 'Celia' : 'la mesera'} para pedirle algo`, 2.5);
+  } else if (it.tipo === 'carta') {
+    const m = MESAS_3D.find(t => t.id === it.id), cerca = m && Math.hypot(jugador.x - m.x, jugador.z - m.z) < 1.8;
+    if (cerca || (asiento.fase === 'sentada' && asiento.silla.id.startsWith(`p3-${it.id}-`))) abrirMenu('carta');
+    else aviso('Acercate a la mesa para mirar la carta', 2.5);
+  } else if (it.tipo === 'silla' && !asiento.fase) {
+    const s = SILLAS_3D.find(q => q.id === it.id);
+    if (s && Math.hypot(jugador.x - s.x, jugador.z - s.z) < 1.6) pedirSilla(s); else aviso('Acercate a la silla para sentarte', 2);
+  }
+}
+function estadoActual3d() {
+  return { escena: dentro ? 'posada3d' : 'mundo3d', x: 800, y: 900, dir: 'abajo', caminando: false,
+           silla: asiento.fase === 'sentada' && asiento.silla ? asiento.silla.id : null, bebida: dentro && bebida ? bebida.tipo : null };
+}
+function enviarEstado3d() { if (red.socket && red.socket.connected && red.sala) red.socket.emit('estado', { ...estadoActual3d(), apariencia: {} }); }
+
+// ---------- vida del salón: fuego, faroles, estrellas y ventanas ----------
+function actualizarPosada(dt) {
+  for (const l of PZ.llamas) {
+    const n = Math.sin(reloj * (l.vela ? 9 : 7) + (l.fase || 0)) * 0.5 + Math.sin(reloj * 13.7 + (l.fase || 0) * 2) * 0.3;
+    l.m.scale.set(1 + n * 0.06, 1 + n * (l.vela ? 0.12 : 0.22), 1 + n * 0.06);
+  }
+  luzFuego.intensity = 6 + Math.sin(reloj * 11) * 0.8 + Math.sin(reloj * 23.3) * 0.6;
+  for (const f of PZ.faroles) { f.g.rotation.z = Math.sin(reloj * 0.7 + f.fase) * 0.025; f.g.rotation.x = Math.cos(reloj * 0.6 + f.fase) * 0.02; if (f.luz) f.luz.intensity = f.base + Math.sin(reloj * 5 + f.fase) * 0.25; }
+  for (const c of PZ.colgantes) { c.g.rotation.y = reloj * 0.4 + c.fase; c.g.rotation.z = Math.sin(reloj * 0.9 + c.fase) * 0.04; }
+  const noche = clamp(estrellas.material.opacity / 0.9, 0, 1);
+  MP.cieloVentana.color.copy(uniformesCielo.abajo.value).lerp(uniformesCielo.arriba.value, 0.65);
+  MP.lunaVentana.opacity = noche;
+  hemiPosada.intensity = lerp(1.25, 0.9, noche);
+  luzSalon.intensity = lerp(1.6, 1.1, noche);
+}
+
+// ---------- sonidos del salón (sintetizados acá mismo, sin archivos: fuego, murmullo, tazas, puerta) ----------
+const sonido = { ctx: null, activo: leerPreferencia('lunaria-sonido') !== 'no', master: null, fuego: null, proximo: 0 };
+function leerPreferencia(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+function prepararSonido() {
+  if (!sonido.activo) return;
+  if (sonido.ctx) { if (sonido.ctx.state === 'suspended') sonido.ctx.resume().catch(() => {}); return; }
+  const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
+  try { sonido.ctx = new C(); } catch (e) { return; }
+  const ctx = sonido.ctx, sr = ctx.sampleRate;
+  sonido.master = ctx.createGain(); sonido.master.gain.value = 0; sonido.master.connect(ctx.destination);
+  const blanco = ctx.createBuffer(1, sr * 2, sr), b = blanco.getChannelData(0);
+  for (let i = 0; i < b.length; i++) b[i] = Math.random() * 2 - 1;
+  sonido.blanco = blanco;
+  const f = ctx.createBufferSource(); f.buffer = blanco; f.loop = true;
+  const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 420;
+  sonido.fuego = ctx.createGain(); sonido.fuego.gain.value = 0;
+  f.connect(lp).connect(sonido.fuego).connect(sonido.master); f.start();
+  const marron = ctx.createBuffer(1, sr * 3, sr), m = marron.getChannelData(0); let u = 0;
+  for (let i = 0; i < m.length; i++) { u = (u + 0.02 * (Math.random() * 2 - 1)) / 1.02; m[i] = u * 3.2; }
+  const a = ctx.createBufferSource(); a.buffer = marron; a.loop = true;
+  const ga = ctx.createGain(); ga.gain.value = 0.22; a.connect(ga).connect(sonido.master); a.start();
+}
+addEventListener('pointerdown', prepararSonido); addEventListener('keydown', prepararSonido);
+function actualizarSonido() {
+  if (!sonido.ctx) return;
+  const t = sonido.ctx.currentTime;
+  sonido.master.gain.setTargetAtTime(dentro && sonido.activo && !document.hidden ? 0.45 : 0, t, 0.35);
+  if (!dentro || !sonido.activo) return;
+  const cerca = clamp(1 - Math.hypot(jugador.x + 5.2, jugador.z + 1.0) / 9, 0.1, 1);
+  sonido.fuego.gain.setTargetAtTime(0.16 * cerca, t, 0.3);
+  if (reloj > sonido.proximo) { chasquido(cerca); sonido.proximo = reloj + 0.07 + Math.random() * 0.55; }
+}
+function chasquido(v) {
+  const ctx = sonido.ctx, s = ctx.createBufferSource(); s.buffer = sonido.blanco;
+  const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1400 + Math.random() * 2600; f.Q.value = 1.2;
+  const g = ctx.createGain(), t = ctx.currentTime, dur = 0.03 + Math.random() * 0.06;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12 * v * (0.4 + Math.random()), t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  s.connect(f).connect(g).connect(sonido.master); s.start(t, Math.random() * 1.5, dur + 0.02);
+}
+function tintineo(vol = 1) {
+  if (!sonido.ctx || !sonido.activo || !dentro) return;
+  const ctx = sonido.ctx, t = ctx.currentTime;
+  for (const [fr, d] of [[2100, 0.5], [3150, 0.35], [4400, 0.2]]) {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = fr;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.09 * vol, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+    o.connect(g).connect(sonido.master); o.start(t); o.stop(t + d + 0.05);
+  }
+}
+function sonidoPuerta() {
+  if (!sonido.ctx || !sonido.activo) return;
+  const ctx = sonido.ctx, t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(140, t); o.frequency.exponentialRampToValueAtTime(70, t + 0.25);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.35, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.3);
+  o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + 0.35);
+}
+const btnSonido = document.getElementById('btnSonido');
+function pintarBotonSonido() { btnSonido.textContent = sonido.activo ? '🔊 Sonido' : '🔇 Sin sonido'; btnSonido.setAttribute('aria-pressed', String(sonido.activo)); }
+btnSonido.addEventListener('click', () => {
+  sonido.activo = !sonido.activo; try { sessionStorage.setItem('lunaria-sonido', sonido.activo ? 'si' : 'no'); } catch (e) {}
+  if (sonido.activo) prepararSonido(); pintarBotonSonido();
+});
+pintarBotonSonido();
+
 iniciarHabitantes();
 
 // =====================================================================
@@ -1479,6 +2663,10 @@ addEventListener('keydown', (e) => {
     if (e.key === 'Escape') { e.preventDefault(); cerrarChat(); }
     return;
   }
+  if (menuAbierto) {                                      // el menú de la posada tiene el foco: nada mueve a la personaje
+    if (e.key === 'Escape') { e.preventDefault(); cerrarMenu(); }
+    return;
+  }
   if (e.key === 'Enter' && !e.repeat) { e.preventDefault(); abrirChat(true); return; }
   if (e.key === 'Escape' && estadoChat() !== 'cerrado') { e.preventDefault(); cerrarChat(); return; }
   if (e.target && e.target.tagName === 'BUTTON' && (e.code === 'Space')) return;   // la barra en un botón lo aprieta (accesible)
@@ -1486,6 +2674,11 @@ addEventListener('keydown', (e) => {
   if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
   if (e.code === 'KeyN' && !e.repeat) cambiarHora();
   if (e.code === 'KeyF' && !e.repeat) accionJugador('saludar');
+  if (dentro && !e.repeat) {                              // posada: Espacio = sentarse / levantarse · M = menú · T = tomar un sorbo
+    if (e.code === 'Space') ejecutarAccion(asiento.fase === 'sentada' ? 'levantarse' : 'sentarse');
+    if (e.code === 'KeyM' && quienAtiende()) ejecutarAccion('menu');
+    if (e.code === 'KeyT') ejecutarAccion('sorbo');
+  }
 });
 addEventListener('keyup', (e) => teclas.delete(e.code));
 document.addEventListener('focusin', () => { if (escribiendo()) { teclas.clear(); soltarTodo(); document.body.classList.add('chateando'); } });
@@ -1504,6 +2697,13 @@ lienzo.addEventListener('pointermove', (e) => {
   const dx = e.clientX - arrastre.x, dy = e.clientY - arrastre.y; arrastre.x = e.clientX; arrastre.y = e.clientY;
   const k = e.pointerType === 'touch' ? 0.008 : 0.005;
   camaraYaw -= dx * k; camaraPitch = clamp(camaraPitch + dy * k * 0.8, 0.05, 1.25);
+});
+// un toque corto (sin arrastrar) sobre Celia, la mesera, una carta o una silla de la posada
+let toque = null;
+lienzo.addEventListener('pointerdown', (e) => { toque = { x: e.clientX, y: e.clientY, t: performance.now(), id: e.pointerId }; });
+lienzo.addEventListener('pointerup', (e) => {
+  if (toque && toque.id === e.pointerId && Math.hypot(e.clientX - toque.x, e.clientY - toque.y) < 8 && performance.now() - toque.t < 450) tocarEscena(e.clientX, e.clientY);
+  toque = null;
 });
 const soltar = (e) => { if (arrastre && e.pointerId === arrastre.id) arrastre = null; };
 lienzo.addEventListener('pointerup', soltar); lienzo.addEventListener('pointercancel', soltar);
@@ -1533,7 +2733,7 @@ function leerEntrada() {
 }
 document.getElementById('ayuda').textContent = esTactil
   ? 'Joystick: caminar (empujalo a fondo para correr) · Arrastrá en la pantalla: girar la cámara · 👋 saludar'
-  : 'WASD o flechas: caminar · Shift: correr · Arrastrá: girar la cámara · Rueda: zoom · F: saludar · N: día / noche · Enter: chat';
+  : 'WASD o flechas: caminar · Shift: correr · Arrastrá: girar la cámara · Rueda: zoom · F: saludar · N: día / noche · Enter: chat · En la posada: Espacio sentarse, M menú, T tomar';
 
 // =====================================================================
 //   CHAT DE LA SALA — el mismo del juego 2D y el mismo servidor (Socket.IO en Render)
@@ -1544,7 +2744,7 @@ document.getElementById('ayuda').textContent = esTactil
 const panelChat = document.getElementById('panelChat'), btnChat = document.getElementById('btnChat');
 const listaMensajes = document.getElementById('mensajes'), textoChat = document.getElementById('textoChat');
 const elBurbuja = document.getElementById('burbuja');
-const red = { socket: null, sala: null, yo: null, token: null, nombre: '', otros: new Map(), noLeidos: 0, conectando: false };
+const red = { socket: null, sala: null, yo: null, token: null, nombre: '', otros: new Map(), noLeidos: 0, conectando: false, asientos: {} };   // asientos: silla → id (lo decide el servidor)
 const redDisponible = () => typeof window.io === 'function';
 const leer = (k) => { try { return sessionStorage.getItem(k); } catch (e) { return null; } };
 const guardar = (k, v) => { try { if (v == null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {} };
@@ -1621,7 +2821,6 @@ function conectarSala(accion, codigo) {
   const socket = window.io({ reconnection: true, reconnectionDelay: 1000, reconnectionDelayMax: 5000, timeout: 15000 });
   red.socket = socket;
   let primeraVez = true;
-  const estado3d = { escena: 'mundo3d', x: 800, y: 900, dir: 'abajo', caminando: false };
   const fallo = (msg) => {
     red.conectando = false; socket.disconnect(); red.socket = null; mensajeSistema(msg);
     if (accion === 'volver') { guardar('lunaria-sala', null); document.getElementById('codigoSala').value = codigo; pintarSala(); }
@@ -1630,16 +2829,16 @@ function conectarSala(accion, codigo) {
     if (primeraVez) {
       primeraVez = false;
       const evento = accion === 'crear' ? 'crear-sala' : accion === 'unirse' ? 'unirse-sala' : 'volver-sala';
-      socket.emit(evento, { nombre, codigo, token: red.token, sesion: null, apariencia: {}, estado: estado3d }, (r) => {
+      socket.emit(evento, { nombre, codigo, token: red.token, sesion: null, apariencia: {}, estado: estadoActual3d() }, (r) => {
         if (!r || !r.ok) return fallo(r ? r.error : 'No se pudo conectar.');
         red.conectando = false;
+        socket.emit('estado', { ...estadoActual3d(), apariencia: {} });     // así en el juego 2D no aparece parada en la plaza
         aplicarSala(r, accion === 'volver' ? (leer('lunaria-nombre') || nombre) : nombre);
-        socket.emit('estado', { ...estado3d, apariencia: {} });     // así en el juego 2D no aparece parada en la plaza
         mensajeSistema(accion === 'crear' ? `Sala ${r.codigo} creada. Pasale el código a tu amiga.` : `Estás en la sala ${r.codigo}.`);
       });
     } else if (red.sala) {
       socket.emit('volver-sala', { codigo: red.sala, token: red.token, sesion: null }, (r) => {
-        if (r && r.ok) { aplicarSala(r, red.nombre); socket.emit('estado', { ...estado3d, apariencia: {} }); mensajeSistema('Volviste a conectarte.'); }
+        if (r && r.ok) { socket.emit('estado', { ...estadoActual3d(), apariencia: {} }); aplicarSala(r, red.nombre); mensajeSistema('Volviste a conectarte.'); }
         else { mensajeSistema(r ? r.error : 'No se pudo volver a la sala.'); salirDeLaSala(false); }
       });
     }
@@ -1650,6 +2849,7 @@ function conectarSala(accion, codigo) {
   socket.on('jugador-desconectado', (d) => { const o = red.otros.get(d.id); if (o) o.conectado = false; mensajeSistema(`${d.nombre} perdió la conexión. Intentando reconectar…`); pintarSala(); });
   socket.on('jugador-volvio', (d) => { const o = red.otros.get(d.id); if (o) o.conectado = true; mensajeSistema(`${d.nombre} volvió a conectarse.`); pintarSala(); });
   socket.on('jugador-salio', (d) => { red.otros.delete(d.id); mensajeSistema(d.motivo === 'tiempo' ? `${d.nombre} no pudo reconectarse y salió de la sala.` : `${d.nombre} salió de la sala.`); pintarSala(); });
+  socket.on('asientos', (mapa) => { red.asientos = mapa && typeof mapa === 'object' ? mapa : {}; revisarMiAsiento(); firmaAcciones = null; });
   socket.on('estado', (d) => { const o = red.otros.get(d.id); if (o && d.estado && o.escena !== d.estado.escena) { o.escena = d.estado.escena; pintarSala(); } });
   socket.on('chat', (m) => {
     if (!m || typeof m.texto !== 'string' || typeof m.nombre !== 'string') return;
@@ -1664,11 +2864,13 @@ function aplicarSala(r, nombre) {
   guardar('lunaria-token', r.token); guardar('lunaria-sala', r.codigo); guardar('lunaria-nombre', nombre);
   red.otros.clear();
   for (const j of r.jugadores || []) red.otros.set(j.id, { id: j.id, nombre: j.nombre, conectado: j.conectado !== false, escena: j.estado?.escena });
+  red.asientos = r.asientos && typeof r.asientos === 'object' ? r.asientos : {};
+  revisarMiAsiento();                 // si ya estaba sentada (o se cortó la conexión), se pide la silla al servidor
   pintarSala();
 }
 function salirDeLaSala(avisar = true) {
   if (red.socket) { if (avisar) red.socket.emit('salir'); red.socket.disconnect(); }
-  red.socket = null; red.sala = null; red.yo = null; red.otros.clear(); red.noLeidos = 0; red.conectando = false;
+  red.socket = null; red.sala = null; red.yo = null; red.otros.clear(); red.noLeidos = 0; red.conectando = false; red.asientos = {};
   guardar('lunaria-sala', null);
   pintarSala();
 }
@@ -1788,7 +2990,7 @@ const elAviso = document.getElementById('aviso');
 let avisoHasta = 0, avisoActual = '';
 function aviso(texto, seg = 3.5) { if (avisoActual !== texto) elAviso.textContent = texto; avisoActual = texto; avisoHasta = reloj + seg; }
 const LUGARES = [
-  { x: () => posada.frente.x, z: () => posada.frente.z, r: 1.6, texto: '🚪 Posada Lunar · la entrada al interior se arma en el próximo paso' },
+  { x: () => posada.frente.x, z: () => posada.frente.z, r: 1.6, texto: '🚪 Posada Lunar · caminá hacia la puerta para entrar' },
   { x: () => cabana.frente.x, z: () => cabana.frente.z, r: 1.4, texto: '🏡 Una cabaña del pueblo' },
   { x: () => SECRETO.x, z: () => SECRETO.z, r: 4, texto: '✨ Encontraste un rincón secreto: un círculo de hongos lunares', unaVez: true },
   { x: () => RUINAS.x, z: () => RUINAS.z, r: 5, texto: '🏛️ Ruinas antiguas · más allá empieza otra región (todavía no construida)' },
@@ -1796,7 +2998,8 @@ const LUGARES = [
 ];
 const visitados = new Set();
 function revisarLugares() {
-  for (const l of LUGARES) {
+  if (dentro) { if (!transicion && !asiento.fase && Math.hypot(jugador.x - PZ.umbral.x, jugador.z - PZ.umbral.z) < 1.4) aviso('🚪 Caminá hacia la puerta para salir', 0.4); }
+  else for (const l of LUGARES) {
     if (Math.hypot(jugador.x - l.x(), jugador.z - l.z()) < l.r) {
       if (l.unaVez && visitados.has(l.texto)) continue;
       aviso(l.texto, l.unaVez ? 5 : 0.4); if (l.unaVez) visitados.add(l.texto);
@@ -1847,19 +3050,23 @@ function actualizarEfectos(dt) {
 function bucle() {
   const ahora = performance.now(), dt = Math.min(0.05, (ahora - ultimo) / 1000); ultimo = ahora; reloj += dt;
   if (relojCorre) hora = (hora + dt / 10) % 24;                 // un día completo dura 4 minutos
-  const entrada = leerEntrada();
-  moverJugador(dt, entrada);
+  const entrada = menuAbierto ? { x: 0, z: 0, correr: false } : leerEntrada();   // con el menú abierto no se mueve
+  if (!controlarPosada(dt, entrada)) moverJugador(dt, entrada);
   personaje.animar(dt, jugador.velocidad, entrada.correr);
+  despuesDeAnimarPosada(dt);                                   // brazo al tomar y taza en la mano
   for (const h of habitantes) actualizarHabitante(h, dt);
-  moverCamara(dt);
+  revisarPuertas(entrada);
+  if (dentro) moverCamaraDentro(dt); else moverCamara(dt);
   aplicarHora();
   const d = sol.userData.dir;
   sol.position.set(jugador.x + d.x * 50, jugador.y + d.y * 50, jugador.z + d.z * 50); sol.target.position.set(jugador.x, jugador.y, jugador.z);
   cielo.position.copy(camara.position); estrellas.position.copy(camara.position); luna.position.add(camara.position);
-  actualizarEfectos(dt);
+  if (dentro) actualizarPosada(dt); else actualizarEfectos(dt);
+  actualizarSonido();
   revisarLugares();
-  renderer.render(escena, camara);
+  renderer.render(dentro ? escenaPosada : escena, camara);
   dibujarCarteles();
+  pintarAcciones(); pintarSillasOcupadas();
   // nombre arriba de la cabeza
   vTmp.set(jugador.x, jugador.y + personaje.alto + 0.2, jugador.z).project(camara);
   etiqueta.style.left = ((vTmp.x + 1) / 2 * innerWidth) + 'px'; etiqueta.style.top = ((1 - vTmp.y) / 2 * innerHeight) + 'px';
@@ -1879,8 +3086,10 @@ camaraYaw = 0;
 document.getElementById('cargando').remove();
 window.mundo3d = { jugador, colisiones, alturaTerreno, alturaSuelo, sePuedePisar, posada, camara: () => ({ yaw: camaraYaw, pitch: camaraPitch, dist: distanciaActual }),
   setCamara: (y, p, z) => { camaraYaw = y; camaraPitch = p; zoom = z; }, setHora: (h) => { hora = h; }, renderer, teclas, habitantes, texturaRecoloreada, escena3d: escena, camara3d: camara, personajeActual: () => personaje,
+  posada3d: { PZ, SILLAS_3D, MESAS_3D, escenaPosada, puertaAfuera, AJUSTE_TOMAR, ejecutarAccion, accionesDisponibles, abrirMenu, cerrarMenu, pedir, tocarEscena,
+    estado: () => ({ dentro, transicion: transicion && transicion.fase, menuAbierto, fase: asiento.fase, silla: asiento.silla?.id || null, bebida: bebida && { tipo: bebida.tipo, nivel: bebida.nivel, donde: bebida.donde }, sorbo: !!sorbo, armada: { ...armada } }) },
   // para pruebas: dibuja un cuadro y devuelve la imagen
-  foto: (esc = 0.6) => { renderer.render(escena, camara); const c = document.createElement('canvas'); c.width = innerWidth * esc; c.height = innerHeight * esc;
+  foto: (esc = 0.6) => { renderer.render(dentro ? escenaPosada : escena, camara); const c = document.createElement('canvas'); c.width = innerWidth * esc; c.height = innerHeight * esc;
     c.getContext('2d').drawImage(lienzo, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.85); } };
 requestAnimationFrame(bucle);
 </script>

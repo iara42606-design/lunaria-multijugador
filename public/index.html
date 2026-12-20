@@ -6441,7 +6441,7 @@ function actualizarSalaHud() {
     const yoLi = document.createElement('li'); yoLi.textContent = `🟢 ${jugador.nombre} (vos)`; lista.appendChild(yoLi);
     for (const o of red.otros.values()) {
       const li = document.createElement('li');
-      li.textContent = `${o.conectado ? '🟢' : '🟡'} ${o.nombre}${o.conectado ? '' : ' (reconectando…)'}${o.escena === 'bosque' ? ' · en el bosque' : o.escena === 'posada' ? ' · en la posada' : o.escena === 'armeria' ? ' · en la armería' : o.escena === 'mundo3d' ? ' · en el mundo 3D' : ''}`;
+      li.textContent = `${o.conectado ? '🟢' : '🟡'} ${o.nombre}${o.conectado ? '' : ' (reconectando…)'}${o.escena === 'bosque' ? ' · en el bosque' : o.escena === 'posada' ? ' · en la posada' : o.escena === 'armeria' ? ' · en la armería' : o.escena === 'mundo3d' ? ' · en el mundo 3D' : o.escena === 'posada3d' ? ' · en la posada 3D' : ''}`;
       lista.appendChild(li);
     }
     if (red.otros.size === 0) { const li = document.createElement('li'); li.className = 'esperando'; li.textContent = 'Esperando a tu amiga… pasale el código o el link.'; lista.appendChild(li); }
